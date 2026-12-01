@@ -59,7 +59,7 @@ Not shown: setup and refit (once per project), the weekly review in home (minima
 
 ## 3. Modules
 
-Each module is adopted, switched off or removed on its own. **Depends on** names only other modules; nothing relies on a module silently. Every module also needs **Guides** (its guide, from the 0.1 template) and, from P2, **Evidence** (its trial file); that is not repeated per row.
+Each module is adopted, switched off or removed on its own. **Depends on** names only other modules; nothing relies on a module silently. Every module also needs **Guides** (its guide, from the [guide template](guide-template.md)) and, from P2, **Evidence** (its trial file); that is not repeated per row.
 
 | Module | What it does | Depends on | Phase | Decision |
 |---|---|---|---|---|
