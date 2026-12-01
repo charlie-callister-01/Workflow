@@ -26,12 +26,15 @@ fake="$tmp/fakebin"; nobin="$tmp/nobin"; mkdir -p "$fake" "$nobin"
 log="$tmp/calls.log"
 
 # Fake gh and az: log the folder and arguments; FAKE_AUTH=no means not signed in.
+# A PR list for one branch (--head, --source-branch) prints FAKE_HEAD: "number<TAB>state" rows.
 cat > "$fake/gh" <<'EOF'
 #!/bin/sh
 echo "gh [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
 case "$1 $2" in
   "auth status") [ "${FAKE_AUTH:-yes}" = yes ] ;;
-  "pr list") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }; printf '12\tFix the thing\tfix/thing\n3\tAdd docs\tchore/docs\n' ;;
+  "pr list") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
+    case " $* " in *" --head "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
+    printf '12\tFix the thing\tfix/thing\n3\tAdd docs\tchore/docs\n' ;;
   "pr create") echo "https://example.invalid/pull/13" ;;
 esac
 EOF
@@ -40,7 +43,9 @@ cat > "$fake/az" <<'EOF'
 echo "az [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
 case "$1 $2 $3" in
   "account show "*) [ "${FAKE_AUTH:-yes}" = yes ] ;;
-  "repos pr list") printf '41\tAzure change\trefs/heads/feature/az\n' ;;
+  "repos pr list")
+    case " $* " in *" --source-branch "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
+    printf '41\tAzure change\trefs/heads/feature/az\n' ;;
   "repos pr create") echo 42 ;;
 esac
 EOF
@@ -73,12 +78,23 @@ echo two > "$proj/b.txt"; git_ -C "$proj" add b.txt; git_ -C "$proj" commit -qm 
 run "$proj"
 check "summary exits 0" 'rc 0'
 check "summary names the project" 'has "project: my-project" && grep -q "^path: .*my-project$" "$tmp/out"'
-check "summary lines in order" '[ "$(cut -d: -f1 "$tmp/out" | tr "\n" " ")" = "project path remote branch main_branch behind ahead dirty newer_branches prs pr pr " ]'
+check "summary lines in order" '[ "$(cut -d: -f1 "$tmp/out" | tr "\n" " ")" = "project path remote branch main_branch behind ahead dirty newer_branches pr_state prs pr pr " ]'
 check "branch, behind and ahead" 'has "branch: feature/x" && has "main_branch: main" && has "behind: 0" && has "ahead: 1"'
 check "dirty counts files (untracked settings)" 'has "dirty: 1"'
 check "github prs formatted" 'has "prs: 2" && has "pr: #12 Fix the thing (fix/thing)" && has "pr: #3 Add docs (chore/docs)"'
 check "gh run inside the project folder" 'logged "gh [my-project] pr list --state open --json number,title,headRefName"'
 git_ -C "$proj" add -A; git_ -C "$proj" commit -qm settings
+
+# 1b. pr_state: the current branch's PR, open before merged; closed counts as none.
+FAKE_HEAD='9\tOPEN\n7\tMERGED\n' run "$proj" --no-fetch
+check "pr_state open" 'rc 0 && has "pr_state: open #9"'
+check "gh asks for the current branch, every state" 'logged "gh [my-project] pr list --head feature/x --state all"'
+FAKE_HEAD='8\tCLOSED\n5\tMERGED\n4\tMERGED\n' run "$proj" --no-fetch
+check "pr_state merged (newest merged, closed skipped)" 'has "pr_state: merged #5"'
+FAKE_HEAD='6\tCLOSED\n' run "$proj" --no-fetch
+check "pr_state none when only closed" 'has "pr_state: none"'
+run "$proj" --no-fetch
+check "pr_state none when no PR" 'has "pr_state: none"'
 
 # 2. Fetch: behind and newer branches; --no-fetch skips it.
 git_ -C "$tmp/seed" checkout -q -b other; sleep 1
@@ -92,14 +108,14 @@ check "newer remote branches listed" 'has "newer_branches: origin/main, origin/o
 
 # 3. Platform failures still exit 0 with a prs: ? line.
 run_nobin "$proj"
-check "gh missing" 'rc 0 && has "prs: ? (gh not installed)"'
+check "gh missing" 'rc 0 && has "prs: ? (gh not installed)" && has "pr_state: ? (gh not installed)"'
 FAKE_AUTH=no run "$proj"
-check "gh not signed in" 'rc 0 && has "prs: ? (gh not signed in)"'
+check "gh not signed in" 'rc 0 && has "prs: ? (gh not signed in)" && has "pr_state: ? (gh not signed in)"'
 FAKE_FAIL=yes run "$proj"
-check "gh pr list failing" 'rc 0 && has "prs: ? (gh pr list failed: HTTP 502)"'
+check "gh pr list failing" 'rc 0 && has "prs: ? (gh pr list failed: HTTP 502)" && has "pr_state: ? (gh pr list failed: HTTP 502)"'
 settings "$proj" "main_branch: main"
 run "$proj"
-check "no platform line" 'rc 0 && has "prs: ? (no platform: line in workflow-settings.md)"'
+check "no platform line" 'rc 0 && has "prs: ? (no platform: line in workflow-settings.md)" && has "pr_state: ? (no platform: line in workflow-settings.md)"'
 settings "$proj" "platform: gitlab"
 run "$proj"
 check "unknown platform" 'rc 0 && has "prs: ? (unknown platform: gitlab)"'
@@ -123,6 +139,8 @@ EOF
 export CREATED="$tmp/created"
 run "$proj" prs
 check "pr_list_command replaces prs" 'rc 0 && has "prs: 1" && has "pr: #7 Override PR (feat/o)" && [ ! -s "$log" ]'
+FAKE_HEAD='9\tOPEN\n' run "$proj" --no-fetch
+check "pr_state ignores pr_list_command" 'has "pr_state: open #9" && has "pr: #7 Override PR (feat/o)"'
 echo body > "$tmp/body.md"
 run "$proj" pr-create --title 'Say "hi" & $HOME' --body-file "$tmp/body.md"
 check "pr_command fills title, file and base safely" 'rc 0 && [ "$(cat "$tmp/created")" = "Say \"hi\" & \$HOME|$tmp/body.md|main|my-project" ]'
@@ -152,6 +170,21 @@ FAKE_AUTH=no run "$proj" prs
 check "az not signed in" 'has "prs: ? (az not signed in)"'
 run_nobin "$proj" prs
 check "az missing" 'has "prs: ? (az not installed)"'
+FAKE_HEAD='44\tactive\n43\tcompleted\n' run "$proj" --no-fetch
+check "az pr_state open" 'has "pr_state: open #44"'
+check "az asks for the current branch, every status" 'logged "az [my-project] repos pr list --source-branch feature/x --status all --query [].[pullRequestId,status] --output tsv"'
+FAKE_HEAD='45\tabandoned\n43\tcompleted\n' run "$proj" --no-fetch
+check "az pr_state merged" 'has "pr_state: merged #43"'
+run "$proj" --no-fetch
+check "az pr_state none" 'has "pr_state: none"'
+FAKE_AUTH=no run "$proj" --no-fetch
+check "az pr_state not signed in" 'has "pr_state: ? (az not signed in)"'
+run_nobin "$proj" --no-fetch
+check "az pr_state missing" 'has "pr_state: ? (az not installed)"'
+git_ -C "$proj" checkout -q --detach
+run "$proj" --no-fetch
+check "pr_state on a detached HEAD" 'rc 0 && has "pr_state: ? (HEAD is detached)"'
+git_ -C "$proj" checkout -q feature/x
 run "$proj" pr-create --title "Az title" --body-file "$tmp/body.md"
 check "az pr create command" 'rc 0 && has 42 && logged "az [my-project] repos pr create --source-branch feature/x --target-branch main --title Az title --description body"'
 
