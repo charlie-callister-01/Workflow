@@ -2,7 +2,9 @@
 
 One line per session, newest first, written by `/end-session`.
 
-## 2026-12-01 (3): P1-d Privacy checks live: `.githooks/pre-push` refuses commits naming a term from `../home/private-terms.txt` (on via `core.hooksPath`; 8 cases tested, real list clean over the whole history), gitleaks in CI (full-history run: 141 commits, no leaks). Upstream register `notes/upstream.md` written before P1-e, Pocock pinned to the installed commit `49dd158`; 05 point 11 v1.3.2 fixes still planned. README "Next" fixed. PRs #55, #56. Next: P1-e Install and copy-skills, a spec, in a new session.
+## 2026-12-01 (4): P1-d Privacy checks live: `.githooks/pre-push` refuses commits naming a term from `../home/private-terms.txt` (on via `core.hooksPath`; 8 cases tested, real list clean over the whole history), gitleaks in CI (full-history run: 141 commits, no leaks). Upstream register `notes/upstream.md` written before P1-e, Pocock pinned to the installed commit `49dd158`; 05 point 11 v1.3.2 fixes still planned. README "Next" fixed. PRs #55, #56. Next: P1-e Install and copy-skills, a spec, in a new session.
+
+## 2026-12-01 (3): P1-c Home A live: home and knowledge created from the `SETUP.md` prompt, outside this repo ([bundle record](../notes/trials/p1-move-to-home.md)). PR #53. Next: home's repos-registry spec, in a session started in home; then P1-d Privacy checks here.
 
 ## 2026-12-01 (2): P1-a Baseline and marker reader live (marker reader, bundle record, baseline median `start_context` 63,355, P1-h judged on it after a grilling); 0024 amended (shared script folders keep a README); P1-b Guide template and home setup live. PRs #49, #50, #51, ADR 0024. Next: P1-c Home A, run the SETUP.md prompt in a new session from `charlie-callister-01` (personal repos only).
 
