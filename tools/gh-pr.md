@@ -4,10 +4,10 @@ Used by `/open-pr` when `platform: github`. Needs the GitHub CLI (`winget instal
 
 ```
 git push -u origin <branch>
-gh pr create --base main --head <branch> --title "<type(scope): message>" --body-file <file>
+gh pr create --base <base> --head <branch> --title "<type(scope): message>" --body-file <file>
 ```
 
-Before running it, `/open-pr` has already checked: not on `main`, clean tree, branch pushed, and the kind of change (code vs docs-only via `code_pattern`).
+`<base>` is the default branch (`main_branch` when filled by hand). Before running it, `/open-pr` has already checked: not on `main`, clean tree, branch pushed, and the kind of change (code vs docs-only via `code_pattern`).
 
 Merging (you, not the agent):
 

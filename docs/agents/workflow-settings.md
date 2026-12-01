@@ -26,7 +26,7 @@ This repo is the toolbox itself, primed with its own workflow (preset `lite`).
 
 ## Platform
 
-- pr_command: `gh pr create --base main --title "<title>" --body-file <file>`
+- pr_command: `gh pr create --base <base> --title "<title>" --body-file <file>`
 - pr_list_command: `gh pr list --state open --json number,title,headRefName --jq '.[] | [.number,.title,.headRefName] | @tsv'`
 
 ## Optional: Obsidian vault
