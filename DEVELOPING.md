@@ -54,15 +54,15 @@ It picks the first open ticket (or name one), works it with you, records the ans
 
 ## Making a change
 
-1. `/start-session`, then a branch: `feature/<name>`, `fix/<name>` or `chore/<name>`. Once per clone, turn on the privacy check: `git config core.hooksPath .githooks` ([Working from home](guides/working-from-home.md#how-to-configure-it)).
-2. Edit in `skills/`, `templates/`, `presets/`, `platforms/` or `tools/`. **Never edit `.claude/skills/`**: those are this repo's own installed copies.
+1. In home, `/start-session Workflow`, then a branch: `feature/<name>`, `fix/<name>` or `chore/<name>`. Once per clone, turn on the privacy check: `git config core.hooksPath .githooks` ([Working from home](guides/working-from-home.md#how-to-configure-it)).
+2. Edit in `skills/`, `templates/`, `presets/`, `platforms/` or `tools/`. `skills/` is the only copy of the skills in this repo; sessions use home's copies.
 3. Add a `CHANGELOG.md` line; a decision note if it was a real trade-off.
 4. Refresh what's installed:
    - Changed `setup-workflow` or `refit-workflow`: once the PR is merged, `powershell -File tools/Install-GlobalSkills.ps1` (it installs from `origin/main`; add `-DryRun` to see the copy plan first)
    - Changed `skills/distribute/`: `sh skills/distribute/test.sh`
    - Changed `skills/repo-facts/`: `sh skills/repo-facts/test.sh`
    - Changed `skills/repos-registry/`: `sh skills/repos-registry/test.sh`
-   - Changed a core skill: delete its copy in `.claude/skills/`, then `powershell -File tools/Install-Workflow.ps1 -Project . -Preset lite -Platform github -Skills core`
+   - Changed any skill in `skills/`: once the PR is merged, `sh scripts/copy-skills` in home (it copies from `origin/main`; add `--dry-run` to see the copy plan first)
    - Changed the install script: dry run into an empty temp folder with `-DryRun`.
 5. `/open-pr`. Merge with **squash** for notes and docs, **merge commit** for `skills/`, `tools/`, `templates/`.
 6. `/end-session`.

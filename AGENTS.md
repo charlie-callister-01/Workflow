@@ -3,13 +3,12 @@
 Charlie's toolbox for a software development and AI workflow: Claude Code skills, project templates, presets, platforms, and notes on developing the workflow. Markdown plus a few PowerShell 5.1 scripts; no app code. Personal repo on GitHub: never add employer, customer or personal details.
 
 ## Start here
-1. `/start-session`: fetches, checks the branch is current, reads the README and the last 5 commits (preset `lite`).
+1. Start the session in the home repo with `/start-session Workflow`: it fetches, checks the branch is current, reads the README and the last 5 commits (preset `lite`). This repo keeps no skill copies; the session skills come from home.
 2. What the toolbox is and where it's up to: `README.md`. Set up a project: `SETUP.md`. Use it in a project: `USING.md`. Develop the toolbox: `DEVELOPING.md`. Settings and knobs: `CUSTOMISING.md`. Future plans: `notes/ideas.md`; roadmap: `workspace/roadmap.md` (systems map: `guides/systems-map.md`).
 3. Workflow settings: `docs/agents/workflow-settings.md` (preset `lite`, platform `github`).
 
 ## Repo map
-- `skills/`: the toolbox's skills (core, optional, global). **Edit here, never in `.claude/skills/`.**
-- `.claude/skills/`: copies of the core skills so this repo uses its own workflow. After changing a core skill, delete its copy and re-run `powershell -File tools/Install-Workflow.ps1 -Project . -Preset lite -Platform github -Skills core`.
+- `skills/`: the toolbox's skills (core, optional, global), the one source. After a skill change is merged, run `sh scripts/copy-skills` in home to refresh the copies sessions use.
 - `templates/`, `presets/`, `platforms/`, `tools/`: what `/setup-workflow` copies into projects.
 - `beta/`: full copies of files on trial, laid over production (`notes/trials.md`). Edit the beta copy, not production, while a trial runs.
 - `notes/`: research, ideas, decisions for developing the workflow. `CHANGELOG.md`: one line per change.
