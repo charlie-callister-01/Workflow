@@ -26,8 +26,9 @@ Working across several repos from inside one of them means skills copied into ev
 ## How to use it
 
 1. **Set up home and knowledge once** (P1-c Home A): run the prompt in [SETUP.md](../SETUP.md#4-set-up-a-home-repo-optional) from the folder that holds your repos. The agent inventories, shows a plan, and changes nothing until you approve it. You push.
-2. **Start every session in home** (from P1-j Home C switch-over): `/start-session <repo>` picks the session project; the skills act on that repo's path.
-3. **Measure a session** (any time): `sh skills/marker-reader/marker-reader.sh --header ~/.claude/projects/<repo-slug>/<session>.jsonl`. From P2-b Evidence, `/end-session` does this for you.
+2. **Copy skills into home** (from P1-e Install and copy-skills): once per machine, clone Matt Pocock's skills beside your repos (`git clone https://github.com/mattpocock/skills.git mattpocock-skills`); then, in home, `sh scripts/copy-skills` (add `--dry-run` to see the copy plan first). Re-run it after a toolbox skill change is merged. Global skills: `powershell -File tools/Install-GlobalSkills.ps1` from the toolbox. Details: [skills/distribute/README.md](../skills/distribute/README.md).
+3. **Start every session in home** (from P1-j Home C switch-over): `/start-session <repo>` picks the session project; the skills act on that repo's path.
+4. **Measure a session** (any time): `sh skills/marker-reader/marker-reader.sh --header ~/.claude/projects/<repo-slug>/<session>.jsonl`. From P2-b Evidence, `/end-session` does this for you.
 
 ## How to configure it
 
@@ -40,4 +41,5 @@ Working across several repos from inside one of them means skills copied into ev
 - Each P1 slice has a line in the bundle record, [notes/trials/p1-move-to-home.md](../notes/trials/p1-move-to-home.md), with the check that showed it works.
 - P1 is done when the bundle record has a line for every slice from P1-a to P1-k, the switch-over session's LOG line is in another repo, and an idea captured in a project session is in home's `inbox/` on `origin` ([roadmap](../workspace/roadmap.md#p1-move-to-home)).
 - A push from the toolbox whose commits name a deny-list term stops with `pre-push: private terms found`, listing each hit; the gitleaks check is green on every pull request.
+- `sh scripts/copy-skills --dry-run` in home prints only `replace:` lines when nothing changed, and `/skills` in a home session shows each skill once, by bare name, with no `mattpocock-skills:` entries. `sh skills/distribute/test.sh` prints `all checks passed`.
 - P1-h Session note passes if `/start-session` leaves less context than the baseline (median `start_context` 63,355).

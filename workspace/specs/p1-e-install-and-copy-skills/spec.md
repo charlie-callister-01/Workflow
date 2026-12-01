@@ -1,6 +1,6 @@
 # P1-e Install and copy-skills
 
-Status: agreed 2026-12-01 (grilling, two rounds), not started
+Status: done 2026-12-01 (live; the other-machines `test.sh` check is shelved, see the bundle record)
 Roadmap: [P1-e](../../roadmap.md). From decision tickets [06](../../archive/maps/toolbox-roadmap/decisions/06-multi-agent-projects.md), [17](../../archive/maps/toolbox-roadmap/decisions/17-release-tracks.md), [34](../../archive/maps/toolbox-roadmap/decisions/34-meta-skill-router.md), [36](../../archive/maps/toolbox-roadmap/decisions/36-working-from-home.md), [42](../../archive/maps/toolbox-roadmap/decisions/42-setting-up-home.md); [decision 0024](../../../docs/adr/0024-one-sh-body-shared-script-folders.md); architecture review candidate 4 ([research](../../research/2026-12-01-architecture-candidates-vs-decisions.md)). Supersedes ticket 01 of the archived [architecture-deepening spec](../../archive/specs/architecture-deepening/issues/01-skill-copy-by-tier.md).
 
 ## Why
