@@ -64,20 +64,23 @@ Each module is adopted, switched off or removed on its own. **Depends on** names
 | Module | What it does | Depends on | Phase | Decision |
 |---|---|---|---|---|
 | Home | home and knowledge repos, `## Other repos`, upkeep scripts | - | P1, P2 | [0009](../docs/adr/0009-toolbox-home-and-knowledge-repos.md) |
-| Install and copy | agent-neutral install scripts, `copy-skills` into `.agents/skills`, `--beta <branch>` | Toolbox CI and lint (optional: lint refusal only once it exists) | P1 | 06, 35 |
-| Session project | session skills act on one chosen repo | Home, Install and copy | P1 | 36 |
-| Session bookends | session note, `session-facts`, `/save-session`, `/end-session` rework, home `status` | Session project (creates `workspace/sessions/` itself if Workspace is off) | P1, P3 | [0018](../docs/adr/0018-session-note-per-branch.md) |
-| Verification | `## Checks` settings, `Check:` lines, `## Verification` in PRs, audit tables | - | P1, P2 | [0014](../docs/adr/0014-verified-means-run-and-shown.md) |
+| Distribution | one plan-then-apply core (dry run first, a policy per target) behind `copy-skills`, the install scripts and refit; `.agents/skills`, `--beta <branch>` | Toolbox CI and lint (optional: lint refusal only once it exists) | P1 | 06, 35 |
+| Session project | session skills act on one chosen repo | Home, Distribution, Repo facts | P1 | 36 |
+| Repo facts | one deep module (`skills/repo-facts/`) answering what git and the platform know: branch, PRs, merged state, LOG tail; `session-facts`, `pr-facts`, `sync-main` and home `status` are views over it | Platform adapters | P1 | [0024](../docs/adr/0024-one-sh-body-shared-script-folders.md) |
+| Platform adapters | the github and azure adapters behind repo facts and PR opening, chosen by the `platform:` setting (`pr_command` an override) | Settings | P1 | [0010](../docs/adr/0010-repo-profile-is-a-seed.md) |
+| Settings | one resolver over `workflow-settings.md`, Checks lines and one defaults file; writes the PR's settings-in-force list | - | P1 | [0014](../docs/adr/0014-verified-means-run-and-shown.md) |
+| Session bookends | session note, `session-facts`, `/save-session`, `/end-session` rework, home `status` | Session project, Repo facts (creates `workspace/sessions/` itself if Workspace is off) | P1, P3 | [0018](../docs/adr/0018-session-note-per-branch.md) |
+| Verification | `## Checks` settings, `Check:` lines, `## Verification` in PRs, audit tables | Settings, Session bookends (`Check:` in the session note) | P1, P2 | [0014](../docs/adr/0014-verified-means-run-and-shown.md) |
 | Ideas | `idea` script, `inbox/`, home's pre-commit exception, idea batch | Home | P1 | [0013](../docs/adr/0013-ideas-captured-into-home.md) |
 | Guides | `guides/` template, `USING.md` front door, settings list | - | P1, P2, P4 | [0020](../docs/adr/0020-one-home-per-fact.md) |
 | Toolbox CI and lint | gitleaks, `lint-skills`, `ci.skip_docs`, branch protection on this repo | - | P1, P2 | 09, 30 |
-| Evidence | trial files, markers row, minimal weekly review, token trimming as a ratchet task | Session bookends, Home (`flow` is `n/a` until Routing) | P2 | [0019](../docs/adr/0019-trials-per-module-weekly-review.md) |
+| Evidence | the marker reader (one transcript to one row, built in P1-a), trial files, markers row, minimal weekly review, token trimming as a ratchet task | Session bookends, Home (`flow` is `n/a` until Routing) | P1, P2 | [0019](../docs/adr/0019-trials-per-module-weekly-review.md) |
 | Hooks | `.githooks/` refusing `main`, private-terms pre-push | Home (deny-list, optional) | P1, P2 | 30 |
 | Repo map | `/map-repo`: generated repo map and drift report | Workspace (layout it checks against) | P2 | [0022](../docs/adr/0022-agent-workspace-replaces-scratch.md) |
-| Shipping | `pr-facts`, `ci-watch`, `sync-main`, Show / Ask, three-question check | Verification, Session project, Session bookends; `ci-watch` off without CI | P3 | [0015](../docs/adr/0015-one-pr-per-session.md) |
-| Refit and migrations | update path, migration files, v2 migration | - | P4 | [0012](../docs/adr/0012-refit-updates-with-migrations.md) |
+| Shipping | `pr-facts`, `ci-watch`, `sync-main`, Show / Ask, three-question check | Repo facts, Platform adapters, Settings, Verification, Session project, Session bookends; `ci-watch` off without CI | P3 | [0015](../docs/adr/0015-one-pr-per-session.md) |
+| Refit and migrations | update path, migration files, v2 migration | Distribution | P4 | [0012](../docs/adr/0012-refit-updates-with-migrations.md) |
 | Seeds | profile questions, seed files, placeholder scan, Working rules | Refit and migrations, Verification, Hooks | P4 | [0017](../docs/adr/0017-seed-files-per-stakes.md) |
-| Routing | flow table, `change-flows.md`, `flow` script, signal table, tiers, Scope block | Verification (Checks lines); Home (tiers stage only) | P4 | [0016](../docs/adr/0016-flow-table-not-router.md) |
+| Routing | flow table, `change-flows.md`, `flow` script, signal table, tiers, Scope block | Settings, Verification (Checks lines); Home (tiers stage only) | P4 | [0016](../docs/adr/0016-flow-table-not-router.md) |
 | Workspace | `workspace/` with routing files and planning folders | Refit and migrations (`.scratch/` migration) | P4 | [0022](../docs/adr/0022-agent-workspace-replaces-scratch.md) |
 | Evolution loop | full weekly review with `retro`, monthly review, removal trials | Evidence, Ideas | P5 | [0019](../docs/adr/0019-trials-per-module-weekly-review.md) |
 | Knowledge export | research and lessons pushed to knowledge | Home | P5 | 0020 |

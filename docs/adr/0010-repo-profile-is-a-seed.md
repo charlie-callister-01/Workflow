@@ -9,3 +9,5 @@ Over: (a) a runtime switch that skills read (v1's `preset:` line), which hides b
 Trade-off: two repos with the same profile drift apart over time, and fixing a seed in the toolbox no longer reaches existing projects on its own; refit has to offer it.
 
 Reverse it if: projects keep drifting in ways that cost more than they gain, or refit's seed diffs turn out too noisy to review.
+
+Amended 2026-12-01 (decision 0024): the platform adapters read a concrete `platform:` setting in `docs/agents/workflow-settings.md`, kept outside `## Seeded from`, with `pr_command` as an override. It is a setting the project owns, like the others, not the profile.
