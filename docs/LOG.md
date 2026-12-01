@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-01 (5): P1-e Install and copy-skills live: `skills/distribute/` (copy plan, manifest, home and global targets by `tier:`, `-beta` copies, Pocock's skills from a pinned clone with `code-review`/`research` renamed `pocock-*`; `test.sh` 39 checks), `Install-GlobalSkills.ps1` its launcher (0024 amended), skill bodies agent-neutral with bare names; home's `copy-skills` live and the plugin off in home, checked by a headless home session (each skill once). Lost P1-c LOG line restored. P1-g Session project spec agreed, P1-g now before P1-f. Shelved: `test.sh` on the owner's other machines; don't re-run `Install-GlobalSkills.ps1` until P1-j. PRs #58 to #64 (home #3, #4), ADR 0024. Next: P1-g ticket 1, `skills/repo-facts/`.
+
 ## 2026-12-01 (4): P1-d Privacy checks live: `.githooks/pre-push` refuses commits naming a term from `../home/private-terms.txt` (on via `core.hooksPath`; 8 cases tested, real list clean over the whole history), gitleaks in CI (full-history run: 141 commits, no leaks). Upstream register `notes/upstream.md` written before P1-e, Pocock pinned to the installed commit `49dd158`; 05 point 11 v1.3.2 fixes still planned. README "Next" fixed. PRs #55, #56. Next: P1-e Install and copy-skills, a spec, in a new session.
 
 ## 2026-12-01 (3): P1-c Home A live: home and knowledge created from the `SETUP.md` prompt, outside this repo ([bundle record](../notes/trials/p1-move-to-home.md)). PR #53. Next: home's repos-registry spec, in a session started in home; then P1-d Privacy checks here.
