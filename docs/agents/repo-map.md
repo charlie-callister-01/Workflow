@@ -7,7 +7,7 @@ Layers follow roadmap decision 43, point 7: 0 `AGENTS.md`; 1 settings, LOG tail,
 | Folder | What it holds | Layer | Read or written by |
 |---|---|---|---|
 | root files | `AGENTS.md`, `CLAUDE.md` (points at AGENTS), `GLOSSARY.md`, `CHANGELOG.md`, `README.md`, guide files (`SETUP.md`, `USING.md`, `DEVELOPING.md`, `CUSTOMISING.md`), `.gitattributes`, `.gitignore` | 0 (`AGENTS.md`); 3 (`GLOSSARY.md`); rest toolbox-only | start-session (README, lite); setup-workflow, refit-workflow (AGENTS.md, CHANGELOG.md); pr-explainer, domain-modeling via grill-with-docs (GLOSSARY.md) |
-| `.claude/skills/` | Installed copies of the core skills: `start-session`, `end-session`, `open-pr` | 2 | setup-workflow, refit-workflow (install and compare) |
+| `.claude/skills/` | Removed in P1-f Home B: sessions use home's skill copies | - | - |
 | `.claude/worktrees/` | Empty; agent worktrees land here | not loaded | - |
 | `beta/` | Trial copies laid over production; only `README.md` now, nothing on trial | toolbox-only | - (`docs/agents/workflow-settings.md` mentions it) |
 | `docs/` | `LOG.md` plus the folders below | 1 (`LOG.md` tail) | end-session (writes `log_file`); setup-workflow |

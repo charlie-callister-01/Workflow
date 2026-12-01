@@ -10,4 +10,4 @@ Planning and context work for this repo, kept and committed; never code (decisio
 | `research/` | research notes, `YYYY-MM-DD-slug.md`, summary first | a ticket or slice links one |
 | `archive/` | closed maps and specs, moved whole | never, unless following a link |
 
-Current: P1 Move to home, P1-f Home B (P1-g Session project is live).
+Current: P1 Move to home, P1-h Session note (P1-f Home B and P1-g Session project are live).

@@ -35,7 +35,7 @@ The rest is planned in [workspace/roadmap.md](workspace/roadmap.md), decided thr
 - **P2** module kit and evidence, **P3** session loop, **P4** setting up projects (tag `v2.0`), **P5** evolution.
 - How the pieces fit: [guides/systems-map.md](guides/systems-map.md). Vocabulary: [GLOSSARY.md](GLOSSARY.md).
 
-Next: P1-f Home B (P1-a to P1-e and P1-g are live: [bundle record](notes/trials/p1-move-to-home.md), [Working from home](guides/working-from-home.md)).
+Next: P1-h Session note (P1-a to P1-g are live: [bundle record](notes/trials/p1-move-to-home.md), [Working from home](guides/working-from-home.md)).
 
 ## The pipeline at a glance
 
@@ -96,7 +96,7 @@ DEVELOPING.md      improve the toolbox itself
 CUSTOMISING.md     every setting and knob
 CHANGELOG.md       one line per change, newest first
 GLOSSARY.md        the toolbox's own terms (decision ticket, work ticket, repo profile, change flow, ...)
-skills/            my skills (edit here, never in .claude/skills/)
+skills/            my skills, the one source (sessions use home's copies)
 templates/         AGENTS.md (+ one-line CLAUDE.md), docs/ state files, docs/agents/* for projects
 presets/           full, fast-lane, lite, team (later)
 platforms/         github, azure
@@ -106,6 +106,4 @@ examples/          poreader: the project this came from
 notes/             ideas, trials, v1, the workflow guide
 guides/            module guides and the systems map
 workspace/         agent workspace: the roadmap, research, maps and specs, archive
-docs/              this repo's own workflow files (LOG, agent settings, repo map) and ADRs (docs/adr/)
-.claude/skills/    copies of the core skills so this repo uses its own workflow
-```
+docs/              this repo's own workflow files (LOG, agent settings, repo map) and ADRs (docs/adr/)```

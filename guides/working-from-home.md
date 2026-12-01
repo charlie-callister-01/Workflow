@@ -16,9 +16,10 @@ Built so far:
 
 - **Marker reader** (P1-a Baseline): `skills/marker-reader/marker-reader.sh` turns one session transcript into one row of markers. Its [README](../skills/marker-reader/README.md) lists the columns.
 - **Home setup prompt** (P1-b): "Set up a home repo" in [SETUP.md](../SETUP.md#4-set-up-a-home-repo-optional).
-- **Home and knowledge repos** (P1-c Home A): created with that prompt, both private and primed like any project. Home's `AGENTS.md` holds the `## Other repos` table and home has shared coding standards; knowledge starts empty with its starting checklist. Skills still come from today's installs until P1-f.
+- **Home and knowledge repos** (P1-c Home A): created with that prompt, both private and primed like any project. Home's `AGENTS.md` holds the `## Other repos` table and home has shared coding standards; knowledge starts empty with its starting checklist.
 - **Privacy checks** (P1-d): before private material moves, this repo's pre-push hook (`.githooks/pre-push`) refuses a push whose new commits mention a term from home's deny-list, and gitleaks scans every pull request for secrets (`.github/workflows/gitleaks.yml`).
 - **Session project** (P1-g): `/start-session <name>` picks one repo from home's `## Other repos` table, and `/start-session`, `/open-pr` and `/end-session` then act on that repo's path, not on home. [`skills/repos-registry/`](../skills/repos-registry/README.md) reads the table; [`skills/repo-facts/`](../skills/repo-facts/README.md) asks git and the platform (github and azure; azure not yet proven on a real repo).
+- **Skills from home** (P1-f Home B): the toolbox keeps no `.claude/skills/` copies; `skills/` is the source and sessions on the toolbox use home's copies. Other projects keep their own copies until P4 Refit and migrations.
 
 ## Why
 
@@ -30,7 +31,7 @@ Working across several repos from inside one of them means skills copied into ev
 2. **Copy skills into home** (from P1-e Install and copy-skills): once per machine, clone Matt Pocock's skills beside your repos (`git clone https://github.com/mattpocock/skills.git mattpocock-skills`); then, in home, `sh scripts/copy-skills` (add `--dry-run` to see the copy plan first). Re-run it after a toolbox skill change is merged. Global skills: `powershell -File tools/Install-GlobalSkills.ps1` from the toolbox. Details: [skills/distribute/README.md](../skills/distribute/README.md).
 3. **Pick the session project** (from P1-g Session project): start the agent in home and run `/start-session <name>`, where `<name>` is a row of the `## Other repos` table in home's `AGENTS.md`. The reply's first line is `Session project: <name> (<path>)`; from then on `/start-session`, `/open-pr` and `/end-session` work on that path with `git -C`, so the branch, PRs and LOG line are the project's, not home's. If the path is missing, the agent shows the table's `git clone` line and runs it only after you say yes.
    - **Fallback:** with no `<name>`, or a name not in the table, the agent prints the table as a menu and asks. Started in a folder with no `## Other repos` table, the session project is that folder, as before. Without the `repo-facts` script installed, the skills run plain `git` and `pr_list_command` instead.
-   - Every session starts in home from P1-j Home C switch-over; until then, a session started inside a project still works on that project.
+   - Every session starts in home from P1-j Home C switch-over; until then, a session started inside a project that still has its skill copies works on that project. The toolbox has none from P1-f, so its sessions start in home.
 4. **Measure a session** (any time): `sh skills/marker-reader/marker-reader.sh --header ~/.claude/projects/<repo-slug>/<session>.jsonl`. From P2-b Evidence, `/end-session` does this for you.
 
 ## How to configure it
