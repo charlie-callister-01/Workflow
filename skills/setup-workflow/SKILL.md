@@ -7,7 +7,7 @@ needs: installed with tools/Install-GlobalSkills.ps1 (writes workflow-repo.txt n
 ---
 
 The Workflow repo path (W) is in `workflow-repo.txt` next to this SKILL.md. If it is missing, ask for the path once.
-This skill replaces `/mattpocock-skills:setup-matt-pocock-skills`: the templates write the same `docs/agents/*` files his skills read. Do not run both.
+This skill replaces Matt Pocock's `setup-matt-pocock-skills`: the templates write the same `docs/agents/*` files his skills read. Do not run both.
 The project's instructions live in `AGENTS.md`. `CLAUDE.md` is the single line `@AGENTS.md` (Claude Code imports it; other agents read `AGENTS.md` directly). Decision 0006.
 
 1. **Explore** (read only, a few commands; no subagent needed):
@@ -26,11 +26,8 @@ The project's instructions live in `AGENTS.md`. `CLAUDE.md` is the single line `
    - If `AGENTS.md` was **skipped because it existed**: do not edit it; propose a short `## Workflow` section (pointer to `docs/agents/workflow-settings.md`, the pipeline line for the preset, `/open-pr` as the only PR route) and add it only after a yes. If `CLAUDE.md` existed too, step 7 offers `/refit-workflow` to make it the `@AGENTS.md` pointer.
 6. **Show** `git status` and the diff summary; commit after a yes: `chore: set up the workflow (<preset>, <platform>)`. Offer `/open-pr`; do not push without a yes.
 7. **Existing workflow?** If step 1 found one, or step 4 skipped `AGENTS.md` because `CLAUDE.md` exists, or skipped anything beyond `AGENTS.md`, report what was skipped in one short list and offer `/refit-workflow` to merge the two without bloat.
-8. **Plugin check** once: if no `mattpocock-skills:*` skills are in your skill list, print these lines for the owner to type (only the user can install plugins), then restart Claude Code:
-   `/plugin install mattpocock-skills@claude-plugins-official`
-   If that marketplace is missing: `/plugin marketplace add mattpocock/skills`, then `/plugin install mattpocock-skills@mattpocock`.
-   Do not run `setup-matt-pocock-skills` here.
+8. **Pocock's skills check** once: if `grilling` is not among your skills, tell the owner that Matt Pocock's skills reach every agent through the home repo's `copy-skills` (the toolbox's `skills/distribute/README.md`), and to run it and start a new session. Do not run `setup-matt-pocock-skills` here.
 9. **What to build (preset `full` only, new projects).** Ask: "Is the way from idea to a plan clear?" (exploring, `W\docs\adr\0005-wayfinder-for-foggy-starts.md`).
    - **No, it is foggy:** print this line for the owner to type (wayfinder can only be started by the user):
-     `/mattpocock-skills:wayfinder Destination: docs/PLAN.md with phases, Phase 1 sliced into a Specs list in docs/phases/P-01.md, and the first ADRs and GLOSSARY terms. Idea: <one line from the owner>`
-   - **Yes:** print `/mattpocock-skills:grill-with-docs Write docs/PLAN.md and slice Phase 1 into a Specs list. Idea: <one line>`.
+     `/wayfinder Destination: docs/PLAN.md with phases, Phase 1 sliced into a Specs list in docs/phases/P-01.md, and the first ADRs and GLOSSARY terms. Idea: <one line from the owner>`
+   - **Yes:** print `/grill-with-docs Write docs/PLAN.md and slice Phase 1 into a Specs list. Idea: <one line>`.
