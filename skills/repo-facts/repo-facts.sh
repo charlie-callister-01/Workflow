@@ -11,6 +11,7 @@
 #             1 not a git repo, no default branch, or pr-create failed; 2 usage error.
 # Needs POSIX sh, git, awk and sed (Git for Windows ships all of them).
 
+# No set -e: a failing git or platform call is reported as a line (decision 2), not an exit.
 set -u
 
 usage() {
@@ -23,34 +24,39 @@ die() { echo "repo-facts: $*" >&2; exit 1; }
 [ $# -ge 1 ] || usage
 case "$1" in -*) usage ;; esac
 arg_path=$1; shift
-cmd=summary
-case "${1:-}" in summary|default-branch|prs|pr-create) cmd=$1; shift ;; esac
 
-fetch=yes title= body= have_title= have_body=
+cmd= fetch=yes no_fetch= title= body= have_title= have_body=
 while [ $# -gt 0 ]; do
   case "$1" in
-    --no-fetch) [ "$cmd" = summary ] || usage; fetch=no ;;
-    --title) [ "$cmd" = pr-create ] && [ $# -ge 2 ] || usage; title=$2; have_title=1; shift ;;
-    --body-file) [ "$cmd" = pr-create ] && [ $# -ge 2 ] || usage; body=$2; have_body=1; shift ;;
+    summary|default-branch|prs|pr-create) [ -z "$cmd" ] || usage; cmd=$1 ;;
+    --no-fetch) no_fetch=1; fetch=no ;;
+    --title) [ $# -ge 2 ] || usage; title=$2; have_title=1; shift ;;
+    --body-file) [ $# -ge 2 ] || usage; body=$2; have_body=1; shift ;;
     *) usage ;;
   esac
   shift
 done
+cmd=${cmd:-summary}
+[ -z "$no_fetch" ] || [ "$cmd" = summary ] || usage
 if [ "$cmd" = pr-create ]; then
   [ -n "$have_title" ] && [ -n "$have_body" ] || usage
   [ -n "$title" ] || die "pr-create: --title is empty"
   [ -f "$body" ] || die "pr-create: body file not found: $body"
   case "$body" in /*|[A-Za-z]:*) ;; *) body="$(pwd)/$body" ;; esac
+else
+  [ -z "$have_title$have_body" ] || usage
 fi
 
 [ -d "$arg_path" ] || die "not a folder: $arg_path"
 repo=$(git -C "$arg_path" rev-parse --show-toplevel 2>/dev/null) || die "not a git repo: $arg_path"
 g() { git -C "$repo" "$@"; }
+in_repo() { (cd "$repo" && "$@"); }
 
 settings_file="$repo/docs/agents/workflow-settings.md"
 
 # One value from the settings file: a "- key: value" line. A value in backticks is taken
 # between the first and last backtick; otherwise a trailing "  # comment" is dropped.
+# A template placeholder such as "<see platforms/github.md>" counts as unset.
 setting() {
   [ -f "$settings_file" ] || return 0
   awk -v key="$1" '
@@ -59,6 +65,7 @@ setting() {
       v = substr(line, length(key) + 2); sub(/^[ \t]+/, "", v)
       if (substr(v, 1, 1) == "`") { v = substr(v, 2); sub(/`[^`]*$/, "", v) }
       else { sub(/[ \t]+#.*$/, "", v); sub(/[ \t]+$/, "", v) }
+      if (v ~ /^<.*>$/) v = ""
       print v; exit
     }
   ' "$settings_file"
@@ -76,6 +83,21 @@ default_branch() {
   return 1
 }
 
+# Choose the platform adapter: sets $platform (github or azure), or $why and returns 1.
+resolve_platform() {
+  why= platform=
+  [ -f "$settings_file" ] || { why="no docs/agents/workflow-settings.md"; return 1; }
+  platform=$(setting platform)
+  case "$platform" in
+    "") why="no platform: line in workflow-settings.md" ;;
+    github) cli=gh ;;
+    azure) cli=az ;;
+    *) why="unknown platform: $platform" ;;
+  esac
+  [ -z "$why" ] || return 1
+  command -v "$cli" >/dev/null 2>&1 || { why="$cli not installed"; return 1; }
+}
+
 # PRs as "prs: <n>" plus one "pr: #<n> <title> (<branch>)" line each, or "prs: ? (<why>)".
 # Tab-separated "number title branch" rows are formatted; any other line is passed on as-is.
 format_prs() {
@@ -90,34 +112,27 @@ format_prs() {
 
 first_line() { awk 'NF { sub(/\r$/, ""); print; exit }' "$1"; }
 
-prs() {
+# Run one PR-listing command in the project folder and print its lines, or the reason it failed.
+list_with() { # list_with <label> <command...>
+  label=$1; shift
   out=$(mktemp) err=$(mktemp)
-  override=$(setting pr_list_command)
-  if [ -n "$override" ]; then
-    if (cd "$repo" && sh -c "$override") > "$out" 2> "$err"; then format_prs < "$out"
-    else echo "prs: ? (pr_list_command failed: $(first_line "$err"))"; fi
-  elif [ ! -f "$settings_file" ]; then
-    echo "prs: ? (no docs/agents/workflow-settings.md)"
-  else
-    platform=$(setting platform)
-    case "$platform" in
-      "") echo "prs: ? (no platform: line in workflow-settings.md)" ;;
-      github)
-        if ! command -v gh >/dev/null 2>&1; then echo "prs: ? (gh not installed)"
-        elif ! (cd "$repo" && gh auth status) >/dev/null 2>&1; then echo "prs: ? (gh not signed in)"
-        elif (cd "$repo" && gh pr list --state open --json number,title,headRefName --jq '.[] | [.number,.title,.headRefName] | @tsv') > "$out" 2> "$err"; then
-          format_prs < "$out"
-        else echo "prs: ? (gh pr list failed: $(first_line "$err"))"; fi ;;
-      azure)
-        if ! command -v az >/dev/null 2>&1; then echo "prs: ? (az not installed)"
-        elif ! az account show >/dev/null 2>&1; then echo "prs: ? (az not signed in)"
-        elif (cd "$repo" && az repos pr list --status active --query '[].[pullRequestId,title,sourceRefName]' --output tsv) > "$out" 2> "$err"; then
-          format_prs < "$out"
-        else echo "prs: ? (az repos pr list failed: $(first_line "$err"))"; fi ;;
-      *) echo "prs: ? (unknown platform: $platform)" ;;
-    esac
-  fi
+  if in_repo "$@" > "$out" 2> "$err"; then format_prs < "$out"
+  else echo "prs: ? ($label failed: $(first_line "$err"))"; fi
   rm -f "$out" "$err"
+}
+
+prs() {
+  override=$(setting pr_list_command)
+  if [ -n "$override" ]; then list_with pr_list_command sh -c "$override"; return; fi
+  resolve_platform || { echo "prs: ? ($why)"; return; }
+  case "$platform" in
+    github)
+      if ! in_repo gh auth status >/dev/null 2>&1; then echo "prs: ? (gh not signed in)"
+      else list_with "gh pr list" gh pr list --state open --json number,title,headRefName --jq '.[] | [.number,.title,.headRefName] | @tsv'; fi ;;
+    azure)
+      if ! in_repo az account show >/dev/null 2>&1; then echo "prs: ? (az not signed in)"
+      else list_with "az repos pr list" az repos pr list --status active --query '[].[pullRequestId,title,sourceRefName]' --output tsv; fi ;;
+  esac
 }
 
 pr_create() {
@@ -127,23 +142,20 @@ pr_create() {
   override=$(setting pr_command)
   if [ -n "$override" ]; then
     # Placeholders become quoted variables, so a title with quotes or $ is passed safely.
-    run=$(printf '%s\n' "$override" | sed -e 's/"<title>"/<title>/g' -e 's/"<file>"/<file>/g' \
-      -e 's/<title>/"$PR_TITLE"/g' -e 's/<file>/"$PR_FILE"/g')
-    (cd "$repo" && PR_TITLE=$title PR_FILE=$body sh -c "$run") || die "pr-create: pr_command failed"
+    run=$(printf '%s\n' "$override" | sed \
+      -e 's/"<title>"/<title>/g' -e 's/"<file>"/<file>/g' -e 's/"<base>"/<base>/g' \
+      -e 's/<title>/"$PR_TITLE"/g' -e 's/<file>/"$PR_FILE"/g' -e 's/<base>/"$PR_BASE"/g')
+    (cd "$repo" && PR_TITLE=$title PR_FILE=$body PR_BASE=$base sh -c "$run") || die "pr-create: pr_command failed"
     return 0
   fi
-  [ -f "$settings_file" ] || die "pr-create: no docs/agents/workflow-settings.md in $repo"
-  platform=$(setting platform)
+  resolve_platform || die "pr-create: $why"
   case "$platform" in
-    "") die "pr-create: no platform: line in workflow-settings.md" ;;
     github)
-      command -v gh >/dev/null 2>&1 || die "pr-create: gh not installed"
-      (cd "$repo" && gh pr create --base "$base" --head "$head" --title "$title" --body-file "$body") || die "pr-create: gh pr create failed" ;;
+      in_repo gh pr create --base "$base" --head "$head" --title "$title" --body-file "$body" ||
+        die "pr-create: gh pr create failed" ;;
     azure)
-      command -v az >/dev/null 2>&1 || die "pr-create: az not installed"
-      (cd "$repo" && az repos pr create --source-branch "$head" --target-branch "$base" --title "$title" \
-        --description "$(cat "$body")" --query pullRequestId --output tsv) || die "pr-create: az repos pr create failed" ;;
-    *) die "pr-create: unknown platform: $platform" ;;
+      in_repo az repos pr create --source-branch "$head" --target-branch "$base" --title "$title" \
+        --description "$(cat "$body")" --query pullRequestId --output tsv || die "pr-create: az repos pr create failed" ;;
   esac
 }
 
@@ -181,9 +193,9 @@ summary() {
   echo "ahead: $ahead"
   echo "dirty: $dirty"
   echo "newer_branches: $newer"
-  said=$(setting main_branch)
-  if [ -n "$said" ] && [ "$said" != "$main" ]; then
-    echo "note: workflow-settings.md says main_branch: $said; git says $main (git wins)"
+  settings_main=$(setting main_branch)
+  if [ -n "$settings_main" ] && [ "$settings_main" != "$main" ]; then
+    echo "note: workflow-settings.md says main_branch: $settings_main; git says $main (git wins)"
   fi
   prs
 }

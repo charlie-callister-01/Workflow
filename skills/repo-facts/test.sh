@@ -18,7 +18,7 @@ git_() { git -c core.autocrlf=false -c user.name=test -c user.email=test@example
 
 # A PATH with git, sh and the core tools but not the real gh or az.
 base=
-for t in git sh awk sed mktemp cat; do
+for t in git sh awk sed mktemp cat basename dirname grep cut tr chmod rm sleep; do
   d=$(dirname "$(command -v "$t")")
   case ":$base:" in *":$d:"*) ;; *) base="$base${base:+:}$d" ;; esac
 done
@@ -84,7 +84,7 @@ git_ -C "$proj" add -A; git_ -C "$proj" commit -qm settings
 git_ -C "$tmp/seed" checkout -q -b other; sleep 1
 echo three > "$tmp/seed/c.txt"; git_ -C "$tmp/seed" add -A; git_ -C "$tmp/seed" commit -qm three
 git_ -C "$tmp/seed" push -q origin other 2>/dev/null; git_ -C "$tmp/seed" push -q origin other:main 2>/dev/null
-run "$proj" --no-fetch
+run "$proj" --no-fetch summary
 check "--no-fetch leaves remote refs alone" 'has "behind: 0" && has "newer_branches: -"'
 run "$proj"
 check "fetch updates behind" 'has "behind: 1"'
@@ -118,14 +118,17 @@ cat > "$proj/docs/agents/workflow-settings.md" <<'EOF'
 
 - platform: github
 - pr_list_command: `printf '7\tOverride PR\tfeat/o\n'`  # trailing note
-- pr_command: `printf '%s|%s|%s\n' "<title>" <file> "$(basename "$(pwd)")" > "$CREATED"`
+- pr_command: `printf '%s|%s|%s|%s\n' "<title>" <file> <base> "$(basename "$(pwd)")" > "$CREATED"`
 EOF
 export CREATED="$tmp/created"
 run "$proj" prs
 check "pr_list_command replaces prs" 'rc 0 && has "prs: 1" && has "pr: #7 Override PR (feat/o)" && [ ! -s "$log" ]'
 echo body > "$tmp/body.md"
 run "$proj" pr-create --title 'Say "hi" & $HOME' --body-file "$tmp/body.md"
-check "pr_command fills title and file safely" 'rc 0 && [ "$(cat "$tmp/created")" = "Say \"hi\" & \$HOME|$tmp/body.md|my-project" ]'
+check "pr_command fills title, file and base safely" 'rc 0 && [ "$(cat "$tmp/created")" = "Say \"hi\" & \$HOME|$tmp/body.md|main|my-project" ]'
+settings "$proj" "platform: github" "pr_list_command: <see platforms/...>"
+run "$proj" prs
+check "template placeholder counts as unset" 'rc 0 && has "prs: 2" && logged "gh [my-project] pr list"'
 
 # 5. github pr-create builds base and head; refuses on main.
 settings "$proj" "platform: github"
@@ -160,7 +163,7 @@ check "origin/HEAD wins" 'rc 0 && has other'
 run "$proj"
 check "main_branch mismatch noted, git wins" 'has "main_branch: other" && has "note: workflow-settings.md says main_branch: develop; git says other (git wins)"'
 git_ -C "$proj" remote set-head origin -d
-git_ -C "$proj" branch -q master main
+git_ -C "$proj" branch -q master main; git_ -C "$proj" update-ref refs/remotes/origin/master main
 run "$proj" default-branch
 check "no origin/HEAD: main before master" 'has main'
 m="$tmp/master-repo"; git_ -c init.defaultBranch=master init -q "$m"; echo x > "$m/x"; git_ -C "$m" add -A; git_ -C "$m" commit -qm x

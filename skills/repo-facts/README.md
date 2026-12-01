@@ -13,7 +13,7 @@ sh skills/repo-facts/repo-facts.sh <path> prs
 sh skills/repo-facts/repo-facts.sh <path> pr-create --title <t> --body-file <f>
 ```
 
-- `<path>`: any folder inside the repo; its top level is used.
+- `<path>`: any folder inside the repo; its top level is used. The command and options may come in any order after it.
 - **`pr-create` is the only command that writes.** It opens a PR from the current branch into the default branch. Push the branch first. `summary` fetches `origin` (only `--no-fetch` skips it); the other commands neither fetch nor write.
 - Exit codes: `0` done; `1` not a git repo, no default branch found, or `pr-create` failed (stderr says why); `2` usage error.
 
@@ -55,7 +55,7 @@ pr: #12 Fix the thing (fix/thing)
 
 ## Platform
 
-Settings are read from the session project's working tree, `docs/agents/workflow-settings.md` (lines `- key: value`; a value in backticks is taken as written, otherwise a trailing `# comment` is dropped). The settings resolver replaces this in P1-i.
+Settings are read from the session project's working tree, `docs/agents/workflow-settings.md` (lines `- key: value`; a value in backticks is taken as written, otherwise a trailing `# comment` is dropped; an unfilled template value such as `<see platforms/...>` counts as unset). The settings resolver replaces this in P1-i.
 
 | `platform:` | `prs` runs | `pr-create` runs |
 |---|---|---|
@@ -64,12 +64,12 @@ Settings are read from the session project's working tree, `docs/agents/workflow
 
 Every platform command runs inside the project folder (`gh` has no `-C`; `az` detects the organisation and project from the remote). **Azure is tested with a fake `az` only**, and is unproven on a real Azure repo until a work project uses it.
 
-**Overrides**: `pr_list_command` replaces the adapter's `prs`; its output is formatted when it prints tab-separated `number title branch` rows, and passed on as `pr: <line>` otherwise. `pr_command` replaces `pr-create`: `<title>` and `<file>` are filled in as quoted shell variables, so a title with quotes or `$` is safe. Both run in the project folder.
+**Overrides**: `pr_list_command` replaces the adapter's `prs`; its output is formatted when it prints tab-separated `number title branch` rows, and passed on as `pr: <line>` otherwise. `pr_command` replaces `pr-create`: `<title>`, `<file>` and `<base>` (the default branch) are filled in as quoted shell variables, so a title with quotes or `$` is safe. Both run in the project folder. An override bypasses the adapter's sign-in check and the default-branch rule for the base unless it uses `<base>`; the seeded github `pr_command` still says `--base main`.
 
 **Failures** in reads never stop a session: the CLI missing, not signed in or failing, no settings file, no `platform:` line, or an unknown platform each give `prs: ? (<why>)` with exit `0`. In `pr-create` the same problems exit `1`.
 
 ## How to tell it's working
 
-- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, puts a fake `gh` and `az` first on the `PATH` (the real ones are left off it), and prints one `ok` or `FAIL` line per check (about 20 s on Windows). It covers the summary lines, fetch and `--no-fetch`, the commands each adapter builds and the folder they run in, both overrides, every failure line, and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch).
+- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, puts a fake `gh` and `az` first on the `PATH` (the real ones are left off it), and prints one `ok` or `FAIL` line per check (40 checks, about 20 s on Windows). It covers the summary lines, fetch and `--no-fetch`, the commands each adapter builds and the folder they run in, both overrides (with `<base>` and an unfilled template value), every failure line, and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch).
 - Mutation check, done when built: swapping `main` and `master` in the rule, or listing every remote branch as newer, each fails a check.
 - On a real repo: `sh skills/repo-facts/repo-facts.sh .` prints the summary in about 2 s.
