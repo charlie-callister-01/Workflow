@@ -56,4 +56,4 @@ Numbers and rules you might tune per project or per person:
 - Read `docs/agents/workflow-settings.md` first; refer to settings by name instead of hard-coding paths or org names.
 - `disable-model-invocation: true` for skills only you should start (session and log skills).
 - Keep it short: numbered steps, facts from git/the platform, never from memory.
-- Log the change in `CHANGELOG.md`; if it changes how you work, add a note in `notes/decisions/`.
+- Log the change in `CHANGELOG.md`; if it changes how you work, add a note in `docs/adr/`.

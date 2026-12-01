@@ -13,8 +13,8 @@ idea  ->  research  ->  decide  ->  change  ->  try on a project  ->  keep, tune
 ```
 
 1. **Idea:** a line in [notes/ideas.md](notes/ideas.md). That file is the inbox; anything goes.
-2. **Research** (if needed): a note in [notes/research/](notes/research/), one file per topic, `YYYY-MM-DD <topic>.md`. `/mattpocock-skills:research` writes these.
-3. **Decide:** grill it (`/mattpocock-skills:grilling`). A real trade-off gets a short note in [notes/decisions/](notes/decisions/).
+2. **Research** (if needed): a note in [workspace/research/](workspace/research/), one file per topic, `YYYY-MM-DD <topic>.md`. `/mattpocock-skills:research` writes these.
+3. **Decide:** grill it (`/mattpocock-skills:grilling`). A real trade-off gets a short note in [docs/adr/](docs/adr/).
 4. **Change:** edit the skill, template, preset or platform on a branch, add a line to [CHANGELOG.md](CHANGELOG.md), `/open-pr`.
 5. **Try it** on a real project. Keep it, tune it, or strike it through in `ideas.md` with why.
 
@@ -37,26 +37,18 @@ Slow and tested, so the workflow never gets overwhelming. Agreed 2026-11-22; the
 | I have... | It goes in |
 |---|---|
 | A thought, plan or "should try X" | `notes/ideas.md` |
-| Findings about a tool, method, article or another person's skills | `notes/research/YYYY-MM-DD <topic>.md` |
-| Notes on a book | `notes/research/` for now; a learning section is being decided (roadmap ticket 08) |
-| A decision with a real trade-off | `notes/decisions/NNNN-<slug>.md` |
+| Findings about a tool, method, article or another person's skills | `workspace/research/YYYY-MM-DD-<topic>.md` |
+| Notes on a book | `workspace/research/` for now; a learning section is being decided (roadmap ticket 08) |
+| A decision with a real trade-off | `docs/adr/NNNN-<slug>.md` |
 | A change that shipped | one line in `CHANGELOG.md` |
 | A big, foggy question | a wayfinder map in `.scratch/map-<effort>/` (its decision tickets in `decisions/`) |
 | A new skill | `skills/<name>/SKILL.md` (see CUSTOMISING.md, "Writing a new skill") |
 
-## Where it's up to: the roadmap map
+## Where it's up to: the roadmap
 
-The current big effort is the **toolbox roadmap**: [.scratch/map-toolbox-roadmap/map.md](.scratch/map-toolbox-roadmap/map.md). It ends with `notes/roadmap.md` v1.
+The plan for v2 is [workspace/roadmap.md](workspace/roadmap.md): five phases, each a set of module slices with a route, a status and a finish condition. How the systems fit together: [guides/systems-map.md](guides/systems-map.md). The wayfinder map that produced it is archived in `workspace/archive/maps/toolbox-roadmap/`.
 
-- **Decisions so far** lists every resolved ticket with a one-line answer.
-- **Decision tickets** are in `.scratch/map-toolbox-roadmap/decisions/`. `Status: open` and nothing in `Blocked by` that is still open means it can be worked now.
-- **Not yet specified** holds what's coming but not clear enough to ticket yet.
-
-To work the next ticket, start a fresh session and run:
-
-```
-/mattpocock-skills:wayfinder .scratch/map-toolbox-roadmap/map.md
-```
+To pick up the next slice, take the first `not started` row in the current phase and start it by its route (spec, map or small change). A roadmap refresh (reorder, add, remove, mark done) is a small change to that file.
 
 It picks the first open ticket (or name one), works it with you, records the answer and updates the map. One ticket per session.
 

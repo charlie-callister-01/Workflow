@@ -4,7 +4,7 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 
 ## Start here
 1. `/start-session`: fetches, checks the branch is current, reads the README and the last 5 commits (preset `lite`).
-2. What the toolbox is and where it's up to: `README.md`. Set up a project: `SETUP.md`. Use it in a project: `USING.md`. Develop the toolbox: `DEVELOPING.md`. Settings and knobs: `CUSTOMISING.md`. Future plans: `notes/ideas.md`; roadmap map: `.scratch/map-toolbox-roadmap/map.md`.
+2. What the toolbox is and where it's up to: `README.md`. Set up a project: `SETUP.md`. Use it in a project: `USING.md`. Develop the toolbox: `DEVELOPING.md`. Settings and knobs: `CUSTOMISING.md`. Future plans: `notes/ideas.md`; roadmap: `workspace/roadmap.md` (systems map: `guides/systems-map.md`).
 3. Workflow settings: `docs/agents/workflow-settings.md` (preset `lite`, platform `github`).
 
 ## Repo map
@@ -22,7 +22,7 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 ## Workflow (preset: lite, see presets/lite.md)
 - Branch `feature/<name>`, `chore/` or `fix/`; never commit to `main`. Commits: `type(scope): message`.
 - Change -> `/open-pr` (PR via `gh`) -> Charlie merges: squash for notes/docs, merge commit for `skills/`, `tools/`, `templates/`.
-- Every change to the toolbox gets a `CHANGELOG.md` line; a real trade-off also gets `notes/decisions/NNNN-*.md`.
+- Every change to the toolbox gets a `CHANGELOG.md` line; a real trade-off also gets `docs/adr/NNNN-*.md`.
 - `/end-session`: one line in `docs/LOG.md`.
 
 ## Agent skills

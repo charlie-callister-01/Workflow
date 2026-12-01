@@ -1,6 +1,6 @@
 # Agent trial: <agent> on <project>
 
-Guide and findings sheet for trying a second agent beside Claude Code. Copy this file into the trial project as `.scratch/<agent>-trial.md` and fill it in there as you go. When the trial ends, copy a cleaned-up summary (no project details) back to the Workflow repo as `notes/research/YYYY-MM-DD <agent> trial.md`, set the verdict in `notes/trials.md`, and add a line to roadmap decision ticket 06.
+Guide and findings sheet for trying a second agent beside Claude Code. Copy this file into the trial project as `.scratch/<agent>-trial.md` and fill it in there as you go. When the trial ends, copy a cleaned-up summary (no project details) back to the Workflow repo as `workspace/research/YYYY-MM-DD-<agent> trial.md`, set the verdict in `notes/trials.md`, and add a line to roadmap decision ticket 06.
 
 First use: Antigravity CLI (`agy`), for the trial "AGENTS.md as the main file" in `notes/trials.md`.
 
