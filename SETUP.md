@@ -11,7 +11,7 @@ How to put this workflow into a project. About 15 minutes.
    - GitHub: `winget install GitHub.cli`, then `gh auth login`.
    - Azure DevOps: `winget install -e --id Microsoft.AzureCLI`, then `az login` and `az extension add --name azure-devops`. Open a new terminal afterwards so `az` is on PATH.
 4. **Optional, for `pr-explainer`:** the Claude Code Artifact tool (claude.ai account) and the `artifact-design` / `artifact-diagramming` skills.
-5. **Global skills:** from this repo, `powershell -File tools/Install-GlobalSkills.ps1`. Installs `/setup-workflow` and `/refit-workflow` into `~/.claude/skills/` and records where this repo is. Re-run after pulling changes.
+5. **Global skills:** from this repo, `powershell -File tools/Install-GlobalSkills.ps1`. Installs `/setup-workflow` and `/refit-workflow` from `origin/main` into `~/.claude/skills/` and records where this repo is. Needs Git for Windows (it runs Git's `sh`). Re-run when a change to either skill has been merged.
 6. **Optional, for skills on every project:** copy any other skill you always want into `~/.claude/skills/` instead of each project.
 
 > Don't run `/mattpocock-skills:setup-matt-pocock-skills` on a primed repo: `/setup-workflow` already writes the `docs/agents/*` files his skills read. Re-run his only to switch issue tracker.

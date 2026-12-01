@@ -78,6 +78,14 @@ _Avoid_: upgrade, sync
 One toolbox-authored change to a project's files that a diff can't express (move, rename, delete, retire a setting), with a check and a rollback; run once by an update, oldest first.
 _Avoid_: upgrade script, patch
 
+**Copy plan**:
+The lines a run of the distribution script would make (`copy:`, `replace:`, `remove:`, `skip:`) and a summary line. `--dry-run` prints it and changes nothing.
+_Avoid_: plan (alone: that is a plan level)
+
+**Manifest**:
+The record of what the distribution script installed in a target folder (`.distribute-manifest`), one line per folder with its source and ref. Only folders it lists are ever replaced or removed.
+_Avoid_: source list, install list
+
 ## Configuring a project
 
 **Repo profile**:
