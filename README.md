@@ -13,28 +13,29 @@ It started as the workflow of one real project (`examples/poreader/`) and is bui
 | Use it day to day inside a project | [USING.md](USING.md) |
 | Improve the toolbox itself (research, ideas, new skills) | [DEVELOPING.md](DEVELOPING.md) |
 | Change a setting or knob | [CUSTOMISING.md](CUSTOMISING.md) |
-| See what changed and why | [CHANGELOG.md](CHANGELOG.md), [notes/decisions/](notes/decisions/) |
+| See what changed and why | [CHANGELOG.md](CHANGELOG.md), [docs/adr/](docs/adr/) |
 
 ## Where I'm up to
 
-_Last updated 2026-11-23._
+_Last updated 2026-12-01._
 
 ### v1: tagged
 
 Presets `full`, `fast-lane`, `lite`; platforms `github` and `azure`; `/setup-workflow` primes a project in one command, `/refit-workflow` merges into a repo that already has a workflow. Tagged `v1.0`; projects primed from it keep working. Summary: [notes/v1.md](notes/v1.md).
 
-### v2: in planning, first change in
+### v2: planned, building starts
 
 What `skills/`, `templates/`, `presets/` and `platforms/` hold now is v1 plus the v2 changes promoted so far:
 
 - **`AGENTS.md` is the instruction file** and `CLAUDE.md` is one line, `@AGENTS.md`, so every agent reads the same rules (decision 0006; trialled on the beta track).
 
-The rest is being charted as a wayfinder map: [.scratch/map-toolbox-roadmap/map.md](.scratch/map-toolbox-roadmap/map.md), ending in `notes/roadmap.md`.
+The rest is planned in [workspace/roadmap.md](workspace/roadmap.md), decided through a wayfinder map of 44 decision tickets (archived in `workspace/archive/maps/toolbox-roadmap/`, decisions in [docs/adr/](docs/adr/)):
 
-- **Done:** research on Addy Osmani's agent-skills, Cursor's pstack and team kit, ICM, a survey of other skill sets, and two books (The Pragmatic Programmer, Domain-Driven Design), and the owner's ICM research (context layers, planning stage folders on trial). Decided: verification (a check run and shown for every code change, set per project in a Checks section; decision 0014) and shipping (one PR per session, Show for docs, Ask for code; decision 0015) and routing (a flow table and skill descriptions, no router skill; decision 0016). Vocabulary in [GLOSSARY.md](GLOSSARY.md).
-- **Next decisions:** updating the workflow in older projects; change flows (start project, new feature, small feature, small change, bug fix, spike) and repo profiles in place of presets; what happens after wayfinder and after implementation; what to adopt from the research; projects with more than one agent; a learning section; organising and exporting research and lessons; a status page I can read.
+- **P1, move to home:** all development moves to a private home repo; the first module goes live slice by slice (skills copied from home, a session project, session notes, Checks and verified PRs, idea capture).
+- **P2** module kit and evidence, **P3** session loop, **P4** setting up projects (tag `v2.0`), **P5** evolution.
+- How the pieces fit: [guides/systems-map.md](guides/systems-map.md). Vocabulary: [GLOSSARY.md](GLOSSARY.md).
 
-To continue: `/mattpocock-skills:wayfinder .scratch/map-toolbox-roadmap/map.md`.
+Next: P1-a Baseline, then P1-b Guide template and home setup.
 
 ## The pipeline at a glance
 
@@ -102,8 +103,9 @@ platforms/         github, azure
 tools/             install scripts and PR helpers
 beta/              full copies of files on trial (see notes/trials.md)
 examples/          poreader: the project this came from
-notes/             research, ideas, decisions, the workflow guide
-.scratch/          working space: the v2 roadmap map (map-toolbox-roadmap/) and its decision tickets
-docs/              this repo's own workflow files (LOG, agent settings)
+notes/             ideas, trials, v1, the workflow guide
+guides/            module guides and the systems map
+workspace/         agent workspace: the roadmap, research, maps and specs, archive
+docs/              this repo's own workflow files (LOG, agent settings, repo map) and ADRs (docs/adr/)
 .claude/skills/    copies of the core skills so this repo uses its own workflow
 ```

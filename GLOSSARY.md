@@ -47,8 +47,16 @@ One module switched on in one project and evaluated before promotion, with its o
 _Avoid_: experiment (that is a spike)
 
 **Pass condition**:
-What a trial must show, written before it starts: one to three markers, each with a baseline and a target, a "drop if" line naming the harm that ends it, and a review-by date.
+What a trial must show, written before it starts: one to three markers, each with a baseline and a target, a "drop if" line naming the harm that ends it, and a review-by counted in sessions and set by the trial's kind.
 _Avoid_: success check (the old free-text column)
+
+**Trial kind**:
+How big a trial is, which sets its length: **quick** (a script, a wording or setting tweak; about 3 sessions), **module** (a new skill or script set; about 10 sessions), **whole workflow** (one project's real life cycle). At most two module or whole-workflow trials run at once.
+_Avoid_: trial size, trial length
+
+**Bundle record**:
+The single record for a set of slices that go live together without trial gates (the toolbox's P1): one line per slice saying what changed, the check that showed it works, and any problem.
+_Avoid_: trial file (a bundle record has no gate)
 
 **Marker**:
 A number collected automatically about a session or a project (tokens, peak context, turns, CI minutes), used as a trial's evidence. The owner's opinion sits beside markers and is never one.

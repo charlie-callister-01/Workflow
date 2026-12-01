@@ -12,7 +12,7 @@ For: a multi-week project with phases, where context has to survive many session
           no  -> /mattpocock-skills:grill-with-docs -> docs/PLAN.md + Phase 1 Specs list
 ```
 
-A phase that starts foggy can also begin with a map. See `notes/decisions/0005-wayfinder-for-foggy-starts.md`.
+A phase that starts foggy can also begin with a map. See `docs/adr/0005-wayfinder-for-foggy-starts.md`.
 
 ## Pipeline
 

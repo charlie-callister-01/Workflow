@@ -1,0 +1,115 @@
+# Roadmap
+
+v1, 2026-12-01. This is how the toolbox gets from v1 (tag `v1.0`, [notes/v1.md](../notes/v1.md)) to v2. It is the destination of the toolbox roadmap map, archived at [archive/maps/toolbox-roadmap/](archive/maps/toolbox-roadmap/map.md). Each decision is held in its ticket and its ADR, and this page only links to them ([decision 0023](../docs/adr/0023-roadmap-home-first.md) for the choices made here). How the systems fit together: [guides/systems-map.md](../guides/systems-map.md). Where things live: [docs/agents/repo-map.md](../docs/agents/repo-map.md) (generated) and [decision 0022](../docs/adr/0022-agent-workspace-replaces-scratch.md).
+
+This is a living document. A **roadmap refresh** (reorder, add, remove, mark done) is a small change made here, and one is due at the end of every phase to re-cut the scope of the phases after it from how fast trials actually ran. A question that can't be listed yet gets a new map ([decision 0021](../docs/adr/0021-maps-close-into-a-destination.md)).
+
+## Standing principles
+
+The owner's must-haves, used across the workflow. They are guidance, not a checklist every task must tick.
+
+1. **Verify everything.** Every task gets a goal and a way to check it, and the check is run and its output shown (pstack / fstack, [0014](../docs/adr/0014-verified-means-run-and-shown.md)). Say what we're NOT doing; loops need a finish condition and a decision log; keep dismissed findings with their reasons; prototype rather than ask when running something would settle it.
+2. **Skills are processes with a hard exit** (Osmani): scope discipline, touch only what was asked; every `AGENTS.md` line traces to a real failure (~60 lines); rules that must hold go in checks, not prose; prune configuration by experiment; doubt-driven review for high-stakes decisions.
+3. **Pocock is the base**: grilling with a recommendation per question, maps for foggy work, one vocabulary in `GLOSSARY.md`, spec then tickets then test-first build, fresh-context subagents, `retro` as the ratchet's review.
+4. **Context in layers, a file from every stage** (ICM): read down from `AGENTS.md` and stop when you have enough; load only what the stage lists; every stage leaves a plain, reviewable file; one home per fact, one-way links, audit tables before saving.
+5. **Complementary reviewers and doubt-driven design**: review from more than one fresh context, each with its own angle; before a plan or decision is accepted, a separate context tries to disprove it.
+6. **Build in slices, as modules.** Each system is a module, adopted, switched off or removed on its own, with its dependencies stated ([systems map](../guides/systems-map.md)). Every module comes with **a guide** (what, why, how to use and configure it, how to tell it is working), **settings** in plain files, **a visible trace** (a file, a PR section, a LOG line or a commit) and **an evaluation** (a trial file with a pass condition, [0019](../docs/adr/0019-trials-per-module-weekly-review.md)).
+
+## How to read this page
+
+- **Plan levels** ([0020](../docs/adr/0020-one-home-per-fact.md)): Roadmap > Phase (`P1`) > Slice (`P1-a`) > Map or Spec > Planning folder > Ticket. Refer to a slice by name, number inside: "P1-h Session note".
+- **A slice is one piece of a module that goes live as one trial.** The module carries the guide and settings; the trial carries the trace and the evaluation.
+- **Route** (by the flow table's signal table, [0016](../docs/adr/0016-flow-table-not-router.md)): `spec` (new feature or small feature flow), `map` (decisions can't be listed yet), `small change`, or `in home` (built in the home repo, which has its own plan).
+- **Trials are sized by kind and counted in sessions** (revises 17's one-week default): **quick** (a script, a wording or setting tweak) runs hours to a day, judged over about 3 sessions; **module** (a new skill or script set) about 10 sessions, typically one to two weeks; **whole workflow** (P4's v2 project setup) months, judged over one project's real life cycle. Each trial file sets its own review-by.
+- **At most two module or whole-workflow trials live at once**, one per module, never two that share markers or files; quick trials run beside them if they touch other files. Toolbox-facing trials run in this repo first; project-facing ones (seeds, workspace, routing) in one real personal project, "the trial project".
+- **Depends on** gives slice order only; module dependencies live in the systems map.
+- **Status**: `not started`, `in progress`, `live`, `trial`, `promoted`, `dropped`.
+
+## P1 Move to home
+
+All development moves to the home repo ([0009](../docs/adr/0009-toolbox-home-and-knowledge-repos.md), [42](archive/maps/toolbox-roadmap/decisions/42-setting-up-home.md)). This phase is **the first module**: each slice goes live when built, without a trial gate, because it replaces how every session starts. Slices still go **one at a time, in order**; each adds a line to the **bundle record** `notes/trials/p1-move-to-home.md` (what changed, the check that showed it works, any problem), and a slice that breaks is reverted. P1-h and P1-i also carry a one-line pass condition, checked against P1-a's baseline once P2-b exists (a deliberate exception to 0019's gate). Guide: "Working from home", started in P1-b and grown slice by slice.
+
+| # | Slice | From | Depends on | Route | Status |
+|---|---|---|---|---|---|
+| P1-a | **Baseline**: tokens and turns of the last ~5 sessions, read from the transcripts (kept 30 days), into the bundle record | [20](archive/maps/toolbox-roadmap/decisions/20-what-can-be-measured.md) | - | small change | not started |
+| P1-b | **Guide template and home setup**: guide template (five headings) in `guides/`; "Set up a home repo" in `SETUP.md` with 42's context pack | [10](archive/maps/toolbox-roadmap/decisions/10-artifact-organisation.md), 42 | - | small change | not started |
+| P1-c | **Home A, home and knowledge**: both created (knowledge empty, primed, with `## For knowledge`) | 42 | P1-b | in home | not started |
+| P1-d | **Privacy checks**, before private material moves: gitleaks in this repo's CI; the private-terms pre-push check in this repo (reads `../home/private-terms.txt` when present) | 42, [30](archive/maps/toolbox-roadmap/decisions/30-hooks.md) | P1-c | small change | not started |
+| P1-e | **Install and copy-skills**: agent-neutral install scripts and `copy-skills`; `.agents/skills` plus junction, `AGENTS.md` only, clashes with built-in skill names fixed, skill bodies made agent-neutral; carries `<skill>-beta` copies and the manifest cleanup (17); `--beta <branch>` installs a branch's skill beside production as `<skill>-beta`; refuses a skill failing `lint-skills` once lint exists. Check: a junctioned skill invoked in a real session | [06](archive/maps/toolbox-roadmap/decisions/06-multi-agent-projects.md), [34](archive/maps/toolbox-roadmap/decisions/34-meta-skill-router.md), [17](archive/maps/toolbox-roadmap/decisions/17-release-tracks.md), [36](archive/maps/toolbox-roadmap/decisions/36-working-from-home.md) | - | spec | not started |
+| P1-f | **Home B, skills from home**. In this repo only, the three `.claude/skills/` copies are removed and the "delete the copy and reinstall" rule in `AGENTS.md`, `DEVELOPING.md` and `README.md` is rewritten; `skills/` stays the source. Other projects keep their copies until P4 Refit and migrations | 42 | P1-c, P1-e | in home, plus a small change here | not started |
+| P1-g | **Session project** in `/start-session`, `/open-pr`, `/end-session` | 36 | P1-e | spec | not started |
+| P1-h | **Session note**: the note, `session-facts`, `/save-session`; creates `workspace/sessions/` where it is missing. Pass: `/start-session` uses fewer tokens than P1-a's baseline | [39](archive/maps/toolbox-roadmap/decisions/39-session-bookends.md) | P1-g | spec | not started |
+| P1-i | **Checks and verified PRs**: `## Checks` section, `Check:` lines, `/open-pr`'s `## Verification` section, and the owner's `/open-pr` tune (details in the slice's grilling). Pass: every code PR in the phase carries a `## Verification` section with a check that was run | [31](archive/maps/toolbox-roadmap/decisions/31-verification.md), [15](archive/maps/toolbox-roadmap/decisions/15-after-implementation.md) | P1-g | spec | not started |
+| P1-j | **Home C, switch-over**: one real session started in home runs `/start-session`, `/open-pr`, `/end-session` on another repo; this repo stops acting as home | 42 | P1-f to P1-i | in home | not started |
+| P1-k | **Home D, ideas**: `idea` script, `inbox/`, home's pre-commit hook (refuse `main` except `inbox/`); this repo's Inbox, `## For home` and `## For knowledge` move to home | [41](archive/maps/toolbox-roadmap/decisions/41-idea-routing.md), 42 | P1-j | in home, plus a small change here | not started |
+
+**Finish:** the bundle record has a line for every slice from P1-a to P1-k, the switch-over session's LOG line is in another repo, and an idea captured in a project session is in home's `inbox/` on `origin`.
+**Not doing:** seeds, the workspace in projects, trial gates, removing skill copies from other projects.
+
+## P2 Module kit and evidence
+
+The pieces every later trial needs to be delivered and judged. From P2-b on, each new module starts as a trial with a trial file.
+
+| # | Slice | From | Depends on | Route | Status |
+|---|---|---|---|---|---|
+| P2-a | **Guides**: `USING.md` as the front door, `CUSTOMISING.md` as the settings list, `notes/workflow-guide.md` folded in | 10 | P1-b | small change | not started |
+| P2-b | **Evidence**: trial-file format, slim `notes/trials.md`, a markers row from `session-facts --end` into home (`flow: n/a` until Routing is live), the "weekly review due" line in `session-facts`; P1-h and P1-i judged against P1-a | [09](archive/maps/toolbox-roadmap/decisions/09-evolution-loop.md) | P1-h | spec | not started |
+| P2-c | **Toolbox CI and lint**: `tools/lint-skills` (Tier 1) in CI, `ci.skip_docs`; branch protection on `main` | 09, 30 | P1-d | small change | not started |
+| P2-d | **Hooks**: `templates/.githooks/` refusing `main`, made from home's P1-k hook and P1-d's private-terms check; `core.hooksPath` at setup and refit | 30, 42 | P2-b | spec | not started |
+| P2-e | **Home E, upkeep**: sweep, machine inventory, permission starters; `day-log` and `vault-note` re-pointed to the knowledge drop folder | 42 | P1-c | in home | not started |
+| P2-f | **Verification tidy**: Risk levels drafts removed from `platforms/*.md`; audit tables at the end of the toolbox's file-writing and shipping skills | 31 | P1-i | small change | not started |
+| P2-g | **Repo map**: `/map-repo` writes `docs/agents/repo-map.md` with a drift report, replacing the generated approximation | [43](archive/maps/toolbox-roadmap/decisions/43-directory-and-design.md) | P2-b | spec | not started |
+| P2-h | **Minimal weekly review**: a home script prints the agenda (trials due, markers since last review) and writes `workspace/reviews/YYYY-Www.md` with keep / tune / drop verdicts; no `retro` yet | 09 | P2-b | small change | not started |
+
+**Finish:** one module trial has a trial file whose baseline comes from a markers row, and one weekly review file holds a verdict on it.
+**Not doing:** changes to what projects carry, apart from the hooks template.
+
+## P3 Session loop
+
+The day-to-day loop, trialled in this repo first. Sliced at the roadmap refresh that closes P2.
+
+| Module | Slices | From | Notes |
+|---|---|---|---|
+| Shipping | 3 | 15 | `pr-facts`, `ci-watch` (off without CI), `sync-main`; Show for docs, Ask for code; `ship.*` settings; the three-question check (05); Shipping guide |
+| Session bookends | 2 | 39 | `/end-session` rework with the lesson question; STATUS / HANDOFF migration; `docs/LOG.md merge=union`; home `status` script |
+| Token trimming (ratchet task under Evidence) | - | [20](archive/maps/toolbox-roadmap/decisions/20-what-can-be-measured.md), 34 | session skills trimmed and descriptions cut to about two lines, measured with P2-b's markers |
+
+**Finish:** the last 10 LOG lines in this repo and home come from sessions on the v2 loop, and each P3 trial file has a keep or drop verdict.
+**Not doing:** project setup changes.
+
+## P4 Setting up projects
+
+What a project carries, trialled in the trial project. Built in this order. Ends with tag `v2.0`.
+
+| Module | Slices | From | Notes |
+|---|---|---|---|
+| Refit and migrations | 1 | [23](archive/maps/toolbox-roadmap/decisions/23-update-workflow.md), 17 | update path, migration files; the v2 migration for older projects: project skill copies and bare `CLAUDE.md` shims removed (06), `.scratch/` moved, `.gitattributes merge=union` added (39) |
+| Seeds | 2 | [37](archive/maps/toolbox-roadmap/decisions/37-seed-files.md), [07](archive/maps/toolbox-roadmap/decisions/07-repo-profile.md) | `beta/seeds/`, one setup questionnaire, the placeholder scan at the end of setup and refit; Working rules in the `AGENTS.md` template (05); then `presets/` deleted by migration |
+| Routing | 3 | 34, [13](archive/maps/toolbox-roadmap/decisions/13-change-flows.md), [14](archive/maps/toolbox-roadmap/decisions/14-after-wayfinder.md) | flow table in `AGENTS.md`, `docs/agents/change-flows.md` with "who starts" per skill, `flow` script in home, model tiers; Scope block at plan (05); the `plan.review: design-review` trial; wayfinder offered by the signal table; closing steps in the tracker doc; Flows and routing guide |
+| Workspace | 1 | 43, 10, [40](archive/maps/toolbox-roadmap/decisions/40-icm-findings.md) | `workspace/` with routing files and planning folders; the tracker doc template pointing Pocock's skills at it |
+| CI skip-docs template | 1 | 09 | `paths` filter or "changes" job keyed on `code_pattern`, cancel-in-progress, Linux runners; `ci.skip_docs` at setup and refit |
+| Remaining guides | 1 | 10 | a guide for every promoted module |
+
+**Finish:** the trial project was set up the v2 way and has run one full feature through it, and one older project has been refitted to v2 by its migration; tag `v2.0`.
+**Not doing:** team seeds, Azure-specific extras beyond the CI template.
+
+## P5 Evolution
+
+Ships as v2.x, no new tag.
+
+| Module | From | Notes |
+|---|---|---|
+| Full weekly review | 09 | `/weekly-review`, `retro` on the worst 1 in 5 transcripts, `retro now`, accepted proposals leaving as ideas |
+| Monthly and triggers | 09 | seed drift, migration retirement, removal trials |
+| Borrowed-skill trials | [05](archive/maps/toolbox-roadmap/decisions/05-what-to-adopt.md) | doubt-driven review, security, `/interrogate`, one at a time |
+| Browser check | 31 | beta trial with playwright-cli for web projects |
+| Strict review of written work | `notes/ideas.md` | optional skill for plans, specs, maps, skills and docs |
+| Knowledge export | 10 | `research.ask_knowledge`, research pushed to the knowledge repo with a source stamp |
+| Unattended runs and sandboxes | [29](archive/maps/toolbox-roadmap/decisions/29-owner-notes-three-workflows.md) | research first: where `/goal` and loops run (cloud, dev container, WSL2) |
+| GitHub-issue route into home's inbox | 41 | optional platform route |
+
+## Later
+
+- **Pocock-based toolbox skills** writing into the workspace natively; its own decision, revisiting 05's "Pocock and built-ins win" (43).
+- The optional `upstream.md` diff script (30).
+- The session launcher (`## For home`).
