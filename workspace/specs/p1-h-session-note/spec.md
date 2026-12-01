@@ -51,7 +51,9 @@ A session's state lives only in the conversation: after a `/clear` the owner re-
 14. **Fallback** (34 point 12): each skill keeps one line: without `session-facts`, read the note and LOG by path and write them with plain `git`.
 15. **Judging.** New baseline: median `start_context` (marker reader) of the first 5 finished home sessions that open with `/start-session` before P1-h goes live; the first two are `c0966021` (61,367) and `4f79856e` (59,122). Pass: the median of the first 5 after go-live is lower. Watch items, not gates (0018's reverse conditions): the owner re-explains context after a `/clear`; a note is left on `main`.
 
-## Tickets (one PR each, merge commit)
+## Tickets
+
+One file each in [`03-tickets/`](03-tickets/), numbered 01 to 06 (the list below is 0 to 5 in the same order). Built together on the integration branch `feature/p1-h-session-note`, one PR, merge commit.
 
 0. **Baseline**: the new baseline section in the bundle record with the two rows above; the other three filled in as home sessions finish, before ticket 6. Home's `AGENTS.md` push line (decision 13), in a `chore/` branch in home. Check: the reader's rows match the table; home's line reads as decision 13.
 1. **repo-facts PR state**: `pr_state` in both adapters (decision 7), README row, fixture cases with a fake `gh` and `az`: open, merged, none, platform unavailable. Check: `test.sh` passes.
