@@ -1,6 +1,6 @@
 # 02 repo-facts PR state
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: -
 Spec: [P1-h Session note](../spec.md), decision 7
 
