@@ -11,7 +11,7 @@
 set -eu
 
 if [ "${1:-}" = "--header" ]; then
-  printf 'session\tdate\tcli\tmodel\tturns\tcalls\tinput\tcache_write\tcache_read\toutput\ttokens\tpeak_context\tstart_calls\tstart_tokens\tsubagents\tsub_tokens\n'
+  printf 'session\tdate\tcli\tmodel\tturns\tcalls\tinput\tcache_write\tcache_read\toutput\ttokens\tpeak_context\tstart_calls\tstart_tokens\tstart_context\tsubagents\tsub_tokens\n'
   shift
 fi
 
@@ -59,21 +59,27 @@ read_usage() {
       sum_input += input; sum_cache_write += cache_write
       sum_cache_read += cache_read; sum_output += output
       if (input + cache_write + cache_read > peak) peak = input + cache_write + cache_read
-      if (in_start) { start_calls++; start_tokens += input + cache_write + cache_read + output }
+      if (in_start) {
+        start_calls++; start_tokens += input + cache_write + cache_read + output
+        start_context = input + cache_write + cache_read
+      }
     }
 
     END {
       total = sum_input + sum_cache_write + sum_cache_read + sum_output
       if (mode == "sub") { printf "%.0f\n", total; exit }
       if (calls == 0) {
-        printf "%s\t%s\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a", date, cli
+        printf "%s\t%s\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a\tn/a", date, cli
         exit
       }
-      if (has_start) { start_calls = sprintf("%.0f", start_calls); start_tokens = sprintf("%.0f", start_tokens) }
-      else { start_calls = "-"; start_tokens = "-" }
-      printf "%s\t%s\t%s\t%.0f\t%.0f\t%.0f\t%.0f\t%.0f\t%.0f\t%.0f\t%.0f\t%s\t%s", \
+      if (has_start) {
+        start_calls = sprintf("%.0f", start_calls); start_tokens = sprintf("%.0f", start_tokens)
+        start_context = sprintf("%.0f", start_context)
+      }
+      else { start_calls = "-"; start_tokens = "-"; start_context = "-" }
+      printf "%s\t%s\t%s\t%.0f\t%.0f\t%.0f\t%.0f\t%.0f\t%.0f\t%.0f\t%.0f\t%s\t%s\t%s", \
         date, cli, model, turns, calls, sum_input, sum_cache_write, sum_cache_read, sum_output, \
-        total, peak, start_calls, start_tokens
+        total, peak, start_calls, start_tokens, start_context
     }
   ' "$2"
 }
