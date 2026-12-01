@@ -4,7 +4,7 @@ description: "[wf] Open a pull request in the session project the one approved w
 tier: core
 ---
 
-**Session project:** the repo named in the conversation; else the current folder if it has `docs/agents/workflow-settings.md`; else ask. Never guess between two repos. Make the first line of your output `Session project: <name> (<path>)`. Use `git -C <path>` for every git command and read the project's `docs/agents/workflow-settings.md` first; names in `backticks` below are its settings. Platform detail (merge type, text rules): its `docs/agents/platform.md`. `repo-facts` is a script folder next to this skill's folder (`sh <skills-dir>/repo-facts/repo-facts.sh`); if it isn't installed, run `pr_command` instead of `pr-create`.
+**Session project:** the repo named in the conversation; else the current folder if it has `docs/agents/workflow-settings.md`; else ask. Never guess between two repos. Make the first line of your output `Session project: <name> (<path>)`. Use `git -C <path>` for every git command and read the project's `docs/agents/workflow-settings.md` first; names in `backticks` below are its settings. Platform detail (merge type, text rules): its `docs/agents/platform.md`. `repo-facts` is a script folder next to this skill's folder (`sh <this skill's folder>/../repo-facts/repo-facts.sh`); if it isn't installed, run `pr_command` instead of `pr-create`.
 
 1. **Check.** Branch is not `main_branch`, the tree is clean, and the branch is pushed (`git -C <path> push -u origin <branch>`). For code changes, `/pocock-code-review` has run and its fixes are in.
 2. **Kind of change.** `git -C <path> diff --name-only origin/<main_branch>...HEAD`. Code PR = any file matching `code_pattern`; otherwise docs-only.
