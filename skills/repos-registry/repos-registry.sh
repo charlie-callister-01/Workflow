@@ -123,6 +123,7 @@ awk -v own="$own_name" -v base="$regdir" '
 # One value from settings text on stdin: a "- key: value" line (a backticked value is taken
 # between the first and last backtick; otherwise a trailing "  # comment" is dropped; a
 # <placeholder> counts as unset). With a section name, only lines under that "## " heading count.
+# Mirrors repo-facts' setting() parsing until the P1-i settings resolver replaces both.
 kv() { # kv <key> [section]
   awk -v key="$1" -v sect="${2:-}" '
     { line = $0; sub(/\r$/, "", line) }
