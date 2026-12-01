@@ -17,6 +17,7 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 ## Commands
 - No build or tests. Smoke test for the install script: `-DryRun` into an empty temp folder (see `workflow-settings.md`).
 - After changing `skills/setup-workflow` or `skills/refit-workflow`: `powershell -File tools/Install-GlobalSkills.ps1`.
+- Once per clone: `git config core.hooksPath .githooks`. The pre-push hook refuses commits that mention a term in `../home/private-terms.txt` (no file: no check); gitleaks scans every PR in CI.
 - PowerShell 5.1: read and write text as UTF-8 explicitly; scripts must run on 5.1 (no `&&`, `??`, ternaries).
 
 ## Workflow (preset: lite, see presets/lite.md)

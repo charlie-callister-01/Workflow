@@ -1,0 +1,46 @@
+#!/bin/sh
+# pre-push: refuse a push whose new commits mention a private term.
+#
+# Reads the deny-list from ../home/private-terms.txt (home is a sibling of
+# this repo), or from $PRIVATE_TERMS when set. No file: does nothing, so
+# teammates, CI and machines without home are unaffected.
+# File format: one term per line, matched as plain text, ignoring case;
+# blank lines and lines starting with # are skipped.
+# Checks each new commit's message and its added lines (file paths included).
+# Turn on once per clone: git config core.hooksPath .githooks
+# Skip once, after checking a hit is harmless: git push --no-verify
+
+root=$(git rev-parse --show-toplevel) || exit 1
+terms_file=${PRIVATE_TERMS:-"$root/../home/private-terms.txt"}
+[ -f "$terms_file" ] || exit 0
+
+patterns=$(mktemp) || exit 1
+found=$(mktemp) || exit 1
+trap 'rm -f "$patterns" "$found"' EXIT
+
+tr -d '\r' < "$terms_file" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
+  | grep -v -e '^$' -e '^#' > "$patterns"
+[ -s "$patterns" ] || exit 0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac   # branch deletion
+  # Known remote tip: commits since it. New branch, or a tip this clone
+  # hasn't fetched: commits no remote-tracking branch has.
+  if git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    commits=$(git rev-list "$remote_sha..$local_sha")
+  else
+    commits=$(git rev-list "$local_sha" --not --remotes)
+  fi
+  for c in $commits; do
+    short=$(git rev-parse --short "$c")
+    { git log -1 --format=%B "$c"
+      git show --format= --unified=0 "$c" | grep -E '^(\+|diff --git )'
+    } | grep -F -i -f "$patterns" | sed "s/^/  $short: /" >> "$found"
+  done
+done
+
+[ -s "$found" ] || exit 0
+echo "pre-push: private terms found in the commits being pushed ($terms_file):" >&2
+head -20 "$found" >&2
+echo "Fix the commits (amend or rebase), or push with --no-verify if a hit is harmless." >&2
+exit 1
