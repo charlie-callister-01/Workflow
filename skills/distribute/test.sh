@@ -1,0 +1,144 @@
+#!/bin/sh
+# Fixture test for distribute.sh: builds a throwaway toolbox, a Pocock clone and a home
+# in a temp folder, runs the script against them and checks the results.
+# Usage: sh skills/distribute/test.sh    (prints one line per check, exit 1 if any fail)
+
+set -u
+script="$(cd "$(dirname "$0")" && pwd)/distribute.sh"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT INT TERM
+fails=0
+
+ok() { echo "ok   $1"; }
+bad() { echo "FAIL $1"; fails=$((fails + 1)); }
+check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+
+git_() { git -c core.autocrlf=false -c user.name=test -c user.email=test@example.invalid -c init.defaultBranch=main "$@"; }
+
+skill() { # skill <dir> <name> <tier> [body]
+  mkdir -p "$1"
+  printf -- '---\nname: %s\ndescription: "[wf] the %s skill"\ntier: %s\n---\n\n%s\n' "$2" "$2" "$3" "${4:-Body.}" > "$1/SKILL.md"
+}
+
+# Pocock's clone, with a plugin.json list.
+pk="$tmp/mattpocock-skills"
+mkdir -p "$pk/.claude-plugin"
+for s in engineering/code-review engineering/research engineering/implement engineering/setup-matt-pocock-skills productivity/grilling; do
+  n=$(basename "$s"); mkdir -p "$pk/skills/$s"
+  printf -- '---\nname: %s\ndescription: "%s"\n---\n\nUse the `code-review` skill, then /code-review and /research. Not docs/research/x or /code-reviewer.\n' "$n" "$n" > "$pk/skills/$s/SKILL.md"
+done
+mkdir -p "$pk/skills/in-progress/unlisted"; printf -- '---\nname: unlisted\n---\n' > "$pk/skills/in-progress/unlisted/SKILL.md"
+cat > "$pk/.claude-plugin/plugin.json" <<'EOF'
+{
+  "name": "mattpocock-skills",
+  "skills": [
+    "./skills/engineering/code-review",
+    "./skills/engineering/research",
+    "./skills/engineering/implement",
+    "./skills/engineering/setup-matt-pocock-skills",
+    "./skills/productivity/grilling"
+  ]
+}
+EOF
+git_ -C "$pk" init -q . && git_ -C "$pk" add -A && git_ -C "$pk" commit -qm pocock
+pin=$(git -C "$pk" rev-parse HEAD)
+
+# The toolbox: a bare origin and a working clone that pushes to it.
+tb="$tmp/toolbox"
+git_ init -q --bare "$tmp/origin.git"
+git_ clone -q "$tmp/origin.git" "$tb" 2>/dev/null
+skill "$tb/skills/alpha" alpha core
+skill "$tb/skills/bravo" bravo optional
+skill "$tb/skills/glob" glob global
+mkdir -p "$tb/skills/shared"; echo "#!/bin/sh" > "$tb/skills/shared/shared.sh"; echo "# shared" > "$tb/skills/shared/README.md"
+mkdir -p "$tb/skills/distribute"; cp "$script" "$tb/skills/distribute/"
+skill "$tb/beta/skills/alpha" alpha core "Beta body."
+mkdir -p "$tb/notes"; printf '# Upstream\n\n<!-- pin: mattpocock-skills %s -->\n' "$pin" > "$tb/notes/upstream.md"
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm toolbox && git_ -C "$tb" push -q origin main 2>/dev/null
+echo "uncommitted" > "$tb/skills/alpha/WORKTREE-ONLY"
+
+home="$tmp/home"; mkdir -p "$home"
+run() { sh "$script" --toolbox "$tb" --pocock "$pk" "$@" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"; }
+has() { grep -q "$1" "$tmp/out"; }
+skills="$home/.agents/skills"
+
+# 1. Dry run prints the plan and changes nothing.
+run --target home --to "$home" --dry-run
+check "dry run exits 0" '[ "$(cat "$tmp/rc")" = 0 ]'
+check "dry run plans copy of alpha" 'has "^copy: alpha (toolbox)"'
+check "dry run changes nothing" '[ ! -e "$skills" ] && [ ! -e "$home/.claude" ]'
+
+# 2. First home run.
+run --target home --to "$home"
+check "home run exits 0" '[ "$(cat "$tmp/rc")" = 0 ] || { cat "$tmp/err"; false; }'
+check "core and optional skills copied" '[ -f "$skills/alpha/SKILL.md" ] && [ -f "$skills/bravo/SKILL.md" ]'
+check "script folder copied" '[ -f "$skills/shared/shared.sh" ]'
+check "global skill not in home" '[ ! -e "$skills/glob" ]'
+check "working tree never read" '[ ! -e "$skills/alpha/WORKTREE-ONLY" ]'
+check "beta copy renamed" 'grep -q "^name: alpha-beta$" "$skills/alpha-beta/SKILL.md"'
+check "beta copy stamped" 'grep -q "^description: \"\[wf [^]]* beta\] the alpha skill\"" "$skills/alpha-beta/SKILL.md"'
+check "beta body kept" 'grep -q "Beta body." "$skills/alpha-beta/SKILL.md"'
+check "pocock skills copied from plugin list" '[ -f "$skills/grilling/SKILL.md" ] && [ -f "$skills/implement/SKILL.md" ] && [ ! -e "$skills/unlisted" ]'
+check "setup-matt-pocock-skills dropped" '[ ! -e "$skills/setup-matt-pocock-skills" ]'
+check "clashing pocock skills renamed" 'grep -q "^name: pocock-code-review$" "$skills/pocock-code-review/SKILL.md" && grep -q "^name: pocock-research$" "$skills/pocock-research/SKILL.md" && [ ! -e "$skills/code-review" ]'
+check "pocock references rewritten" 'grep -q "/pocock-code-review and /pocock-research" "$skills/implement/SKILL.md" && grep -q "\`pocock-code-review\` skill" "$skills/implement/SKILL.md"'
+check "paths and longer names untouched" 'grep -q "docs/research/x or /code-reviewer" "$skills/implement/SKILL.md"'
+check "manifest written" 'grep -q "^alpha toolbox " "$skills/.distribute-manifest" && grep -q "^grilling pocock pocock@" "$skills/.distribute-manifest"'
+check "junction resolves" '[ -L "$home/.claude/skills" ] && [ -f "$home/.claude/skills/alpha/SKILL.md" ]'
+
+# 3. Second run: only replaces.
+run --target home --to "$home"
+check "second run only replaces" 'has "plan: 0 copy, [0-9]* replace, 0 remove, 0 skip"'
+
+# 4. A skill removed from the toolbox is removed; a hand-installed one is left alone.
+mkdir -p "$skills/mine"; echo hand > "$skills/mine/SKILL.md"
+git_ -C "$tb" rm -rq skills/bravo && git_ -C "$tb" commit -qm "drop bravo" && git_ -C "$tb" push -q origin main 2>/dev/null
+run --target home --to "$home"
+check "removed when source gone" 'has "^remove: bravo (source gone)" && [ ! -e "$skills/bravo" ]'
+check "hand-installed skill left alone" '[ -f "$skills/mine/SKILL.md" ]'
+
+# 5. A clash with a folder distribute didn't install is skipped.
+home2="$tmp/home2"; mkdir -p "$home2/.agents/skills/alpha"; echo hand > "$home2/.agents/skills/alpha/SKILL.md"
+run --target home --to "$home2"
+check "clash skipped" 'has "^skip: alpha (not installed by distribute; left alone)" && grep -q hand "$home2/.agents/skills/alpha/SKILL.md"'
+
+# 6. --beta <branch>: the branch's changed skills as -beta, and nothing removed.
+git_ -C "$tb" checkout -q -b try
+skill "$tb/skills/glob" glob global "Branch glob."
+skill "$tb/skills/charlie" charlie core "Branch charlie."
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm try && git_ -C "$tb" push -q origin try 2>/dev/null
+git_ -C "$tb" checkout -q main
+git_ -C "$tb" rm -rq skills/shared && git_ -C "$tb" commit -qm "drop shared" && git_ -C "$tb" push -q origin main 2>/dev/null
+run --target home --to "$home" --beta try
+check "--beta exits 0" '[ "$(cat "$tmp/rc")" = 0 ] || { cat "$tmp/err"; false; }'
+check "--beta installs changed skill as -beta" 'grep -q "^name: charlie-beta$" "$skills/charlie-beta/SKILL.md" && grep -q "Branch charlie." "$skills/charlie-beta/SKILL.md"'
+check "--beta respects tier" '[ ! -e "$skills/glob-beta" ]'
+check "--beta never removes" '[ -f "$skills/shared/shared.sh" ] && grep -q "^shared " "$skills/.distribute-manifest"'
+run --target home --to "$home"
+check "next normal run removes branch copies" '[ ! -e "$skills/charlie-beta" ] && [ ! -e "$skills/shared" ]'
+
+# 7. A real .claude/skills folder with files is refused before anything changes.
+home3="$tmp/home3"; mkdir -p "$home3/.claude/skills/x"; echo x > "$home3/.claude/skills/x/f"
+run --target home --to "$home3"
+check "real folder refused" '[ "$(cat "$tmp/rc")" = 1 ] && grep -q "real folder" "$tmp/err" && [ ! -e "$home3/.agents" ]'
+
+# 8. Missing Pocock clone: clone command printed, nothing changed.
+home4="$tmp/home4"; mkdir -p "$home4"
+sh "$script" --toolbox "$tb" --pocock "$tmp/nope" --target home --to "$home4" > "$tmp/out" 2> "$tmp/err"; rc=$?
+check "missing clone refused with command" '[ "$rc" = 1 ] && grep -q "git clone https://github.com/mattpocock/skills.git" "$tmp/err" && [ ! -e "$home4/.agents" ]'
+
+# 9. Global target: global tier only, workflow-repo.txt, old installs adopted.
+g="$tmp/global"; mkdir -p "$g/glob"; echo old > "$g/glob/workflow-repo.txt"
+run --target global --to "$g"
+check "global exits 0" '[ "$(cat "$tmp/rc")" = 0 ] || { cat "$tmp/err"; false; }'
+check "global takes global tier only" '[ -f "$g/glob/SKILL.md" ] && [ ! -e "$g/alpha" ] && [ ! -e "$g/grilling" ] && [ ! -e "$g/shared" ]'
+check "old install adopted" 'has "^replace: glob (toolbox, adopted)"'
+check "workflow-repo.txt written" '[ -s "$g/glob/workflow-repo.txt" ] && ! grep -q old "$g/glob/workflow-repo.txt"'
+check "global needs no Pocock clone" '! grep -q pocock "$g/.distribute-manifest"'
+
+# 10. Usage errors.
+sh "$script" --target nowhere > /dev/null 2>&1; rc=$?
+check "bad target is a usage error" '[ "$rc" = 2 ]'
+
+echo
+if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails check(s) failed"; exit 1; fi

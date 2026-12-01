@@ -12,6 +12,10 @@ One row per outside source the toolbox takes from: the version pinned, what was 
 | [pstack](https://github.com/cursor/plugins/tree/main/pstack) (Lauren Tan) | v0.15.46 | 2026-11-22 ([research](../workspace/research/2026-11-22-cursor-pstack-and-team-kit.md)) | ideas only so far | - | `/interrogate` as trial 3; dismissed findings with reasons in the thermo-nuclear review |
 | [superpowers](https://github.com/obra/superpowers) (Jesse Vincent) | v7.0.2 | 2026-11-22 ([survey](../workspace/research/2026-11-22-survey-of-skill-sets-and-workflows.md)) | nothing yet | - | transcript diagnosis, parked as fog |
 
+`skills/distribute/distribute.sh` reads Pocock's pin from the hidden line below; move it with the table's pin, in the same commit.
+
+<!-- pin: mattpocock-skills 49dd158d1076134a641b33efb035946536778336 -->
+
 ## Monthly sync
 
 Once a month, by hand: for each row, compare the pin with the source's latest release (`gh api repos/<owner>/<repo>/releases/latest`, or its commits for a source without releases). Raise one idea per change worth taking, then move the pin and the Read date. Moving Pocock's pin changes what every agent runs from P1-e on, so it goes in its own PR. Automating the diff is a later roadmap item (decision ticket 30).

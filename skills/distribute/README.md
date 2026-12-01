@@ -1,0 +1,67 @@
+# distribute
+
+A shared script folder, not a skill: it has no `SKILL.md`, and callers run it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **distribution module**: it copies skills from a fixed ref of the toolbox into a target folder, planning first and then applying. Spec: [P1-e Install and copy-skills](../../workspace/specs/p1-e-install-and-copy-skills/spec.md).
+
+Callers stay thin: home's `scripts/copy-skills` (`--target home`) and [`tools/Install-GlobalSkills.ps1`](../../tools/Install-GlobalSkills.ps1) (`--target global`). `Install-Workflow.ps1` and refit join in P4 with a `project` policy.
+
+It needs POSIX `sh`, `git`, `tar`, `awk` and `sed`, all of which come with Git for Windows.
+
+## Usage
+
+```text
+sh skills/distribute/distribute.sh --target home   --to <home-repo>  [options]
+sh skills/distribute/distribute.sh --target global [--to <dir>]      [options]
+```
+
+- `--toolbox <path>`: the toolbox clone. Default: the repo the script sits in, if that is the toolbox. A copy run from home must pass it.
+- `--pocock <path>`: a clone of `mattpocock/skills`. Default: `<toolbox>/../mattpocock-skills`. Home only.
+- `--beta <branch>`: also install the skills `origin/<branch>` changes as `<skill>-beta`. Nothing is removed on such a run; the next normal run removes the branch's copies again.
+- `--dry-run`: print the copy plan and change nothing.
+- Exit codes: `0` done; `1` refused or failed (stderr says why and what to do); `2` usage error.
+
+## What it copies
+
+The source is always `origin/main` after a `git fetch`, read with `git archive`, never the working tree, so half-finished branches don't leak into sessions.
+
+| Target | Into | Takes |
+|---|---|---|
+| `home` | `<home>/.agents/skills`, plus `<home>/.claude/skills` as a junction to it (a symlink off Windows), recreated every run | toolbox skills with `tier: core` or `optional`; shared script folders (no `SKILL.md`); Pocock's skills |
+| `global` | `~/.claude/skills` | toolbox skills with `tier: global`, each with `workflow-repo.txt` (where the toolbox is) |
+
+- **Beta copies**: every `beta/skills/<skill>` installs as `<skill>-beta`, with `name:` renamed and the description stamped `[wf <git describe> beta]`.
+- **Pocock's skills**: the `skills` list in his `.claude-plugin/plugin.json`, at the commit pinned by the `<!-- pin: mattpocock-skills <sha> -->` line in [`notes/upstream.md`](../../notes/upstream.md), read with `git archive` (the clone's own state doesn't matter). `setup-matt-pocock-skills` is left out: `/setup-workflow` replaces it.
+- **Renamed on copy**, because they clash with built-in skills. The folder, `name:`, and every `/<old>` call and `` `<old>` skill `` mention in his copied text are rewritten:
+
+  | His name | Installed as |
+  |---|---|
+  | `code-review` | `pocock-code-review` |
+  | `research` | `pocock-research` |
+
+- **Lint**: once `tools/lint-skills.sh` exists (P2-c), a skill failing it is skipped with `fails lint-skills`.
+
+## Copy plan and manifest
+
+Each run prints its **copy plan** before it changes anything:
+
+```text
+copy: grilling (pocock)
+replace: start-session (toolbox)
+remove: old-skill (source gone)
+skip: alpha (not installed by distribute; left alone)
+plan: 1 copy, 1 replace, 1 remove, 1 skip
+into: /c/.../home/.agents/skills (from 415354e pocock@49dd158)
+```
+
+The **manifest** `.distribute-manifest` in the target folder records what was installed, one line per folder: `<folder> <source> <ref>`. The script only replaces or removes folders the manifest lists, so a skill installed by hand is never touched, and a name clash with one is a `skip`. The one exception: in the `global` target, a folder holding `workflow-repo.txt` was installed by the old `Install-GlobalSkills.ps1`, and is adopted (`replace: ... adopted`).
+
+## How to tell it is working
+
+- `sh skills/distribute/test.sh` builds a throwaway toolbox, Pocock clone and home in a temp folder and prints one `ok` or `FAIL` line per check (about 40 s on Windows).
+- A second run straight after the first prints only `replace:` lines.
+- In home, `ls .claude/skills/` lists the same folders as `.agents/skills/`.
+
+## Safety
+
+- It never runs `rm -r` on a junction (some git-for-windows tools follow one into the real copy). If `.claude/skills` is a real folder with files, or a file, it stops before changing anything.
+- With Pocock's clone missing, it prints the `git clone` command and stops; it never clones by itself.
+- The whole script is parsed before it runs, so a run that replaces its own copy in home is safe.
