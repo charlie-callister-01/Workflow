@@ -3,7 +3,7 @@
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
 ## 2026-12-01
-- Repos registry interface: `skills/repos-registry/README.md` (stub, no script yet) documents how a home repo's `## Other repos` table is read, in the toolbox where 36 point 2 puts the format; P1-g Session project builds the script and its fixture test. Why: the parser's code lives in the toolbox, which may never link to home.
+- Repos registry interface: [`skills/repos-registry/README.md`](skills/repos-registry/README.md) (stub, no script yet), the one home of how a home repo's `## Other repos` table is read; P1-g Session project builds the script and its fixture test. Why: decision ticket 36 point 2 puts the format in the toolbox.
 - P1-c Home A: private home and knowledge repos created from the `SETUP.md` prompt (outside this repo). Here: roadmap status, a line in [the bundle record](notes/trials/p1-move-to-home.md), and a line in `guides/working-from-home.md`.
 - P1-b Guide template and home setup: `guides/guide-template.md` (the five headings), the first guide `guides/working-from-home.md` (grows slice by slice through P1), and "Set up a home repo" in `SETUP.md`, a setup prompt based on AI Hero's four steps that loads decision ticket 42's context pack. Why: P1-c Home A builds home from this prompt, and every module needs a guide.
 - Decision 0024 amended: a shared script folder holds a README beside its scripts, so it stays observable.
