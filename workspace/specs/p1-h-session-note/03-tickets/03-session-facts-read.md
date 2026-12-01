@@ -1,6 +1,6 @@
 # 03 session-facts read
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: -
 Spec: [P1-h Session note](../spec.md), decisions 1 to 3, 14
 
