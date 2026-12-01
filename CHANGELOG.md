@@ -4,8 +4,6 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-01
 - v2 planning: resolved roadmap ticket 44 and closed the roadmap map: `workspace/roadmap.md` v1 (five phases, P1 moves development to home), `guides/systems-map.md`, a generated `docs/agents/repo-map.md`; 43's moves done (research to `workspace/research/`, ADRs to `docs/adr/`, map archived). [Roadmap](workspace/roadmap.md), decision 0023.
-
-## 2026-12-01
 - Fixed paths left stale by the move to `workspace/`: `/start-session` finds maps in `workspace/maps/` (or `.scratch/` in repos not yet moved); `/setup-workflow` points at `docs/adr/0005-...`.
 
 ## 2026-11-27
