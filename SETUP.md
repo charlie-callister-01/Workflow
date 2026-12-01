@@ -43,6 +43,34 @@ How to put this workflow into a project. About 15 minutes.
 - `/open-pr` on a docs-only change opens a PR and says "squash".
 - `/end-session` writes a LOG line.
 
+## 4. Set up a home repo (optional)
+
+A **home repo** is one private repo you start every session from. Its `AGENTS.md` points at all your other repos. A private **knowledge repo** sits beside it for notes and learning. Why and how it works: [guides/working-from-home.md](guides/working-from-home.md). There's no skill for this, because home is built once. A new machine clones home and runs its `copy-skills` script.
+
+Open your agent in the folder that holds your repos (the parent folder, not a repo) and paste this prompt. Fill in the two `<...>` paths first.
+
+```text
+Help me set up a private home repo and a private knowledge repo as siblings of my other repos.
+
+Context pack: in the Workflow toolbox at <path to the toolbox clone>, read the Answer and
+"Context pack" sections of workspace/archive/maps/toolbox-roadmap/decisions/42-setting-up-home.md,
+then the files its context pack lists. They settle the layout, the build order and what stays
+private. Follow them; don't re-decide them. Build only stage A of the build order unless I name
+another stage.
+
+1. Inventory the repos. List every git repo under <folder that holds my repos>: path, remote,
+   public or private, date of the last commit. Read only.
+2. Inventory the shared material. List every skill, AGENTS.md or CLAUDE.md, agent settings file
+   and shared doc (coding standards first). Sort each one into shared, duplicate (keep the newest),
+   repo-specific or installed. Never open .env files or anything else that holds secrets.
+3. Agree the plan. Show both inventories and the plan as tables, ask me questions in rounds with
+   your recommendation for each, and change nothing until I approve.
+4. Apply it. Create home and knowledge locally, primed like any project, and put each change to an
+   existing repo on a new local branch. Don't push: I review and push.
+```
+
+The four steps follow AI Hero's [home repo pattern](https://www.aihero.dev/the-home-repo-pattern), reworded. The toolbox's own choices (two repos, stage by stage, private terms) come from the context pack.
+
 ## Agent memory habits (optional)
 
 Habits worth saving in Claude Code's memory on a new machine (they are general, not project facts):

@@ -42,7 +42,7 @@ Against 43's layout (point 5) and naming rules (point 6).
 - `examples/`: not in 5's toolbox-only list.
 - `.claude/worktrees/`: empty tool folder; harmless, outside the layout.
 - `workspace/CONTEXT.md`, `workspace/roadmap.md`: missing; point 1 expects both (10 writes `roadmap.md` in this PR).
-- `seeds/`, `migrations/`, `guides/`: named in point 5, not created yet.
+- `seeds/`, `migrations/`: named in point 5, not created yet. `guides/` exists: the systems map, the guide template and the first guide.
 - `workspace/archive/specs/architecture-deepening/`: older spec shape (`spec.md`, `issues/`), not `NN-slug` with `01-grill/`, `02-spec/`, `03-tickets/`; archived, so left as is.
 - `workspace/research/README.md`, `docs/adr/README.md`, `notes/README.md`: UPPERCASE outside the root and `docs/LOG.md`.
 - `templates/docs/HANDOFF.md`, `PLAN.md`, `STATUS.md`, `phases/P-NN.md`: UPPERCASE seeds; project state files, outside 6's rule as written.
