@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-01 (2): P1-a Baseline and marker reader live (marker reader, bundle record, baseline median `start_context` 63,355, P1-h judged on it after a grilling); 0024 amended (shared script folders keep a README); P1-b Guide template and home setup live. PRs #49, #50, #51, ADR 0024. Next: P1-c Home A, run the SETUP.md prompt in a new session from `charlie-callister-01` (personal repos only).
+
 ## 2026-12-01: Roadmap phases graduated to ticket 44 and resolved (decision 0023): `workspace/roadmap.md` v1, systems map, generated repo map; map closed and archived, 43's moves done. Next: P1-a (baseline).
 
 ## 2026-11-27 (6): Directory and design graduated to ticket 43 and resolved (decision 0022): agent workspace replaces `.scratch/`, one layout everywhere. Next: Roadmap phases (fog, last).
