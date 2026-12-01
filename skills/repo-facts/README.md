@@ -64,7 +64,7 @@ Settings are read from the session project's working tree, `docs/agents/workflow
 
 Every platform command runs inside the project folder (`gh` has no `-C`; `az` detects the organisation and project from the remote). **Azure is tested with a fake `az` only**, and is unproven on a real Azure repo until a work project uses it.
 
-**Overrides**: `pr_list_command` replaces the adapter's `prs`; its output is formatted when it prints tab-separated `number title branch` rows, and passed on as `pr: <line>` otherwise. `pr_command` replaces `pr-create`: `<title>`, `<file>` and `<base>` (the default branch) are filled in as quoted shell variables, so a title with quotes or `$` is safe. Both run in the project folder. An override bypasses the adapter's sign-in check and the default-branch rule for the base unless it uses `<base>`; the seeded github `pr_command` still says `--base main`.
+**Overrides**: `pr_list_command` replaces the adapter's `prs`; its output is formatted when it prints tab-separated `number title branch` rows, and passed on as `pr: <line>` otherwise. `pr_command` replaces `pr-create`: `<title>`, `<file>` and `<base>` (the default branch) are filled in as quoted shell variables, so a title with quotes or `$` is safe. Both run in the project folder. An override bypasses the adapter's sign-in check and the default-branch rule for the base unless it uses `<base>`; the seeded github `pr_command` uses it.
 
 **Failures** in reads never stop a session: the CLI missing, not signed in or failing, no settings file, no `platform:` line, or an unknown platform each give `prs: ? (<why>)` with exit `0`. In `pr-create` the same problems exit `1`.
 
