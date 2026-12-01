@@ -19,7 +19,7 @@ Layers follow roadmap decision 43, point 7: 0 `AGENTS.md`; 1 settings, LOG tail,
 | `notes/trials/` | `agent-trial-template.md` | toolbox-only | - |
 | `platforms/` | `github.md`, `azure.md` | toolbox-only | refit-workflow, setup-workflow |
 | `presets/` | `lite.md`, `full.md`, `team.md`, `fast-lane.md` | toolbox-only | refit-workflow, setup-workflow |
-| `skills/` | Toolbox skills, one folder each with `SKILL.md`: day-log, end-session, open-pr, pr-explainer, refit-workflow, setup-workflow, start-session, thermo-nuclear-code-quality-review, vault-note | toolbox-only (2 once installed) | setup-workflow, refit-workflow (copy into projects) |
+| `skills/` | Toolbox skills, one folder each with `SKILL.md`: day-log, end-session, open-pr, pr-explainer, refit-workflow, setup-workflow, start-session, thermo-nuclear-code-quality-review, vault-note; plus `marker-reader`, a shared script folder with no `SKILL.md` (decision 0024) | toolbox-only (2 once installed) | setup-workflow, refit-workflow (copy into projects) |
 | `templates/` | `AGENTS.md`, `CLAUDE.md` and `docs/` seeds for projects | toolbox-only | setup-workflow, refit-workflow |
 | `templates/docs/` | `HANDOFF.md`, `LOG.md`, `PLAN.md`, `STATUS.md`; `adr/0000-template.md`; `agents/` (four settings files); `phases/P-NN.md` | toolbox-only | setup-workflow, refit-workflow |
 | `tools/` | `Install-Workflow.ps1`, `Install-GlobalSkills.ps1`, `Export-StandaloneHtml.ps1`, `New-AzurePr.ps1`, `gh-pr.md` | toolbox-only | setup-workflow, refit-workflow, pr-explainer; `platform.md`, `workflow-settings.md` |
