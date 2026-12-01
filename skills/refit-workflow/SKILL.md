@@ -1,6 +1,6 @@
 ---
 name: refit-workflow
-description: "[wf] Merge the Workflow toolbox into a repo that already has its own workflow, without bloat: analyse what exists against the toolbox, write a targeted grill brief for /mattpocock-skills:grill-with-docs, then apply the decisions. Also used to update a primed repo when the toolbox has changed."
+description: "[wf] Merge the Workflow toolbox into a repo that already has its own workflow, without bloat: analyse what exists against the toolbox, write a targeted grill brief for /grill-with-docs, then apply the decisions. Also used to update a primed repo when the toolbox has changed."
 disable-model-invocation: true
 tier: global
 needs: installed with tools/Install-GlobalSkills.ps1 (writes workflow-repo.txt next to this file)
@@ -23,7 +23,7 @@ The project's instructions live in `AGENTS.md`. `CLAUDE.md` is the single line `
    - **ADRs:** only for choices that are hard to reverse, surprising, and a real trade-off.
    - **Output:** a decisions table at the bottom of this file (`row | outcome | note`).
 4. **Hand over.** Print the row counts per label and this exact line for the owner to type:
-   `/mattpocock-skills:grill-with-docs Refit the workflow: work through .scratch/workflow-refit/grill-brief.md row by row and record each outcome in its decisions table.`
+   `/grill-with-docs Refit the workflow: work through .scratch/workflow-refit/grill-brief.md row by row and record each outcome in its decisions table.`
    Stop here.
 
 **Part 2: apply** (run `/refit-workflow` again once the decisions table is filled).
