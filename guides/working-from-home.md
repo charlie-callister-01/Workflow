@@ -18,6 +18,7 @@ Built so far:
 - **Home setup prompt** (P1-b): "Set up a home repo" in [SETUP.md](../SETUP.md#4-set-up-a-home-repo-optional).
 - **Home and knowledge repos** (P1-c Home A): created with that prompt, both private and primed like any project. Home's `AGENTS.md` holds the `## Other repos` table and home has shared coding standards; knowledge starts empty with its starting checklist. Skills still come from today's installs until P1-f.
 - **Privacy checks** (P1-d): before private material moves, this repo's pre-push hook (`.githooks/pre-push`) refuses a push whose new commits mention a term from home's deny-list, and gitleaks scans every pull request for secrets (`.github/workflows/gitleaks.yml`).
+- **Session project** (P1-g): `/start-session <name>` picks one repo from home's `## Other repos` table, and `/start-session`, `/open-pr` and `/end-session` then act on that repo's path, not on home. [`skills/repos-registry/`](../skills/repos-registry/README.md) reads the table; [`skills/repo-facts/`](../skills/repo-facts/README.md) asks git and the platform (github and azure; azure not yet proven on a real repo).
 
 ## Why
 
@@ -27,14 +28,16 @@ Working across several repos from inside one of them means skills copied into ev
 
 1. **Set up home and knowledge once** (P1-c Home A): run the prompt in [SETUP.md](../SETUP.md#4-set-up-a-home-repo-optional) from the folder that holds your repos. The agent inventories, shows a plan, and changes nothing until you approve it. You push.
 2. **Copy skills into home** (from P1-e Install and copy-skills): once per machine, clone Matt Pocock's skills beside your repos (`git clone https://github.com/mattpocock/skills.git mattpocock-skills`); then, in home, `sh scripts/copy-skills` (add `--dry-run` to see the copy plan first). Re-run it after a toolbox skill change is merged. Global skills: `powershell -File tools/Install-GlobalSkills.ps1` from the toolbox. Details: [skills/distribute/README.md](../skills/distribute/README.md).
-3. **Start every session in home** (from P1-j Home C switch-over): `/start-session <repo>` picks the session project; the skills act on that repo's path.
+3. **Pick the session project** (from P1-g Session project): start the agent in home and run `/start-session <name>`, where `<name>` is a row of the `## Other repos` table in home's `AGENTS.md`. The reply's first line is `Session project: <name> (<path>)`; from then on `/start-session`, `/open-pr` and `/end-session` work on that path with `git -C`, so the branch, PRs and LOG line are the project's, not home's. If the path is missing, the agent shows the table's `git clone` line and runs it only after you say yes.
+   - **Fallback:** with no `<name>`, or a name not in the table, the agent prints the table as a menu and asks. Started in a folder with no `## Other repos` table, the session project is that folder, as before. Without the `repo-facts` script installed, the skills run plain `git` and `pr_list_command` instead.
+   - Every session starts in home from P1-j Home C switch-over; until then, a session started inside a project still works on that project.
 4. **Measure a session** (any time): `sh skills/marker-reader/marker-reader.sh --header ~/.claude/projects/<repo-slug>/<session>.jsonl`. From P2-b Evidence, `/end-session` does this for you.
 
 ## How to configure it
 
 - **Deny-list**: `private-terms.txt` in home, one term per line, matched as plain text ignoring case; blank lines and `#` lines are skipped. List the employer, customer and people's names, emails and machine paths that must never reach the toolbox. The hook reads `../home/private-terms.txt`; with no file it does nothing.
 - **Turn the hook on** once per toolbox clone: `git config core.hooksPath .githooks`. To push past a hit you have checked is harmless: `git push --no-verify`.
-- Home's other settings: the `## Other repos` table (P1-c Home A), and skills copied from home from P1-e onwards.
+- Home's other settings: the `## Other repos` table (P1-c Home A; columns name, path relative to home, clone URL, kind, what it is), which `/start-session <name>` reads from P1-g, and skills copied from home from P1-e onwards.
 
 ## How to tell it's working
 
@@ -42,4 +45,5 @@ Working across several repos from inside one of them means skills copied into ev
 - P1 is done when the bundle record has a line for every slice from P1-a to P1-k, the switch-over session's LOG line is in another repo, and an idea captured in a project session is in home's `inbox/` on `origin` ([roadmap](../workspace/roadmap.md#p1-move-to-home)).
 - A push from the toolbox whose commits name a deny-list term stops with `pre-push: private terms found`, listing each hit; the gitleaks check is green on every pull request.
 - `sh scripts/copy-skills --dry-run` in home prints only `replace:` lines when nothing changed, and `/skills` in a home session shows each skill once, by bare name, with no `mattpocock-skills:` entries. `sh skills/distribute/test.sh` prints `all checks passed`.
+- `/start-session <name>` in home answers first with `Session project: <name> (<path>)`, and its `remote:` line is the project's remote, not home's.
 - P1-h Session note passes if `/start-session` leaves less context than the baseline (median `start_context` 63,355).

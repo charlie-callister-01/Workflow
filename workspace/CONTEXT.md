@@ -6,8 +6,8 @@ Planning and context work for this repo, kept and committed; never code (decisio
 |---|---|---|
 | `roadmap.md` | v2 phases and slices, with status | choosing or starting work |
 | `maps/` | active wayfinder maps (none now) | working a map |
-| `specs/` | specs and their tickets (now: `p1-g-session-project/`; `p1-e-install-and-copy-skills/` done, one check shelved) | building a slice |
+| `specs/` | specs and their tickets (`p1-g-session-project/` done, azure unproven; `p1-e-install-and-copy-skills/` done, one check shelved) | building a slice |
 | `research/` | research notes, `YYYY-MM-DD-slug.md`, summary first | a ticket or slice links one |
 | `archive/` | closed maps and specs, moved whole | never, unless following a link |
 
-Current: P1 Move to home, P1-g Session project (spec agreed), then P1-f.
+Current: P1 Move to home, P1-f Home B (P1-g Session project is live).
