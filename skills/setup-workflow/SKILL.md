@@ -30,7 +30,7 @@ The project's instructions live in `AGENTS.md`. `CLAUDE.md` is the single line `
    `/plugin install mattpocock-skills@claude-plugins-official`
    If that marketplace is missing: `/plugin marketplace add mattpocock/skills`, then `/plugin install mattpocock-skills@mattpocock`.
    Do not run `setup-matt-pocock-skills` here.
-9. **What to build (preset `full` only, new projects).** Ask: "Is the way from idea to a plan clear?" (exploring, `W\notes\decisions\0005-wayfinder-for-foggy-starts.md`).
+9. **What to build (preset `full` only, new projects).** Ask: "Is the way from idea to a plan clear?" (exploring, `W\docs\adr\0005-wayfinder-for-foggy-starts.md`).
    - **No, it is foggy:** print this line for the owner to type (wayfinder can only be started by the user):
      `/mattpocock-skills:wayfinder Destination: docs/PLAN.md with phases, Phase 1 sliced into a Specs list in docs/phases/P-01.md, and the first ADRs and GLOSSARY terms. Idea: <one line from the owner>`
    - **Yes:** print `/mattpocock-skills:grill-with-docs Write docs/PLAN.md and slice Phase 1 into a Specs list. Idea: <one line>`.

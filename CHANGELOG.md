@@ -5,6 +5,9 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 ## 2026-12-01
 - v2 planning: resolved roadmap ticket 44 and closed the roadmap map: `workspace/roadmap.md` v1 (five phases, P1 moves development to home), `guides/systems-map.md`, a generated `docs/agents/repo-map.md`; 43's moves done (research to `workspace/research/`, ADRs to `docs/adr/`, map archived). [Roadmap](workspace/roadmap.md), decision 0023.
 
+## 2026-12-01
+- Fixed paths left stale by the move to `workspace/`: `/start-session` finds maps in `workspace/maps/` (or `.scratch/` in repos not yet moved); `/setup-workflow` points at `docs/adr/0005-...`.
+
 ## 2026-11-27
 - v2 planning: resolved roadmap ticket 43, directory and design: an agent workspace (`workspace/`) replaces `.scratch/` in every repo; one layout and naming scheme; candidate `/map-repo` skill. [Ticket](workspace/archive/maps/toolbox-roadmap/decisions/43-directory-and-design.md), decision 0022.
 - v2 planning: resolved roadmap ticket 14, closing work: maps close into a destination (reviewed first for roadmaps and plans) and are archived whole; slices name their route; 0005 superseded. [Ticket](workspace/archive/maps/toolbox-roadmap/decisions/14-after-wayfinder.md), decision 0021.
