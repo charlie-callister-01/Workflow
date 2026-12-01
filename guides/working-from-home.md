@@ -16,6 +16,7 @@ Built so far:
 
 - **Marker reader** (P1-a Baseline): `skills/marker-reader/marker-reader.sh` turns one session transcript into one row of markers. Its [README](../skills/marker-reader/README.md) lists the columns.
 - **Home setup prompt** (P1-b): "Set up a home repo" in [SETUP.md](../SETUP.md#4-set-up-a-home-repo-optional).
+- **Home and knowledge repos** (P1-c Home A): created with that prompt, both private and primed like any project. Home's `AGENTS.md` holds the `## Other repos` table and home has shared coding standards; knowledge starts empty with its starting checklist. Skills still come from today's installs until P1-f.
 
 ## Why
 
