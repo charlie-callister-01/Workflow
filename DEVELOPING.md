@@ -60,6 +60,7 @@ It picks the first open ticket (or name one), works it with you, records the ans
 4. Refresh what's installed:
    - Changed `setup-workflow` or `refit-workflow`: once the PR is merged, `powershell -File tools/Install-GlobalSkills.ps1` (it installs from `origin/main`; add `-DryRun` to see the copy plan first)
    - Changed `skills/distribute/`: `sh skills/distribute/test.sh`
+   - Changed `skills/repo-facts/`: `sh skills/repo-facts/test.sh`
    - Changed a core skill: delete its copy in `.claude/skills/`, then `powershell -File tools/Install-Workflow.ps1 -Project . -Preset lite -Platform github -Skills core`
    - Changed the install script: dry run into an empty temp folder with `-DryRun`.
 5. `/open-pr`. Merge with **squash** for notes and docs, **merge commit** for `skills/`, `tools/`, `templates/`.
