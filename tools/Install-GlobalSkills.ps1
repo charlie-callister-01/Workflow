@@ -12,8 +12,14 @@
 param([string]$Target = (Join-Path $env:USERPROFILE '.claude\skills'), [switch]$DryRun)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$sh = Join-Path (Split-Path -Parent (Split-Path -Parent (Get-Command git).Source)) 'bin\sh.exe'
-if (-not (Test-Path $sh)) { throw "Git's sh not found at $sh" }
+# Git's sh sits in <Git>\bin; git.exe may resolve to <Git>\cmd or <Git>\mingw64\bin, so walk up.
+$dir = Split-Path -Parent (Get-Command git).Source
+$sh = $null
+while ($dir -and -not $sh) {
+    if (Test-Path (Join-Path $dir 'bin\sh.exe')) { $sh = Join-Path $dir 'bin\sh.exe' }
+    $dir = Split-Path -Parent $dir
+}
+if (-not $sh) { throw "Git's sh.exe not found above $((Get-Command git).Source)" }
 $shArgs = @((Join-Path $repo 'skills\distribute\distribute.sh'), '--target', 'global', '--to', $Target, '--toolbox', $repo)
 if ($DryRun) { $shArgs += '--dry-run' }
 & $sh @shArgs

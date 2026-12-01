@@ -89,6 +89,7 @@ check "junction resolves" '[ -L "$home/.claude/skills" ] && [ -f "$home/.claude/
 # 3. Second run: only replaces.
 run --target home --to "$home"
 check "second run only replaces" 'has "plan: 0 copy, [0-9]* replace, 0 remove, 0 skip"'
+check "junction recreated and resolves" '[ -L "$home/.claude/skills" ] && [ -f "$home/.claude/skills/alpha/SKILL.md" ] && [ -f "$skills/alpha/SKILL.md" ]'
 
 # 4. A skill removed from the toolbox is removed; a hand-installed one is left alone.
 mkdir -p "$skills/mine"; echo hand > "$skills/mine/SKILL.md"
@@ -112,6 +113,7 @@ git_ -C "$tb" rm -rq skills/shared && git_ -C "$tb" commit -qm "drop shared" && 
 run --target home --to "$home" --beta try
 check "--beta exits 0" '[ "$(cat "$tmp/rc")" = 0 ] || { cat "$tmp/err"; false; }'
 check "--beta installs changed skill as -beta" 'grep -q "^name: charlie-beta$" "$skills/charlie-beta/SKILL.md" && grep -q "Branch charlie." "$skills/charlie-beta/SKILL.md"'
+check "--beta stamps the branch version" 'grep -q "\[wf $(git -C "$tb" describe --tags --always origin/try) beta\]" "$skills/charlie-beta/SKILL.md"'
 check "--beta respects tier" '[ ! -e "$skills/glob-beta" ]'
 check "--beta never removes" '[ -f "$skills/shared/shared.sh" ] && grep -q "^shared " "$skills/.distribute-manifest"'
 run --target home --to "$home"
@@ -136,7 +138,14 @@ check "old install adopted" 'has "^replace: glob (toolbox, adopted)"'
 check "workflow-repo.txt written" '[ -s "$g/glob/workflow-repo.txt" ] && ! grep -q old "$g/glob/workflow-repo.txt"'
 check "global needs no Pocock clone" '! grep -q pocock "$g/.distribute-manifest"'
 
-# 10. Usage errors.
+# 10. Once lint-skills exists, a failing skill is skipped; an installed copy stays in place and in the manifest.
+mkdir -p "$tb/tools"; printf '#!/bin/sh\n! grep -q "^name: alpha$" "$1/SKILL.md"\n' > "$tb/tools/lint-skills.sh"
+git_ -C "$tb" add tools && git_ -C "$tb" commit -qm lint && git_ -C "$tb" push -q origin main 2>/dev/null
+run --target home --to "$home"
+check "lint failure skipped" 'has "^skip: alpha (fails lint-skills)"'
+check "lint-skipped copy kept" '[ -f "$skills/alpha/SKILL.md" ] && grep -q "^alpha toolbox " "$skills/.distribute-manifest"'
+
+# 11. Usage errors.
 sh "$script" --target nowhere > /dev/null 2>&1; rc=$?
 check "bad target is a usage error" '[ "$rc" = 2 ]'
 

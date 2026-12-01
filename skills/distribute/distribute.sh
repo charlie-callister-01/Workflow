@@ -98,7 +98,7 @@ stage_toolbox() {
     for dir in "$1/$kind"/*/; do
       [ -d "$dir" ] || continue
       name=$(basename "$dir")
-      [ "$3" = all ] || grep -qx "$kind/$name" "$3" || continue
+      [ "$3" = all ] || grep -qxF "$kind/$name" "$3" || continue
       wanted "$dir" || continue
       if [ "$kind" = beta/skills ] || [ "$3" != all ]; then
         folder="$name-beta"
@@ -162,7 +162,8 @@ main() {
   fi
 
   work=$(mktemp -d)
-  trap 'rm -rf "$work"' EXIT INT TERM
+  trap 'rm -rf "$work"' EXIT
+  trap 'exit 1' INT TERM
   mkdir -p "$work/stage"
 
   # 1. The toolbox at origin/main, never the working tree.
@@ -170,7 +171,7 @@ main() {
   ref=origin/main
   sha=$(git -C "$toolbox" rev-parse --short "$ref")
   version=$(git -C "$toolbox" describe --tags --always "$ref")
-  extract "$toolbox" "$ref" "$work/main" skills beta/skills notes/upstream.md
+  extract "$toolbox" "$ref" "$work/main" skills beta/skills notes/upstream.md tools/lint-skills.sh
   stage_toolbox "$work/main" "toolbox" all
   refs="$sha"
 
@@ -191,7 +192,7 @@ main() {
       [ -f "$work/pocock/$path/SKILL.md" ] || die "Pocock's plugin.json lists $path but it has no SKILL.md"
       folder=$(pocock_rename "$name")
       dest="$work/stage/$folder"
-      cp -R "$work/pocock/$path" "$dest"
+      rm -rf "$dest"; cp -R "$work/pocock/$path" "$dest"
       [ "$folder" = "$name" ] || set_name "$dest" "$folder"
       rewrite_pocock_refs "$dest"
       add_candidate "$folder" "pocock" "$dest"
@@ -207,13 +208,16 @@ main() {
       awk -F/ '$1 == "skills" { print "skills/" $2 } $1 == "beta" { print "beta/skills/" $3 }' | sort -u > "$work/changed"
     # A changed beta/skills/<x> and a changed skills/<x> both become <x>-beta: the beta/skills/ one wins.
     extract "$toolbox" "origin/$beta" "$work/branch" skills beta/skills
+    main_version=$version
+    version=$(git -C "$toolbox" describe --tags --always "origin/$beta")
     stage_toolbox "$work/branch" "branch:$beta" "$work/changed"
+    version=$main_version
     refs="$refs $beta@$(git -C "$toolbox" rev-parse --short "origin/$beta")"
   fi
 
   # 4. Lint, once lint-skills exists (P2-c).
-  lint="$toolbox/tools/lint-skills.sh"
-  touch "$work/candidates" "$work/refused"
+  lint="$work/main/tools/lint-skills.sh"
+  touch "$work/candidates" "$work/refused" "$work/lint-kept"
   if [ -f "$lint" ]; then
     while IFS="$(printf '\t')" read -r folder source dir; do
       if [ -f "$dir/SKILL.md" ] && ! sh "$lint" "$dir" >/dev/null 2>&1; then
@@ -235,11 +239,13 @@ main() {
 
   # 6. The copy plan.
   manifest="$skills_dir/.distribute-manifest"
-  [ -f "$manifest" ] && cp "$manifest" "$work/old-manifest" || : > "$work/old-manifest"
+  if [ -f "$manifest" ]; then cp "$manifest" "$work/old-manifest" || die "could not read $manifest"; else : > "$work/old-manifest"; fi
   : > "$work/plan"
   while IFS="$(printf '\t')" read -r folder source dir; do
-    if grep -qx "$folder" "$work/refused"; then
+    if grep -qxF "$folder" "$work/refused"; then
       printf 'skip\t%s\tfails lint-skills\n' "$folder" >> "$work/plan"
+      # An installed copy that now fails lint stays, and stays in the manifest.
+      awk -v f="$folder" '$1 == f' "$work/old-manifest" >> "$work/lint-kept"
     elif awk -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/old-manifest"; then
       printf 'replace\t%s\t%s\n' "$folder" "$source" >> "$work/plan"
     elif [ "$target" = global ] && [ -f "$skills_dir/$folder/workflow-repo.txt" ]; then
@@ -253,6 +259,7 @@ main() {
   done < "$work/candidates"
   while read -r folder source oldref; do
     [ -n "$folder" ] || continue
+    case "$folder" in .|..|*/*) die "bad line in $manifest: $folder" ;; esac
     awk -F'\t' -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/candidates" && continue
     if [ -n "$beta" ]; then
       printf 'keep\t%s\t--beta never removes\n' "$folder" >> "$work/plan"
@@ -298,7 +305,7 @@ main() {
     esac
     printf '%s %s %s\n' "$folder" "${source%%:*}" "$r" >> "$work/new-manifest"
   done < "$work/candidates"
-  sort "$work/new-manifest" > "$manifest"
+  sort "$work/new-manifest" "$work/lint-kept" > "$manifest"
 
   # 8. Home: recreate .claude/skills as a junction (a symlink off Windows).
   if [ "$target" = home ]; then
