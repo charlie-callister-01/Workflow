@@ -17,6 +17,7 @@ Built so far:
 - **Marker reader** (P1-a Baseline): `skills/marker-reader/marker-reader.sh` turns one session transcript into one row of markers. Its [README](../skills/marker-reader/README.md) lists the columns.
 - **Home setup prompt** (P1-b): "Set up a home repo" in [SETUP.md](../SETUP.md#4-set-up-a-home-repo-optional).
 - **Home and knowledge repos** (P1-c Home A): created with that prompt, both private and primed like any project. Home's `AGENTS.md` holds the `## Other repos` table and home has shared coding standards; knowledge starts empty with its starting checklist. Skills still come from today's installs until P1-f.
+- **Privacy checks** (P1-d): before private material moves, this repo's pre-push hook (`.githooks/pre-push`) refuses a push whose new commits mention a term from home's deny-list, and gitleaks scans every pull request for secrets (`.github/workflows/gitleaks.yml`).
 
 ## Why
 
@@ -30,10 +31,13 @@ Working across several repos from inside one of them means skills copied into ev
 
 ## How to configure it
 
-None yet. Home's settings arrive with P1-c Home A (the `## Other repos` table) and P1-e onwards (skills copied from home).
+- **Deny-list**: `private-terms.txt` in home, one term per line, matched as plain text ignoring case; blank lines and `#` lines are skipped. List the employer, customer and people's names, emails and machine paths that must never reach the toolbox. The hook reads `../home/private-terms.txt`; with no file it does nothing.
+- **Turn the hook on** once per toolbox clone: `git config core.hooksPath .githooks`. To push past a hit you have checked is harmless: `git push --no-verify`.
+- Home's other settings: the `## Other repos` table (P1-c Home A), and skills copied from home from P1-e onwards.
 
 ## How to tell it's working
 
 - Each P1 slice has a line in the bundle record, [notes/trials/p1-move-to-home.md](../notes/trials/p1-move-to-home.md), with the check that showed it works.
 - P1 is done when the bundle record has a line for every slice from P1-a to P1-k, the switch-over session's LOG line is in another repo, and an idea captured in a project session is in home's `inbox/` on `origin` ([roadmap](../workspace/roadmap.md#p1-move-to-home)).
+- A push from the toolbox whose commits name a deny-list term stops with `pre-push: private terms found`, listing each hit; the gitleaks check is green on every pull request.
 - P1-h Session note passes if `/start-session` leaves less context than the baseline (median `start_context` 63,355).
