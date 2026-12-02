@@ -3,7 +3,9 @@
 # then the toolbox defaults file. See README.md.
 # Usage: settings.sh <repo> get <key> [flow] [--source]
 #        settings.sh <repo> in-force [--source]
-# Exit: 0 done (an unset key prints nothing), 1 not a git repo, 2 usage error.
+# Exit: 0 done (an unset key prints nothing), 1 not a folder or not a git repo, 2 usage error.
+
+set -u
 
 here="$(cd "$(dirname "$0")" && pwd)"
 defaults_file="$here/defaults.md"
@@ -55,13 +57,13 @@ checks_lines() {
   return 0
 }
 
-# Normalise "- key: value" lines to "source<TAB>key<TAB>value". A value in backticks is taken
+# Normalise "- key: value" lines (the key is up to the first colon, no space needed after it) to "source<TAB>key<TAB>value". A value in backticks is taken
 # between the first and last backtick; otherwise a trailing "  # comment" is dropped; a
 # template placeholder such as "<unset>" becomes empty (and counts as unset).
 parse() {
   awk -v src="$1" -v tab="$tab" '
     { line = $0; sub(/\r$/, "", line); sub(/^[-*][ \t]+/, "", line) }
-    line ~ /^[a-z][a-z0-9_.-]*:([ \t]|$)/ {
+    line ~ /^[A-Za-z0-9_.-]+:/ {
       k = line; sub(/:.*/, "", k)
       v = substr(line, length(k) + 2); sub(/^[ \t]+/, "", v)
       if (substr(v, 1, 1) == "`") { v = substr(v, 2); sub(/`[^`]*$/, "", v) }
@@ -78,15 +80,15 @@ all=$( { checks_lines | parse checks
          true; } )
 
 # resolve <key> [flow]: prints "value<TAB>source" for the first source, in order, that has a
-# non-empty value for key.flow, else key; prints nothing when unset everywhere.
+# non-empty value for key.flow, else key (in each file the first line for a key decides); prints nothing when unset everywhere.
 resolve() {
   printf '%s\n' "$all" | awk -F "$tab" -v k="$1" -v f="${2:-}" -v tab="$tab" '
-    { if (!(($1, $2) in val) && $3 != "") val[$1, $2] = $3 }
+    { if (!(($1, $2) in seen)) { seen[$1, $2] = 1; val[$1, $2] = $3 } }
     END {
       n = split("checks settings defaults", S, " ")
       m = 0; if (f != "") C[++m] = k "." f; C[++m] = k
       for (i = 1; i <= n; i++) for (j = 1; j <= m; j++)
-        if ((S[i], C[j]) in val) { print val[S[i], C[j]] tab S[i]; exit }
+        if (val[S[i], C[j]] != "") { print val[S[i], C[j]] tab S[i]; exit }
     }'
 }
 
@@ -107,13 +109,11 @@ case "$cmd" in
       printf '%s\n' "$all" | awk -F "$tab" '$1 == "checks"'
       printf '%s\n' "$all" | awk -F "$tab" '$1 == "settings" && $2 ~ /^pr\./'
       true; } | awk -F "$tab" '!seen[$2]++ { print $2 }' )
+    set -f   # keys hold no glob characters, but never let a word expand
     for k in $keys; do
       r=$(resolve "$k")
-      if [ -n "$r" ]; then emit "$r" "$k:"
-      else
-        s=$(printf '%s\n' "$all" | awk -F "$tab" -v k="$k" '$2 == k { print $1; exit }')
-        emit "${tab}$s" "$k:"
-      fi
+      [ -z "$r" ] || emit "$r" "$k:"
     done
+    set +f
     ;;
 esac

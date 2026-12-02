@@ -116,7 +116,6 @@ verify.evidence: required
 review: code-review
 review.small-change: self
 autonomy: normal
-pr.track:
 pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/
 pr.fast_code_max_lines: 100" "$tmp/c3" in-force
 run "$tmp/b" in-force --source
@@ -137,6 +136,21 @@ newrepo e
 printf -- '- pr.custom: 5\n- unrelated: x\n' > "$tmp/e/docs/agents/workflow-settings.md"
 run "$tmp/e" in-force
 if printf '%s\n' "$out" | grep -qx 'pr.custom: 5' && ! printf '%s\n' "$out" | grep -q unrelated; then ok "in-force: lists pr.* from settings, not other settings keys"; else bad "in-force: pr.* from settings"; echo "$out"; fi
+
+run "$tmp/c3" in-force
+if ! printf '%s\n' "$out" | grep -q '^pr.track:'; then ok "in-force: an unset pr.track is not listed"; else bad "in-force: an unset pr.track is not listed"; fi
+run "$tmp/c3" in-force --source
+if ! printf '%s\n' "$out" | grep -q '^pr.track:'; then ok "in-force --source: an unset pr.track is not listed"; else bad "in-force --source: an unset pr.track is not listed"; fi
+
+# --- Line matching as repo-facts had it: no space needed after the colon, first line decides, key case as written
+newrepo f
+printf -- '- platform:github\n- First: <x>\n- First: real\n- MyKey: Upper\n- other: <x>\n' > "$tmp/f/docs/agents/workflow-settings.md"
+printf '## Checks\n- autonomy: <x>\n- autonomy: later\n' > "$tmp/f/AGENTS.md"
+expect "match: no space after the colon" "github" "$tmp/f" get platform
+expect "match: first <x> line in a file gives unset from that file" "" "$tmp/f" get First
+expect "match: first <x> line, then a real one, falls through to the next source" "normal" "$tmp/f" get autonomy
+expect "match: upper-case key as written" "Upper" "$tmp/f" get MyKey
+expect "match: the key is case-sensitive" "" "$tmp/f" get mykey
 
 # --- A subfolder of the repo works, with a space in its name
 mkdir -p "$tmp/a/sub dir"
