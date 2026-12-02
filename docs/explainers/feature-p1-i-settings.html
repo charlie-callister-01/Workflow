@@ -1,0 +1,227 @@
+<title>Settings Module and PR Tracks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column, a resolution-ladder diagram and a track flow, code in mono blocks */
+:root {
+  --bg: #f6f7f5; --surface: #ffffff; --fg: #1c2420; --muted: #56635c;
+  --line: #d5dbd7; --accent: #1f7a5a; --accent-soft: #e2f1ea; --warn: #9a5b00;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --surface: #1a211e; --fg: #e3ebe6; --muted: #9aaba2;
+  --line: #2f3a35; --accent: #5cc79c; --accent-soft: #1e3329; --warn: #e0a54a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211e; --fg: #e3ebe6; --muted: #9aaba2;
+  --line: #2f3a35; --accent: #5cc79c; --accent-soft: #1e3329; --warn: #e0a54a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 2rem 4rem; }
+main { max-width: 46rem; margin: 0 auto; display: grid; gap: 2.25rem; }
+h1, h2 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.35rem; padding-bottom: .35rem; border-bottom: 1px solid var(--line); }
+section { display: grid; gap: .8rem; min-width: 0; }
+p, ul, ol { margin: 0; }
+li + li { margin-top: .35rem; }
+.eyebrow { font: 600 .75rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft); padding: .05em .3em; border-radius: 3px; }
+pre { font: .85rem/1.5 var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .8rem 1rem; overflow-x: auto; margin: 0; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+.tablewrap { overflow-x: auto; }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--display); font-weight: 500; color: var(--muted); }
+.before-after { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.before-after > div { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .9rem 1rem; min-width: 0; }
+.before-after h3 { margin: 0 0 .4rem; font: 600 .8rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.diagram { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .75rem; }
+.diagram svg { display: block; min-width: 36rem; width: 100%; height: auto; }
+svg text { font-family: var(--body); fill: var(--fg); }
+svg .muted { fill: var(--muted); }
+svg .mono { font-family: var(--mono); }
+svg .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+svg .hot { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .edge { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+svg .edge-hot { stroke: var(--accent); stroke-width: 2; fill: none; }
+svg .arrowhead { fill: var(--muted); }
+svg .arrowhead-hot { fill: var(--accent); }
+.note { color: var(--warn); }
+figcaption { font-size: .85rem; color: var(--muted); margin-top: .4rem; }
+figure { margin: 0; }
+</style>
+
+<main>
+  <header style="display:grid;gap:.6rem">
+    <span class="eyebrow">Workflow · P1-i tickets 01 to 03</span>
+    <h1>Settings Module and PR Tracks</h1>
+    <p class="lede">One place answers “what is this setting in this repo?”, and <code>repo-facts</code> can now say which kind of PR a branch needs.</p>
+  </header>
+
+  <section>
+    <h2>The short version</h2>
+    <p>A new <strong>settings module</strong> reads a setting from three places in a fixed order: the repo's <code>## Checks</code> lines, its <code>workflow-settings.md</code>, then one toolbox defaults file. <code>repo-facts</code> now reads all its settings through that module instead of its own parser, and gains a <code>track</code> command that sorts a branch into one of four PR tracks. Together they are the groundwork for ticket 04, where <code>/open-pr</code> uses the track to choose how much ceremony a PR gets and pastes the settings in force into a real <code>## Verification</code> section.</p>
+  </section>
+
+  <section>
+    <h2>What changed, in plain terms</h2>
+    <div class="before-after">
+      <div><h3>Before</h3>
+        <ul>
+          <li>Settings lived in one file per repo, and defaults were scattered through skill prose.</li>
+          <li>No repo had the <code>## Checks</code> rules decision 0014 promised.</li>
+          <li>Nothing could tell a two-line notes change from a large code change, so every PR got the same treatment.</li>
+        </ul>
+      </div>
+      <div><h3>After</h3>
+        <ul>
+          <li>Ask for any setting and get one answer, plus where it came from.</li>
+          <li>This repo carries five <code>## Checks</code> lines in <code>AGENTS.md</code> (the <code>everyday</code> seeds).</li>
+          <li><code>repo-facts track</code> prints <code>fast</code>, <code>notes</code>, <code>code-fast</code> or <code>detail</code>, and why.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why it was done this way</h2>
+    <ul>
+      <li><strong>One home per fact</strong> (decision 0020). Two settings parsers would drift; moving <code>repo-facts</code> onto the module leaves one. The review caught that the first version had quietly changed three parsing edge cases, so the old rules were restored exactly: any-case keys, no space needed after the colon, and the first matching line in a file decides.</li>
+      <li><strong>Files stay the source.</strong> The Checks lines and settings files remain plain text a teammate can read without the toolbox. The module is an aid, never the only way in.</li>
+      <li><strong>Most specific wins</strong> (decision ticket 31 point 6). Within each file <code>review.small-change</code> is tried before <code>review</code>; files are walked in order, so a plain line in Checks beats a flow line further down.</li>
+      <li><strong>The track is a script, not prose.</strong> A rule in a skill's text drifts with how the agent reads it; a command has fixture checks. Unclear cases print <code>track: ?</code> with the reason rather than guessing.</li>
+      <li><strong>One <code>sh</code> body per shared folder</strong> (decision 0024). The module is a script folder with a README and a fixture test, like <code>repo-facts</code> and <code>session-facts</code>.</li>
+      <li><strong>Rejected:</strong> treating every setting as unset when the module is missing. <code>repo-facts</code> stops with exit 1 instead, because a missing folder is an install fault that should be loud. <code>default-branch</code> still works, since it reads no setting.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How it fits the wider system</h2>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 720 300" role="img" aria-labelledby="d1t d1d">
+          <title id="d1t">Where the settings module sits</title>
+          <desc id="d1d">Three sources feed the settings module. repo-facts and, from ticket 04, open-pr call it. repo-facts serves start-session, open-pr and session-facts.</desc>
+          <defs>
+            <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+            <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-hot"/></marker>
+          </defs>
+          <rect x="20" y="30" width="190" height="56" rx="6" class="hot"/>
+          <text x="115" y="54" text-anchor="middle">AGENTS.md ## Checks</text>
+          <text x="115" y="74" text-anchor="middle" class="muted mono" font-size="12">1st · new in this PR</text>
+          <rect x="20" y="122" width="190" height="56" rx="6" class="box"/>
+          <text x="115" y="146" text-anchor="middle">workflow-settings.md</text>
+          <text x="115" y="166" text-anchor="middle" class="muted mono" font-size="12">2nd</text>
+          <rect x="20" y="214" width="190" height="56" rx="6" class="hot"/>
+          <text x="115" y="238" text-anchor="middle">settings/defaults.md</text>
+          <text x="115" y="258" text-anchor="middle" class="muted mono" font-size="12">3rd · new</text>
+          <rect x="270" y="112" width="170" height="76" rx="6" class="hot"/>
+          <text x="355" y="142" text-anchor="middle" font-weight="600">settings module</text>
+          <text x="355" y="164" text-anchor="middle" class="muted mono" font-size="12">get · in-force · --source</text>
+          <path d="M210,58 C240,58 240,135 268,140" class="edge-hot" marker-end="url(#a2)"/>
+          <path d="M210,150 L268,150" class="edge" marker-end="url(#a1)"/>
+          <path d="M210,242 C240,242 240,165 268,160" class="edge-hot" marker-end="url(#a2)"/>
+          <rect x="500" y="40" width="200" height="66" rx="6" class="hot"/>
+          <text x="600" y="66" text-anchor="middle" font-weight="600">repo-facts</text>
+          <text x="600" y="88" text-anchor="middle" class="muted mono" font-size="12">summary · prs · track (new)</text>
+          <rect x="500" y="196" width="200" height="60" rx="6" class="box" stroke-dasharray="5 4"/>
+          <text x="600" y="222" text-anchor="middle">/open-pr</text>
+          <text x="600" y="242" text-anchor="middle" class="muted mono" font-size="12">ticket 04, next PR</text>
+          <path d="M498,78 C470,78 470,135 442,140" class="edge-hot" marker-end="url(#a2)"/>
+          <path d="M498,222 C470,222 470,165 442,160" class="edge" stroke-dasharray="5 4" marker-end="url(#a1)"/>
+          <path d="M600,194 L600,108" class="edge" stroke-dasharray="5 4" marker-end="url(#a1)"/>
+          <text x="610" y="150" class="muted" font-size="12">calls track</text>
+          <text x="600" y="24" text-anchor="middle" class="muted" font-size="12">serves /start-session, session-facts</text>
+        </svg>
+      </div>
+      <figcaption>Highlighted: new in this PR. Dashed: arrives with ticket 04.</figcaption>
+    </figure>
+    <p>Sessions start in home with <code>/start-session</code>, which reads facts through <code>session-facts</code>, which builds on <code>repo-facts</code>. Those callers see no change: <code>repo-facts</code>' output is the same, only how it reads settings moved. The new pieces are the module, its defaults file, this repo's Checks section and the <code>track</code> command.</p>
+  </section>
+
+  <section>
+    <h2>How <code>track</code> decides</h2>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 720 330" role="img" aria-labelledby="d2t d2d">
+          <title id="d2t">The track rules in order</title>
+          <desc id="d2d">First pr.track if set. Then nothing changed gives none. Then any code file: code-fast with --small or under the line threshold, else detail. Then docs touching notes paths gives notes, else fast.</desc>
+          <defs>
+            <marker id="b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+          </defs>
+          <g font-size="13">
+            <rect x="20" y="20" width="250" height="44" rx="6" class="box"/><text x="145" y="47" text-anchor="middle"><tspan class="mono">pr.track</tspan> set?</text>
+            <rect x="20" y="94" width="250" height="44" rx="6" class="box"/><text x="145" y="121" text-anchor="middle">any changes vs origin/main?</text>
+            <rect x="20" y="168" width="250" height="44" rx="6" class="box"/><text x="145" y="195" text-anchor="middle">a file matches <tspan class="mono">code_pattern</tspan>?</text>
+            <rect x="20" y="262" width="250" height="44" rx="6" class="box"/><text x="145" y="289" text-anchor="middle">a file under <tspan class="mono">notes_paths</tspan>?</text>
+            <path d="M145,64 L145,92" class="edge" marker-end="url(#b1)"/><text x="153" y="83" class="muted" font-size="12">no</text>
+            <path d="M145,138 L145,166" class="edge" marker-end="url(#b1)"/><text x="153" y="157" class="muted" font-size="12">yes</text>
+            <path d="M145,212 L145,260" class="edge" marker-end="url(#b1)"/><text x="153" y="240" class="muted" font-size="12">no (docs only)</text>
+            <rect x="330" y="20" width="170" height="44" rx="6" class="hot"/><text x="415" y="47" text-anchor="middle" class="mono">that track</text>
+            <path d="M270,42 L328,42" class="edge" marker-end="url(#b1)"/><text x="282" y="36" class="muted" font-size="12">yes</text>
+            <rect x="330" y="94" width="170" height="44" rx="6" class="box"/><text x="415" y="121" text-anchor="middle" class="mono">none</text>
+            <path d="M270,116 L328,116" class="edge" marker-end="url(#b1)"/><text x="282" y="110" class="muted" font-size="12">no</text>
+            <rect x="330" y="168" width="150" height="44" rx="6" class="box"/><text x="405" y="189" text-anchor="middle" font-size="12">--small, or lines</text><text x="405" y="204" text-anchor="middle" font-size="12">&lt; fast_code_max_lines?</text>
+            <path d="M270,190 L328,190" class="edge" marker-end="url(#b1)"/><text x="282" y="184" class="muted" font-size="12">yes</text>
+            <rect x="540" y="146" width="160" height="40" rx="6" class="hot"/><text x="620" y="171" text-anchor="middle" class="mono">code-fast</text>
+            <rect x="540" y="200" width="160" height="40" rx="6" class="hot"/><text x="620" y="225" text-anchor="middle" class="mono">detail</text>
+            <path d="M480,182 L538,168" class="edge" marker-end="url(#b1)"/><text x="494" y="166" class="muted" font-size="12">yes</text>
+            <path d="M480,198 L538,218" class="edge" marker-end="url(#b1)"/><text x="494" y="224" class="muted" font-size="12">no</text>
+            <rect x="330" y="262" width="150" height="44" rx="6" class="hot"/><text x="405" y="289" text-anchor="middle" class="mono">notes</text>
+            <path d="M270,284 L328,284" class="edge" marker-end="url(#b1)"/><text x="282" y="278" class="muted" font-size="12">yes</text>
+            <rect x="540" y="262" width="160" height="44" rx="6" class="hot"/><text x="620" y="289" text-anchor="middle" class="mono">fast</text>
+            <path d="M480,300 C510,318 520,300 538,292" class="edge" marker-end="url(#b1)"/><text x="494" y="324" class="muted" font-size="12">no</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>Anything it cannot decide (no <code>origin/main</code>, a bad <code>pr.track</code>, regex or threshold) prints <code>track: ?</code> with the reason.</figcaption>
+    </figure>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Track</th><th>What it means for the PR (ticket 04)</th></tr></thead>
+      <tbody>
+        <tr><td><code>fast</code></td><td>Docs only, no decision files: a title, a few lines and the changed files.</td></tr>
+        <tr><td><code>notes</code></td><td>Docs that touch ADRs, specs or research: a summary and a why line.</td></tr>
+        <tr><td><code>code-fast</code></td><td>Small code change: <code>## Verification</code> and a self review, no explainer.</td></tr>
+        <tr><td><code>detail</code></td><td>Other code: code review, explainer and <code>## Verification</code>. This PR is one.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>How to test and use it</h2>
+    <p>From the repo root. The three fixture suites build throwaway repos in a temp folder and print one <code>ok</code> or <code>FAIL</code> line per check.</p>
+<pre><code>sh skills/settings/test.sh        # ends: all checks passed   (54 checks)
+sh skills/repo-facts/test.sh      # ends: all passed           (77 checks, about 2 minutes)
+sh skills/session-facts/test.sh   # ends: all passed           (55 checks)</code></pre>
+    <p>See the rules this repo runs under, with where each value came from:</p>
+<pre><code>$ sh skills/settings/settings.sh . in-force --source
+verify.check_line: required  (checks)
+verify.evidence: required  (checks)
+review: code-review  (checks)
+review.small-change: self  (checks)
+autonomy: normal  (checks)
+pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  (defaults)
+pr.fast_code_max_lines: 100  (defaults)
+
+$ sh skills/settings/settings.sh . get review small-change
+self
+
+$ sh skills/repo-facts/repo-facts.sh . track
+track: detail
+why: code, 571 lines &gt;= 100</code></pre>
+    <p>Failure looks like a <code>FAIL &lt;name&gt;</code> line followed by the command's <code>out:</code> and <code>err:</code> lines, and a non-zero exit. An unknown key prints nothing with exit 0; a bad call prints usage with exit 2.</p>
+    <p>To change a rule, edit its line in <code>AGENTS.md</code>'s <code>## Checks</code> (or <code>workflow-settings.md</code>). A default changes only in the toolbox's <code>skills/settings/defaults.md</code>.</p>
+  </section>
+
+  <section>
+    <h2>Next steps</h2>
+    <ul>
+      <li><strong>Ticket 04:</strong> <code>/open-pr</code> uses <code>track</code>, writes the body for that track, runs the <code>Check:</code> and pastes a real <code>## Verification</code>. Its own PR is the first opened by the new skill, once this PR merges and <code>copy-skills</code> runs in home.</li>
+      <li><strong>Tickets 05 and 06:</strong> CI patterns for docs-only changes in the platform files, the guide and glossary, then the bundle record line.</li>
+      <li class="note"><strong>Caveats:</strong> the code-fast threshold (100 lines) is provisional. Line counts include docs files in a mixed diff. A prose line shaped like <code>Word: text</code> inside a Checks section would be read as a setting, so keep that section to setting lines.</li>
+    </ul>
+  </section>
+</main>
