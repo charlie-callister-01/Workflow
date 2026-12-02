@@ -3,6 +3,7 @@
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
 ## 2026-12-02
+- P1-h Session note live: ticket 06's live run from home (`/save-session`, `/clear`, `/start-session` taking the next step from the note, `/open-pr`, `/end-session` folding the note) passed, and no note reached `main` ([bundle record](notes/trials/p1-move-to-home.md)). Roadmap and spec set to live, tickets 01 and 06 resolved, "Working from home", README and `workspace/CONTEXT.md` point to P1-i next; an "After go-live" table in the bundle record collects the first 5 sessions for the pass condition.
 - `/save-session` makes a `chore/<slug>` branch when it finds itself on the main branch or a detached HEAD, carrying the uncommitted work, instead of stopping; `session-facts save` still refuses the main branch as a backstop; local commits on main move onto the new branch; `/end-session` says so where it runs `/save-session`. Why: the owner asked for saving to work without branching by hand first.
 - P1-h ticket 06: the home baseline closed at 3 rows, median `start_context` 59,122 (bundle record, spec decision 15, ticket 01, `guides/working-from-home.md`). Why: after PR #74 merged, no later home session counts as before go-live.
 

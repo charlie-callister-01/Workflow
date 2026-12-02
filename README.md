@@ -35,7 +35,7 @@ The rest is planned in [workspace/roadmap.md](workspace/roadmap.md), decided thr
 - **P2** module kit and evidence, **P3** session loop, **P4** setting up projects (tag `v2.0`), **P5** evolution.
 - How the pieces fit: [guides/systems-map.md](guides/systems-map.md). Vocabulary: [GLOSSARY.md](GLOSSARY.md).
 
-Next: P1-h Session note (P1-a to P1-g are live: [bundle record](notes/trials/p1-move-to-home.md), [Working from home](guides/working-from-home.md)).
+Next: P1-i Checks and verified PRs (P1-a to P1-h are live: [bundle record](notes/trials/p1-move-to-home.md), [Working from home](guides/working-from-home.md)).
 
 ## The pipeline at a glance
 

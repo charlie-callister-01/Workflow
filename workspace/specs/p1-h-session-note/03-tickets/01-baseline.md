@@ -1,6 +1,6 @@
 # 01 Baseline and push rule
 
-Status: ready-for-human
+Status: resolved
 Blocked by: -
 Spec: [P1-h Session note](../spec.md), decisions 13 and 15
 
