@@ -2,7 +2,7 @@
 
 One line per session, newest first, written by `/end-session`.
 
-## 2026-12-02: P1-i Checks and verified PRs: research (PR practices, CI cost), spec and tickets 01-06 written; settings module, repo-facts on it and `repo-facts track` merged (#78), `/open-pr` tracks and run `## Verification` opened as #79, the first PR from the new skill; P1-h after-go-live rows for 46d9b01e and a01c7329 (#77). Next: ticket 05 docs, then ticket 06 after #79 merges.
+## 2026-12-02: P1-i Checks and verified PRs live: research (PR practices, CI cost), spec and tickets 01-06; settings module, repo-facts on it and `repo-facts track` (#78, squashed by mistake, no harm), `/open-pr` tracks and a run `## Verification` (#79, the first PR from the new skill); ticket 05 CI on docs-only changes in the platform files, guide and glossary; ticket 06 bundle record line, roadmap, spec and CONTEXT live; P1-h after-go-live rows (#77; a01c7329 finished, d4648184 started, 3 of 5). PR #81. Fix PR #80: `session-facts` prints `other_note:` for newer branches holding a session note, after this session started on `main` and missed the saved note. Next: merge #80 and #81, `sh scripts/copy-skills` in home, then P1-j Home C switch-over.
 
 ## 2026-12-02: P1-h Session note live (PR #75 merged; wrap-up PR #76): bundle record line, roadmap and spec `live`, tickets 01 and 06 resolved, `sh scripts/copy-skills` run in home. Next session: add the previous home session's row to the "After go-live" table in `notes/trials/p1-move-to-home.md` (46d9b01e has start columns only; 4 rows to come; pass is a median `start_context` below 59,122; how-to in `workspace/CONTEXT.md`), then start P1-i Checks and verified PRs.
 
