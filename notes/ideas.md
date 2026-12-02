@@ -5,6 +5,7 @@ Backlog of future plans and things to try. Move to `CHANGELOG.md` (and `decision
 ## Inbox
 
 - [ ] **Plan usage % as a marker** (for P2-b Evidence): the 5-hour and weekly plan bars are not in transcripts; only a status line script logging `rate_limits` to a file can capture them. Per account, so parallel sessions blur it, and a Claude-only setting. Parked from P1-a's grilling (2026-12-01).
+- [ ] **No-Python ratchet** (idea 2026-12-02, for P2-e Home E upkeep, or `retro` once it exists): agents keep trying `python` on a machine that has none, fail, then fall back to Edit (seen in P1-h ticket 06's review fix-up). Record what a machine lacks once, where every session sees it, so the wasted attempt stops. Candidates: a line in home's `AGENTS.md` or `docs/coding-standards.md`, or the **Machine inventory** (below) feeding a short "not installed" list that sessions load.
 
 ## Direction
 - [ ] **Find the best workflow for me**: research other ways of working and other people's workflows (findings in `research/`), try them as presets, keep what works. Everything here is a base to improve on.
