@@ -1,6 +1,6 @@
 # 06 Check and close
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 04, 05
 Spec: [P1-i Checks and verified PRs](../spec.md), Testing Decisions
 

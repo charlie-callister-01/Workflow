@@ -1,6 +1,6 @@
 # 02 repo-facts on the settings module
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01
 Spec: [P1-i Checks and verified PRs](../spec.md), `repo-facts` decision
 

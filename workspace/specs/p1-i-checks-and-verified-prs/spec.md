@@ -1,7 +1,7 @@
 # P1-i Checks and verified PRs
 
-Status: ready-for-agent
-Notes: agreed 2026-12-02 (grilling, three rounds; seams confirmed by the owner). Tickets: `03-tickets/` 01 to 06 (01 to 03 share one code PR).
+Status: live
+Notes: agreed 2026-12-02 (grilling, three rounds; seams confirmed by the owner); live 2026-12-02 (PRs #78, #79; pass judged as P1-j and P1-k land). Tickets: `03-tickets/` 01 to 06 (01 to 03 share one code PR).
 Roadmap: [P1-i](../../roadmap.md). From decision tickets [31 Verification](../../archive/maps/toolbox-roadmap/decisions/31-verification.md) ([0014](../../../docs/adr/0014-verified-means-run-and-shown.md)) and [15 Ship and after](../../archive/maps/toolbox-roadmap/decisions/15-after-implementation.md); review candidate 3, one settings module ([research](../../research/2026-12-01-architecture-candidates-vs-decisions.md)); PR practice and CI cost ([research](../../research/2026-12-02-pr-practices.md)). Builds on P1-g's [repo-facts](../../../skills/repo-facts/README.md) and P1-h's [session-facts](../../../skills/session-facts/README.md).
 
 ## Problem Statement

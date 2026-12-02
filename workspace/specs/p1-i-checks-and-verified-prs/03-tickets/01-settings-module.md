@@ -1,6 +1,6 @@
 # 01 Settings module and Workflow's Checks
 
-Status: ready-for-agent
+Status: resolved
 Notes: tickets 01 to 03 share one code PR.
 Blocked by: -
 Spec: [P1-i Checks and verified PRs](../spec.md), settings module and Workflow's own Checks

@@ -1,6 +1,6 @@
 # 04 /open-pr tracks and Verification
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 03
 Spec: [P1-i Checks and verified PRs](../spec.md), `/open-pr` and `/start-session` decisions
 
