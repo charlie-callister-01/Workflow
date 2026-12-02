@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fixture test for session-facts.sh: builds throwaway repos with a bare remote in a temp
-# folder and checks the lines the read call and --end print. No platform CLI is needed:
+# folder and checks the lines the read call and --end print, and what save and fold write, commit and push. No platform CLI is needed:
 # the fixture has no settings file, so repo-facts' PR lines read "?".
 # Usage: sh skills/session-facts/test.sh    (prints one line per check, exit 1 if any fail)
 
@@ -144,5 +144,126 @@ run "$proj" --bogus
 check "bad option: exit 2" 'rc 2'
 run
 check "no path: exit 2" 'rc 2'
+
+# 7. save and fold (the only commands that write). "Today" is fixed with SESSION_FACTS_TODAY.
+export SESSION_FACTS_TODAY=2026-12-02
+mkfix() { # mkfix <name> [.gitattributes text]: a bare origin, its seed, and a clone on feature/x
+  n=$1
+  git_ init -q --bare "$tmp/$n.git"
+  git_ clone -q "$tmp/$n.git" "$tmp/$n-seed" 2>/dev/null
+  mkdir -p "$tmp/$n-seed/docs"; cp "$tmp/LOG.main" "$tmp/$n-seed/docs/LOG.md"
+  [ -z "${2-}" ] || printf '%s\n' "$2" > "$tmp/$n-seed/.gitattributes"
+  commit "$tmp/$n-seed" "start" "a.txt=one"
+  git_ -C "$tmp/$n-seed" push -q origin main 2>/dev/null
+  git_ clone -q "$tmp/$n.git" "$tmp/$n" 2>/dev/null
+  git_ -C "$tmp/$n" checkout -q -b feature/x
+}
+entries() { grep '^## ' "$1/docs/LOG.md"; }
+printf '# Session note: feature/x\n\nNext: go on.\n' > "$tmp/note.md"
+
+# 7a. Add a line (the top line is on main), first push sets the upstream.
+mkfix w1; w=$tmp/w1
+git_ -C "$w" rev-parse '@{u}' >/dev/null 2>&1 && up_before=yes || up_before=no
+run "$w" save --note "$tmp/note.md" --log "first words"
+check "save exits 0, prints the commit and push lines" 'rc 0 && grep -q "^commit: [0-9a-f]* docs: save session$" "$tmp/out" && has "push: ok"'
+check "save: a new top LOG line, one blank line between entries" '[ "$(sed -n "/^## /,\$p" "$w/docs/LOG.md")" = "$(printf "## 2026-12-02: first words\n\n## 2026-11-30: first session")" ]'
+check "save: the note is copied to workspace/sessions/<branch with - for />.md" 'cmp -s "$tmp/note.md" "$w/$note"'
+check "save: first push sets the upstream and the remote branch" '[ "$up_before" = no ] && [ "$(git_ -C "$w" rev-parse "@{u}")" = "$(git_ -C "$w" rev-parse HEAD)" ] && [ "$(git_ --git-dir="$tmp/w1.git" rev-parse feature/x)" = "$(git_ -C "$w" rev-parse HEAD)" ]'
+check "save: the commit holds only the note and the LOG" '[ "$(git_ -C "$w" show --format= --name-only HEAD | sort | tr "\n" " ")" = "docs/LOG.md $note " ]'
+
+# 7b. Amend: today's line, not on main, is replaced by a new commit (never --amend); plain push.
+first_commit=$(git_ -C "$w" rev-parse HEAD)
+printf '\nmore\n' >> "$tmp/note.md"
+run "$w" save --note "$tmp/note.md" --log "second words"
+check "save again amends today's line, no new entry" 'rc 0 && [ "$(entries "$w")" = "$(printf "## 2026-12-02: second words\n## 2026-11-30: first session")" ]'
+check "the amend is a new commit on top of the first, pushed plainly" '[ "$(git_ -C "$w" rev-parse HEAD~1)" = "$first_commit" ] && has "push: ok" && [ "$(git_ --git-dir="$tmp/w1.git" rev-parse feature/x)" = "$(git_ -C "$w" rev-parse HEAD)" ]'
+
+# 7c. Nothing changed: no empty commit.
+head_before=$(git_ -C "$w" rev-parse HEAD)
+run "$w" save --note "$tmp/note.md" --log "second words"
+check "save with nothing changed: commit: none, no new commit, exit 0" 'rc 0 && has "commit: none" && [ "$(git_ -C "$w" rev-parse HEAD)" = "$head_before" ] && has "push: ok"'
+
+# 7d. A line already on main is never rewritten: a new line goes in above it.
+cp "$tmp/LOG.main" "$tmp/LOG.keep"
+printf '# Log\n\nOne line per session, newest first.\n\n## 2026-12-02: other session\n' > "$tmp/LOG.main"
+mkfix w2; w=$tmp/w2; cp "$tmp/LOG.keep" "$tmp/LOG.main"
+run "$w" save --note "$tmp/note.md" --log "mine"
+check "a line dated today but already on main: a new line, main's untouched" 'rc 0 && [ "$(entries "$w")" = "$(printf "## 2026-12-02: mine\n## 2026-12-02: other session")" ]'
+
+# 7e. Yesterday's line on the branch is kept; a new line goes in above it.
+mkfix w3; w=$tmp/w3
+log_file "## 2026-12-01: yesterday" "## 2026-11-30: first session" > "$w/docs/LOG.md"; git_ -C "$w" commit -qam "docs: save session"
+run "$w" save --note "$tmp/note.md" --log "today words"
+check "yesterday's line on the branch: a new line, yesterday's kept" 'rc 0 && [ "$(entries "$w")" = "$(printf "## 2026-12-02: today words\n## 2026-12-01: yesterday\n## 2026-11-30: first session")" ]'
+log_file "## 2026-12-02 (3): counted" "## 2026-11-30: first session" > "$w/docs/LOG.md"
+run "$w" save --note "$tmp/note.md" --log "recounted"
+check "a line dated 'today (n):' is amended too" 'rc 0 && [ "$(entries "$w")" = "$(printf "## 2026-12-02: recounted\n## 2026-11-30: first session")" ]'
+
+# 7f. After a rebase onto a main that gained another session's line (merge=union keeps both).
+mkfix w4 'docs/LOG.md merge=union'; w=$tmp/w4
+run "$w" save --note "$tmp/note.md" --log "ours v1"
+git_ -C "$tmp/w4-seed" pull -q origin main 2>/dev/null
+log_file "## 2026-12-02: theirs" "## 2026-11-30: first session" > "$tmp/w4-seed/docs/LOG.md"
+git_ -C "$tmp/w4-seed" commit -qam "docs: end of session"; git_ -C "$tmp/w4-seed" push -q origin main 2>/dev/null
+git_ -C "$w" fetch -q origin; git_ -C "$w" rebase -q origin/main >/dev/null 2>&1
+run "$w" save --note "$tmp/note.md" --log "ours v2"
+check "after a rebase: ours amended once, theirs untouched, nothing lost" 'rc 0 && [ "$(entries "$w" | sort)" = "$(printf "## 2026-11-30: first session\n## 2026-12-02: ours v2\n## 2026-12-02: theirs")" ]'
+check "after a rebase: no line of main is changed" '[ "$(git_ -C "$w" diff origin/main -- docs/LOG.md | grep -c "^-[^-]")" = 0 ]'
+
+# 7g. Refusals: main, detached HEAD, for save and fold; nothing written.
+mkfix w5; w=$tmp/w5; git_ -C "$w" checkout -q main
+run "$w" save --note "$tmp/note.md" --log "x"
+check "save on main: exit 1, says to branch first, writes nothing" 'rc 1 && grep -q "branch first" "$tmp/err" && [ -z "$(git_ -C "$w" status --porcelain)" ] && [ "$(git_ -C "$w" rev-list --count HEAD)" = 1 ]'
+run "$w" fold --log "x"
+check "fold on main: exit 1" 'rc 1 && grep -q "branch first" "$tmp/err"'
+git_ -C "$w" checkout -q --detach
+run "$w" save --note "$tmp/note.md" --log "x"
+check "save on a detached HEAD: exit 1" 'rc 1 && grep -q "detached" "$tmp/err" && [ -z "$(git_ -C "$w" status --porcelain)" ]'
+
+# 7h. A failed push exits 0 with push: failed (why); the commit is kept.
+mkfix w6; w=$tmp/w6
+printf '#!/bin/sh\necho "no pushes here" >&2\nexit 1\n' > "$tmp/w6.git/hooks/pre-receive"; chmod +x "$tmp/w6.git/hooks/pre-receive"
+run "$w" save --note "$tmp/note.md" --log "unpushed"
+check "failed push: exit 0, push: failed (why), commit kept" 'rc 0 && grep -q "^push: failed (.*)$" "$tmp/out" && grep -q "^commit: " "$tmp/out" && [ "$(git_ -C "$w" log -1 --format=%s)" = "docs: save session" ]'
+check "failed push: the reason is one line" '[ "$(grep -c "^push:" "$tmp/out")" = 1 ]'
+
+# 7i. Unrelated work stays uncommitted: save commits only the note and the LOG.
+mkfix w7; w=$tmp/w7
+printf 'edited\n' > "$w/a.txt"; printf 'new\n' > "$w/untracked.txt"; printf 'staged\n' > "$w/staged.txt"; git_ -C "$w" add staged.txt
+run "$w" save --note "$tmp/note.md" --log "focused"
+check "save leaves modified, untracked and staged files uncommitted" 'rc 0 && [ "$(git_ -C "$w" show --format= --name-only HEAD | sort | tr "\n" " ")" = "docs/LOG.md $note " ] && git_ -C "$w" status --porcelain | grep -q "^ M a.txt" && git_ -C "$w" status --porcelain | grep -q "^?? untracked.txt" && git_ -C "$w" status --porcelain | grep -q "^A  staged.txt"'
+
+# 7j. No LOG file: save creates one with a minimal header.
+mkfix w8; w=$tmp/w8; git_ -C "$w" rm -q docs/LOG.md; git_ -C "$w" commit -qm "no log"
+run "$w" save --note "$tmp/note.md" --log "first ever"
+check "no LOG file: created with a header and the line" 'rc 0 && [ "$(head -1 "$w/docs/LOG.md")" = "# Log" ] && [ "$(entries "$w")" = "## 2026-12-02: first ever" ]'
+
+# 7k. fold: deletes the note, final LOG line, docs: end of session, pushed.
+mkfix w9; w=$tmp/w9
+run "$w" save --note "$tmp/note.md" --log "saved"
+run "$w" fold --log "final words"
+check "fold: the note is deleted and committed as docs: end of session" 'rc 0 && [ ! -e "$w/$note" ] && [ "$(git_ -C "$w" log -1 --format=%s)" = "docs: end of session" ] && ! git_ -C "$w" ls-files --error-unmatch "$note" >/dev/null 2>&1 && has "push: ok"'
+check "fold: the LOG rule applies (today's line amended)" '[ "$(entries "$w")" = "$(printf "## 2026-12-02: final words\n## 2026-11-30: first session")" ]'
+check "fold: the remote branch has the end commit and no note" '[ "$(git_ --git-dir="$tmp/w9.git" rev-parse feature/x)" = "$(git_ -C "$w" rev-parse HEAD)" ] && ! git_ --git-dir="$tmp/w9.git" cat-file -e "feature/x:$note" 2>/dev/null'
+mkfix w10; w=$tmp/w10
+run "$w" fold --log "never saved"
+check "fold with no note: fine, LOG line committed" 'rc 0 && [ "$(git_ -C "$w" log -1 --format=%s)" = "docs: end of session" ] && [ "$(entries "$w" | head -1)" = "## 2026-12-02: never saved" ]'
+
+# 7l. Usage errors.
+run "$w" save --log "x"
+check "save without --note: exit 2" 'rc 2'
+run "$w" save --note "$tmp/missing.md" --log "x"
+check "save with a missing note file: exit 2" 'rc 2'
+run "$w" save --note "$tmp/note.md"
+check "save without --log: exit 2" 'rc 2'
+run "$w" fold
+check "fold without --log: exit 2" 'rc 2'
+run "$w" fold --log "x" --note "$tmp/note.md"
+check "fold with --note: exit 2" 'rc 2'
+run "$w" bogus --log "x"
+check "unknown command: exit 2" 'rc 2'
+run "$w" --note "$tmp/note.md"
+check "read with --note: exit 2" 'rc 2'
+unset SESSION_FACTS_TODAY
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

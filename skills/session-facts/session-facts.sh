@@ -4,14 +4,21 @@
 #
 # Usage:
 #   sh session-facts.sh <path> [--end]       read: repo-facts' summary plus the session lines
-# Exit codes: 0 done; 1 not a git repo or repo-facts failed (stderr says why); 2 usage error.
+#   sh session-facts.sh <path> save --note <file> --log <text>
+#                                            write the note and the LOG line, commit, push
+#   sh session-facts.sh <path> fold --log <text>
+#                                            final LOG line, delete the note, commit, push
+# save and fold are the only commands that write. <text> is the words only: the script writes
+# "## <today>: <text>". SESSION_FACTS_TODAY=YYYY-MM-DD overrides today (tests).
+# Exit codes: 0 done (also when the push failed: push: failed (...)); 1 not a git repo, repo-facts
+# failed, or save/fold on the main branch or a detached HEAD (stderr says why); 2 usage error.
 # Needs POSIX sh, git, awk and sed (Git for Windows ships all of them), and repo-facts
 # beside this folder (../repo-facts/repo-facts.sh).
 
 set -u
 
 usage() {
-  echo "usage: sh session-facts.sh <path> [--end]" >&2
+  echo "usage: sh session-facts.sh <path> [--end] | save --note <file> --log <text> | fold --log <text>" >&2
   exit 2
 }
 
@@ -24,16 +31,29 @@ facts="$here/../repo-facts/repo-facts.sh"
 case "$1" in -*) usage ;; esac
 arg_path=$1; shift
 
-# The command defaults to read; the write commands (save, fold) join this loop as words.
-cmd= end=
+# The command defaults to read; save and fold are words.
+cmd= end= note_file= log_text= have_log=
 while [ $# -gt 0 ]; do
   case "$1" in
     --end) end=1 ;;
+    --note) [ $# -ge 2 ] || usage; note_file=$2; shift ;;
+    --log) [ $# -ge 2 ] || usage; log_text=$2; have_log=1; shift ;;
+    save|fold) [ -z "$cmd" ] || usage; cmd=$1 ;;
     *) usage ;;
   esac
   shift
 done
 cmd=${cmd:-read}
+
+# Usage errors (exit 2) come before any repo work.
+log_text=$(printf '%s' "$log_text" | tr '\r\n' '  ' | sed 's/^ *//; s/ *$//')
+case "$cmd" in
+  read) [ -z "$note_file$have_log" ] || usage ;;
+  save)
+    [ -z "$end" ] && [ -n "$note_file" ] && [ -n "$log_text" ] || usage
+    [ -f "$note_file" ] || { echo "session-facts: note file not found: $note_file" >&2; exit 2; } ;;
+  fold) [ -z "$end$note_file" ] && [ -n "$log_text" ] || usage ;;
+esac
 
 [ -d "$arg_path" ] || die "not a folder: $arg_path"
 repo=$(git -C "$arg_path" rev-parse --show-toplevel 2>/dev/null) || die "not a git repo: $arg_path"
@@ -137,6 +157,89 @@ read_facts() {
   [ -z "$end" ] || end_commits
 }
 
+# The LOG rule. Rewrites docs/LOG.md in the working tree with "## <today>: <words>":
+# the first entry that is not on origin/<main_branch> is the branch's own; when it is dated
+# today (the line starts "## <today>:" or "## <today> (") that line is replaced, otherwise
+# the new line goes in at the top, below the header, one blank line between entries. A line
+# already on main is never touched. No LOG file: one is created with a minimal header.
+apply_log_rule() { # apply_log_rule <today> <words>
+  new="## $1: $2"
+  [ -f "$repo/$log_path" ] || { mkdir -p "$repo/docs"; printf '# Log\n\nOne line per session, newest first.\n' > "$repo/$log_path"; }
+  mainlog="$tmpdir/log.main"; : > "$mainlog"
+  if [ "$main" != - ]; then g show "origin/$main:$log_path" 2>/dev/null >> "$mainlog" || : > "$mainlog"; fi
+  echo "#" >> "$mainlog"  # never empty: awk tells the two files apart by FNR == NR
+  SF_NEW=$new awk -v today="## $1" '
+    BEGIN { new = ENVIRON["SF_NEW"] }
+    NR == FNR { sub(/\r$/, ""); onmain[$0] = 1; next }
+    { lines[++n] = $0; l = $0; sub(/\r$/, "", l)
+      if (l ~ /^## /) { if (!first) first = n; if (!tgt && !(l in onmain)) tgt = n } }
+    END {
+      if (tgt) { t = lines[tgt]; sub(/\r$/, "", t)
+        if (index(t, today ":") == 1 || index(t, today " (") == 1) amend = 1 }
+      for (i = 1; i <= n; i++) {
+        if (amend && i == tgt) { print new; continue }
+        if (!amend && first && i == first) { print new; print "" }
+        print lines[i]
+      }
+      if (!amend && !first) { print ""; print new }
+    }' "$mainlog" "$repo/$log_path" > "$tmpdir/log.new" || die "could not rewrite $log_path"
+  cat "$tmpdir/log.new" > "$repo/$log_path"
+}
+
+# Commit only the given paths (other staged or dirty files stay as they are), then print
+# "commit: <hash> <subject>", or "commit: none" when those paths did not change.
+commit_paths() { # commit_paths <subject> <path>...
+  subject=$1; shift
+  if g diff --cached --quiet -- "$@"; then echo "commit: none"; return 0; fi
+  g commit -q -m "$subject" -- "$@" >/dev/null || die "commit failed"
+  echo "commit: $(g log -1 --format='%h %s')"
+}
+
+# Push the session branch: "push: ok", or "push: failed (<why>)". Never fails the command:
+# the commit is kept. -u origin <branch> on the first push (no upstream), plain push after.
+push_branch() {
+  if g rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+    g push -q > "$tmpdir/push" 2>&1
+  else
+    g push -q -u origin "$branch" > "$tmpdir/push" 2>&1
+  fi
+  if [ $? -eq 0 ]; then echo "push: ok"; return 0; fi
+  why=$(tr -d '\r' < "$tmpdir/push" | sed 's/^remote: *//' | awk '
+    /rejected|fatal:|error:/ && !/failed to push some refs/ && !w { w = $0 }
+    NF { last = $0 }
+    END { print w ? w : last }' | cut -c1-200)
+  echo "push: failed (${why:-unknown})"
+}
+
+# save and fold: the only commands that write.
+write_facts() {
+  [ -f "$facts" ] || die "repo-facts not found: $facts"
+  summary=$(sh "$facts" "$repo" summary) || die "repo-facts failed"
+  branch=$(summary_value branch) main=$(summary_value main_branch)
+  [ "$branch" != "(detached)" ] && [ -n "$branch" ] || die "HEAD is detached: check out a session branch first"
+  [ "$branch" != "$main" ] || die "on $main: branch first (feature/<name>, chore/ or fix/)"
+  today=${SESSION_FACTS_TODAY:-$(date +%F)}
+  note="workspace/sessions/$(printf '%s' "$branch" | tr '/' '-').md"
+  tmpdir=$(mktemp -d) || die "no temp folder"
+  trap 'rm -rf "$tmpdir"' EXIT INT TERM
+  apply_log_rule "$today" "$log_text"
+  case "$cmd" in
+    save)
+      mkdir -p "$repo/workspace/sessions"
+      cat "$note_file" > "$repo/$note" || die "could not write $note"
+      g add -- "$note" "$log_path" || die "git add failed"
+      commit_paths "docs: save session" "$note" "$log_path" ;;
+    fold)
+      set -- "$log_path"
+      if g ls-files --error-unmatch -- "$note" >/dev/null 2>&1; then set -- "$note" "$log_path"; fi
+      g rm -q -f --ignore-unmatch -- "$note" >/dev/null 2>&1; rm -f "$repo/$note"
+      g add -- "$log_path" || die "git add failed"
+      commit_paths "docs: end of session" "$@" ;;
+  esac
+  push_branch
+}
+
 case "$cmd" in
   read) read_facts ;;
+  save|fold) write_facts ;;
 esac
