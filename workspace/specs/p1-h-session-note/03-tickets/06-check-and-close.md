@@ -1,6 +1,6 @@
 # 06 Check and close
 
-Status: ready-for-human
+Status: resolved
 Blocked by: 01, 05
 Spec: [P1-h Session note](../spec.md), Done when
 
