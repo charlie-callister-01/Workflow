@@ -253,7 +253,7 @@ settings "$tr" "$TC" "$TN"; tbranch; tcommit src/app.sh 240; run "$tr" track --s
 check "--small makes code-fast" 'has "track: code-fast" && twhy "code, --small"'
 tbranch; tcommit docs/adr/0001-x.md 3; run "$tr" track --small
 check "--small does not touch a docs diff" 'has "track: notes"'
-tbranch; mkdir -p "$tr/src"; head -c 300 /dev/urandom > "$tr/src/blob.bin"
+tbranch; mkdir -p "$tr/src"; printf 'a\000b\000c\n' > "$tr/src/blob.bin"  # a NUL byte: git sees binary on every run
 git_ -C "$tr" add -A; git_ -C "$tr" commit -qm blob; run "$tr" track
 check "binary file counts 0 lines" 'has "track: code-fast" && twhy "code, 0 lines < 100"'
 tbranch; tcommit src/app.sh 5; echo dirty > "$tr/src/uncommitted.sh"; tcommit docs/x.md 1; rm "$tr/src/uncommitted.sh"
