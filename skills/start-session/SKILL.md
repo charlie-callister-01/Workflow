@@ -1,6 +1,6 @@
 ---
 name: start-session
-description: "[wf] Start a work session on one repo (the session project): read its rules and settings and one session-facts call (branch, open PRs, the session note's next step), and propose the next step in under 10 lines. Optional argument: the repo's name from the starting folder's `## Other repos` table."
+description: "[wf] Start a work session on one repo (the session project): read its rules and settings and one session-facts call (branch, open PRs, the session note's next step), and propose the next step in under 10 lines. Optional argument: the repo's name or short from the starting folder's `## Other repos` table."
 disable-model-invocation: true
 tier: core
 ---

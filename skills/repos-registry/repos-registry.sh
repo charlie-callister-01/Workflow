@@ -6,7 +6,7 @@
 # Usage:
 #   sh repos-registry.sh list   [--header] [--only <name-or-short>] <registry-file>
 #   sh repos-registry.sh status [--header] [--only <name-or-short>] [--toolbox <path>] <registry-file>
-# Exit codes: 0 done; 1 malformed table or unknown --only name (stdout empty, stderr says why);
+# Exit codes: 0 done; 1 malformed table or unknown --only name or short (stdout empty, stderr says why);
 #             2 usage error or registry file not found.
 # Reads only: never writes, clones or fetches. Needs POSIX sh, awk, sed and git.
 
@@ -65,7 +65,7 @@ kv() { # kv <key> [section]
   '
 }
 
-# The registry repo own short: registry_short: in its settings file.
+# The registry repo's own short: registry_short: in its settings file.
 own_short=; [ ! -f "$regdir/$sfile" ] || own_short=$(kv registry_short < "$regdir/$sfile")
 [ "$own_short" != - ] || own_short=
 
@@ -119,11 +119,11 @@ awk -v own="$own_name" -v ownshort="$own_short" -v base="$regdir" '
     n = split_cells($0)
     if (n != ncol) { err("row has " n " cells, needs exactly " ncol " like the header (a | inside a cell is not supported)"); next }
     name = cell(c[1]); p = cell(c[2]); u = cell(c[3]); k = cell(c[4]); w = cell(c[5])
-    sh = (ncol == 6 ? cell(c[6]) : "")
-    if (sh == "-") sh = ""
+    short = (ncol == 6 ? cell(c[6]) : "")
+    if (short == "-") short = ""
     good = 1
-    if (sh != "" && sh !~ /^[a-z0-9-]+$/) { err("short \"" sh "\" must be lowercase letters, digits and -: fix it or leave the cell empty"); sh = ""; good = 0 }
-    if (name != "") { nt++; tn[nt] = name; ts[nt] = sh; tl[nt] = NR }
+    if (short != "" && short !~ /^[a-z0-9-]+$/) { err("short \"" short "\" must be lowercase letters, digits and -: fix it or leave the cell empty"); short = ""; good = 0 }
+    if (name != "") { nt++; tn[nt] = name; ts[nt] = short; tl[nt] = NR }
     if (name == "") { err("name is empty: give the repo a name"); good = 0 }
     else if (name in seen) {
       if (seen[name] == -1) err("name \"" name "\" is the registry repo itself (always listed): rename or drop this row")
@@ -135,7 +135,7 @@ awk -v own="$own_name" -v ownshort="$own_short" -v base="$regdir" '
     if (k != "personal" && k != "shared") { err("kind \"" k "\" must be personal or shared"); good = 0 }
     if (good) {
       gsub(/\\/, "/", p)
-      rows[++nr] = name "\t" norm(base "/" p) "\t" (u == "" ? "-" : u) "\t" k "\t" (w == "" ? "-" : w) "\t" (sh == "" ? "-" : sh)
+      rows[++nr] = name "\t" norm(base "/" p) "\t" (u == "" ? "-" : u) "\t" k "\t" (w == "" ? "-" : w) "\t" (short == "" ? "-" : short)
     }
     next
   }
@@ -144,6 +144,10 @@ awk -v own="$own_name" -v ownshort="$own_short" -v base="$regdir" '
     else if (state == 1) errg("header row missing under \"## Other repos\": add | name | path | clone URL | kind | what it is |")
     else if (state == 2) errg("separator row missing: put |---|---|---|---|---| right under the header")
     if (ownshort != "" && ownshort !~ /^[a-z0-9-]+$/) errg("registry_short \"" ownshort "\" in docs/agents/workflow-settings.md must be lowercase letters, digits and -: fix or remove the line")
+    # The registry repo own short must not equal any table name or short.
+    for (i = 1; i <= nt; i++) {
+      if (ownshort != "" && tolower(tn[i]) == ownshort) { print "repos-registry: line " tl[i] ": name \"" tn[i] "\" clashes with the registry repo\x27s own short (registry_short): rename the row or change registry_short" | "cat 1>&2"; bad = 1 }
+    }
     # A short must not equal any name or any other short (case-insensitive), the registry repo included.
     for (i = 1; i <= nt; i++) {
       s = ts[i]; if (s == "") continue
@@ -164,7 +168,7 @@ awk -v own="$own_name" -v ownshort="$own_short" -v base="$regdir" '
 # --- Helpers for status --------------------------------------------------------------------
 has_ref() { git -C "$1" show-ref --verify --quiet "$2"; }
 
-# The toolbox clone: --toolbox, else workflow_repo: from the registry repo own settings
+# The toolbox clone: --toolbox, else workflow_repo: from the registry repo's own settings
 # (a trailing "(comment)" dropped), relative to the registry repo's folder.
 tb=$toolbox
 if [ "$cmd" = status ] && [ -z "$tb" ] && [ -f "$regdir/$sfile" ]; then
