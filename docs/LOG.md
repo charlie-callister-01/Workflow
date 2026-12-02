@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-02: P1-j Home C switch-over live and P1-h Session note passed (PRs #84, #85, home #6); P1-k Home D, ideas, next, starting with a grilling against decision 41.
+
 ## 2026-12-02: P1-j Home C switch-over live: this repo stops acting as home ("Working from home", `AGENTS.md`, README, `notes/ideas.md`, roadmap, CONTEXT, CHANGELOG); bundle record P1-j line, checked by the switch-over session started in home on Fitness-App (Fitness-App #36 opened by `/open-pr` with a run `## Verification`, its LOG line written there by `/end-session`). P1-h Session note passes: after-go-live table at 5 rows (5931462e, 313ba9ab added), median `start_context` 58,732 below 59,122. Home: plugin-off `.claude/settings.json` deleted, CONTEXT to stage D (home #6). PR #84. Next: P1-k Home D, ideas; check `/skills` in a fresh home session lists each skill once without the settings file.
 
 ## 2026-12-02: P1-j Home C switch-over started: Pocock's Claude Code plugin uninstalled at user level; P1-h after-go-live row for d4648184 completed (3 of 5; c1ab407c did not open with `/start-session`, not counted); roadmap P1-j in progress, CONTEXT names the switch-over session. PR #82. Next: `/clear`, then `/start-session Fitness-App` from home for real Fitness-App work (suggested: `/improve-codebase-architecture` plus one refactor, so `/open-pr` takes a code track), ending with `/open-pr` and `/end-session` there; then back on Workflow, the doc change that stops this repo acting as home (guide, `AGENTS.md`, README, bundle record P1-j line, roadmap live, CHANGELOG, home's CONTEXT and `.claude/settings.json` plugin line).
