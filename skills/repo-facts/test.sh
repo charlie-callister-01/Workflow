@@ -208,6 +208,13 @@ git_ -C "$m" branch -qm trunk
 run "$m" default-branch
 check "no default branch: exit 1" 'rc 1 && grep -q "no default branch" "$tmp/err"'
 
+# 7b. The settings module is a sibling folder; repo-facts installed alone fails clearly.
+alone="$tmp/alone/repo-facts"; mkdir -p "$alone"; cp "$script" "$alone/repo-facts.sh"
+: > "$log"; PATH="$fake:$base" sh "$alone/repo-facts.sh" "$proj" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"
+check "no settings module: exit 1 with a clear message" 'rc 1 && grep -q "settings module not found" "$tmp/err" && [ ! -s "$tmp/out" ]'
+: > "$log"; PATH="$fake:$base" sh "$alone/repo-facts.sh" "$proj" default-branch > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"
+check "no settings module: default-branch still works" 'rc 0 && has main'
+
 # 8. Usage and repo errors.
 mkdir -p "$tmp/plain"
 run "$tmp/plain"

@@ -52,24 +52,16 @@ repo=$(git -C "$arg_path" rev-parse --show-toplevel 2>/dev/null) || die "not a g
 g() { git -C "$repo" "$@"; }
 in_repo() { (cd "$repo" && "$@"); }
 
-settings_file="$repo/docs/agents/workflow-settings.md"
+settings_file="$repo/docs/agents/workflow-settings.md"   # existence only, for the wording of messages
+settings_sh="$(cd "$(dirname "$0")" && pwd)/../settings/settings.sh"
 
-# One value from the settings file: a "- key: value" line. A value in backticks is taken
-# between the first and last backtick; otherwise a trailing "  # comment" is dropped.
-# A template placeholder such as "<see platforms/github.md>" counts as unset.
-setting() {
-  [ -f "$settings_file" ] || return 0
-  awk -v key="$1" '
-    { line = $0; sub(/\r$/, "", line); sub(/^[-*] +/, "", line) }
-    index(line, key ":") == 1 {
-      v = substr(line, length(key) + 2); sub(/^[ \t]+/, "", v)
-      if (substr(v, 1, 1) == "`") { v = substr(v, 2); sub(/`[^`]*$/, "", v) }
-      else { sub(/[ \t]+#.*$/, "", v); sub(/[ \t]+$/, "", v) }
-      if (v ~ /^<.*>$/) v = ""
-      print v; exit
-    }
-  ' "$settings_file"
-}
+# Every setting is read through the shared settings module (../settings), one value per call.
+# A missing module is an installation fault, not a session problem: stop with exit 1 (commands
+# that read no setting, default-branch, still work).
+if [ "$cmd" != default-branch ] && [ ! -f "$settings_sh" ]; then
+  die "settings module not found: $settings_sh (install skills/settings next to skills/repo-facts)"
+fi
+setting() { sh "$settings_sh" "$repo" get "$1"; }
 
 has_ref() { g show-ref --verify --quiet "$1"; }
 

@@ -57,7 +57,7 @@ pr: #12 Fix the thing (fix/thing)
 
 ## Platform
 
-Settings are read from the session project's working tree, `docs/agents/workflow-settings.md` (lines `- key: value`; a value in backticks is taken as written, otherwise a trailing `# comment` is dropped; an unfilled template value such as `<see platforms/...>` counts as unset). The settings resolver replaces this in P1-i.
+Every setting is read through the shared settings module, [`../settings/README.md`](../settings/README.md), one `get` call per key (it looks at the Checks lines, then `docs/agents/workflow-settings.md`, then the defaults; `repo-facts` reads `platform`, `main_branch`, `pr_list_command` and `pr_command`). The module is a sibling folder: if it is missing, every command except `default-branch` stops with `settings module not found` and exit `1` (an installation fault, not a session problem). `repo-facts` only tests whether the settings file exists, for the wording of the failure lines below.
 
 | `platform:` | `prs` runs | `pr_state` runs | `pr-create` runs |
 |---|---|---|---|
@@ -72,6 +72,6 @@ Every platform command runs inside the project folder (`gh` has no `-C`; `az` de
 
 ## How to tell it's working
 
-- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, puts a fake `gh` and `az` first on the `PATH` (the real ones are left off it), and prints one `ok` or `FAIL` line per check (53 checks, about 25 s on Windows). It covers the summary lines, fetch and `--no-fetch`, the commands each adapter builds and the folder they run in, both overrides (with `<base>` and an unfilled template value), every failure line, `pr_state` (open, merged, none, closed counted as none, platform unavailable, detached HEAD, both adapters), and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch).
+- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, puts a fake `gh` and `az` first on the `PATH` (the real ones are left off it), and prints one `ok` or `FAIL` line per check (55 checks, about 25 s on Windows). It covers the summary lines, fetch and `--no-fetch`, the commands each adapter builds and the folder they run in, both overrides (with `<base>` and an unfilled template value), every failure line, the settings folder missing, `pr_state` (open, merged, none, closed counted as none, platform unavailable, detached HEAD, both adapters), and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch).
 - Mutation check, done when built: swapping `main` and `master` in the rule, or listing every remote branch as newer, each fails a check; so do putting `merged` before `open` in `pr_state`, or counting a closed PR as merged.
 - On a real repo: `sh skills/repo-facts/repo-facts.sh .` prints the summary in about 2 s.

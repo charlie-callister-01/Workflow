@@ -48,7 +48,7 @@ The first source with a value wins. Within each source, `key.flow` is tried befo
 
 Reads only: the repo's `AGENTS.md`, `docs/agents/checks.md`, `docs/agents/workflow-settings.md` and this folder's `defaults.md`. It writes nothing and runs no network call.
 
-Called by: nothing yet. `repo-facts` (for every setting it reads) and `/open-pr` (the settings in force in a PR's `## Verification`, the PR track) call it from P1-i tickets 02 to 04.
+Called by: `repo-facts` (for every setting it reads, since P1-i ticket 02). `/open-pr` (the settings in force in a PR's `## Verification`, the PR track) calls it from P1-i tickets 03 to 04.
 
 ## How to tell it's working
 
