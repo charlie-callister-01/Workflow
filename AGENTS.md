@@ -25,5 +25,14 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 - Every change to the toolbox gets a `CHANGELOG.md` line; a real trade-off also gets `docs/adr/NNNN-*.md`.
 - `/save-session` before a `/clear` (session note and LOG line, committed and pushed); `/end-session` folds the note into one line in `docs/LOG.md` once the branch has a PR.
 
+## Checks
+- verify.check_line: required
+- verify.evidence: required
+- review: code-review
+- review.small-change: self
+- autonomy: normal
+
+These are this repo's rules, one `stage.knob[.flow]: value` line each; [`skills/settings/README.md`](skills/settings/README.md) says what they mean, and `sh skills/settings/settings.sh . in-force --source` prints them as resolved, with where each value came from.
+
 ## Agent skills
 - Issue tracker: `docs/agents/issue-tracker.md`. Triage labels: `docs/agents/triage-labels.md`. Domain docs: `docs/agents/domain.md`. Platform: `docs/agents/platform.md`.

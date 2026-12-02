@@ -1,0 +1,57 @@
+# settings
+
+A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **settings module**: one resolver that answers "what is this setting in this repo, and where does it come from". The files stay the single source of truth and stay readable by hand (a teammate without the toolbox reads the same lines); the module is an aid, never the only way to read them. Spec: [P1-i Checks and verified PRs](../../workspace/specs/p1-i-checks-and-verified-prs/spec.md).
+
+It needs POSIX `sh`, `git`, `awk` and `sed`, all of which come with Git for Windows.
+
+## Usage
+
+```text
+sh skills/settings/settings.sh <repo> get <key> [flow] [--source]
+sh skills/settings/settings.sh <repo> in-force [--source]
+```
+
+- `<repo>`: any folder inside the repo; its top level is used. `--source` may come anywhere after it.
+- `get` prints the resolved value, or nothing (exit 0) when the key is unset everywhere. With a `flow`, `key.flow` is tried before `key` (for example `get . review small-change` tries `review.small-change`, then `review`).
+- `in-force` prints one `key: value` line for every key in the defaults file (in its order), then every other key found in the Checks section (in its order), then every other `pr.*` key found in `workflow-settings.md`. A key unset everywhere prints as `key:`.
+- `--source` appends the source in parentheses after two spaces: `review: code-review  (checks)`, and for `get` just `code-review  (checks)`. The source is `checks`, `settings` or `defaults`.
+- Exit codes: `0` done; `1` not a git repo or not a folder (stderr says why); `2` usage error.
+
+## Sources and order
+
+1. **Checks**: the `## Checks` section of the repo's `AGENTS.md`. When that section is exactly one line and it names `docs/agents/checks.md`, the lines are read from that file instead (a repo moves its Checks there once they pass about six lines).
+2. **Settings**: `docs/agents/workflow-settings.md`.
+3. **Defaults**: [`defaults.md`](defaults.md), next to the script.
+
+The first source with a value wins. Within each source, `key.flow` is tried before `key`; so a plain line in a higher source beats a flow line in a lower one (the flow line only wins within its own source). A line whose value is empty or an unfilled `<...>` template counts as unset and is skipped, so the next source answers.
+
+## Line form and parsing
+
+`stage.knob[.flow]: value`, as a bullet (`- key: value`, `* key: value`) or a plain line. The key is lower-case letters, digits, `.`, `_` or `-`, and the colon is followed by a space or the end of the line. Values follow the rules `repo-facts` used for `workflow-settings.md`, moved unchanged:
+
+- a value in backticks is taken as written, between the first and last backtick;
+- otherwise a trailing `  # comment` is dropped;
+- a value that is a `<...>` placeholder counts as unset;
+- Windows line endings are tolerated.
+
+## The defaults file
+
+[`defaults.md`](defaults.md) holds the toolbox's defaults in the same `- key: value  # reason` form, grouped under headings: the four seeded Checks settings plus `review.small-change` (the flow line for review), and the PR track settings (`pr.track` is written as `<unset>`, so it parses as unset). Defaults are changed only in the toolbox, in one place.
+
+## How to see and change a value
+
+- See what is in force and from where: `sh skills/settings/settings.sh <repo> in-force --source`.
+- Change it for one repo: edit its Checks line in `AGENTS.md` (or `docs/agents/checks.md`); that wins over everything else. A knob that is not about checks can live in `docs/agents/workflow-settings.md`.
+- Change a default for every repo: edit `defaults.md` in the toolbox.
+
+## Connects to
+
+Reads only: the repo's `AGENTS.md`, `docs/agents/checks.md`, `docs/agents/workflow-settings.md` and this folder's `defaults.md`. It writes nothing and runs no network call.
+
+Called by: nothing yet. `repo-facts` (for every setting it reads) and `/open-pr` (the settings in force in a PR's `## Verification`, the PR track) call it from P1-i tickets 02 to 04.
+
+## How to tell it's working
+
+- `sh skills/settings/test.sh` builds throwaway repos in a temp folder and prints one `ok` or `FAIL` line per check (about 47 checks, a few seconds). It covers most-specific-wins with and without a flow, each source winning over the next, an unset key, Checks inline and behind the pointer line, backticks, trailing comments, `<...>` values, Windows line endings, `in-force` and `--source`, and the exit codes.
+- Mutation check, done when built: dropping the flow-first lookup, reversing the source order, stopping at an unset value instead of falling through, reading Checks lines from the whole file instead of the section, not following the pointer line, keeping a trailing comment and returning `0` for a non-repo each fail a check. (The `` strip is not observable on Git for Windows, where awk drops carriage returns itself; the rule stays for other platforms.)
+- On a real repo: `sh skills/settings/settings.sh . in-force --source` prints the settings in force in well under a second.

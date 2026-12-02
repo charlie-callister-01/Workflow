@@ -1,0 +1,21 @@
+# Settings defaults
+
+The toolbox's defaults for the settings module ([README](README.md)). The last source in the order: a `## Checks` line or a line in `docs/agents/workflow-settings.md` wins over these. Form: `- key: value  # reason`. A value that is empty or a `<...>` placeholder counts as unset (`pr.track` below).
+
+## Checks
+
+The `everyday` values from decision ticket 31 (Verification).
+
+- verify.check_line: required  # every change is defined with a Check line
+- verify.evidence: required  # a code PR carries the command that was run and its real output
+- review: code-review  # code PRs get a review pass
+- review.small-change: self  # a small change is reviewed by the author only
+- autonomy: normal  # the agent asks at the usual decision points
+
+## PR tracks
+
+Read by `/open-pr` and `repo-facts track` to pick the PR track.
+
+- pr.track: <unset>  # unset: the track is chosen from the diff; fast, notes, code-fast or detail forces one
+- pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  # docs here make a docs-only PR the notes track (space-separated path prefixes)
+- pr.fast_code_max_lines: 100  # a code diff under this many added plus removed lines is code-fast (provisional)
