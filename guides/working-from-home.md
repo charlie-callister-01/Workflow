@@ -21,6 +21,7 @@ Built so far:
 - **Session project** (P1-g): `/start-session <name>` picks one repo from home's `## Other repos` table, and `/start-session`, `/open-pr` and `/end-session` then act on that repo's path, not on home. [`skills/repos-registry/`](../skills/repos-registry/README.md) reads the table; [`skills/repo-facts/`](../skills/repo-facts/README.md) asks git and the platform (github and azure; azure not yet proven on a real repo).
 - **Skills from home** (P1-f Home B): the toolbox keeps no `.claude/skills/` copies; `skills/` is the source and sessions on the toolbox use home's copies. Other projects keep their own copies until P4 Refit and migrations.
 - **Session note** (P1-h, live 2026-12-02): each session branch keeps a short note at `workspace/sessions/<branch with / replaced by ->.md` (scope and decisions, status and next with one `Next:` line, files and tree, checks run with one `Check:` line, open questions). [`skills/session-facts/`](../skills/session-facts/README.md) is the only script that reads or writes it and the LOG line: `/start-session` reads one `session-facts` call instead of opening files, `/save-session` writes the note and the day's LOG line, commits and pushes, and `/end-session` folds the note into the LOG line and deletes it once the branch has a PR. `/open-pr` rebases onto `main` first, and `docs/LOG.md merge=union` keeps parallel sessions' lines. Decision [0018](../docs/adr/0018-session-note-per-branch.md); STATUS and HANDOFF retire later (P3).
+- **Checks and verified PRs** (P1-i): every repo's rules are plain `stage.knob[.flow]: value` lines in a `## Checks` section of its `AGENTS.md`, and the settings module, [`skills/settings/`](../skills/settings/README.md), resolves any setting from those lines, then `workflow-settings.md`, then the toolbox's one [defaults file](../skills/settings/defaults.md). `/open-pr` picks one of four **PR tracks** with `repo-facts track` and prints which and why; code PRs carry a `## Verification` section with a check `/open-pr` ran itself. [Spec](../workspace/specs/p1-i-checks-and-verified-prs/spec.md).
 
 ## Why
 
@@ -35,12 +36,25 @@ Working across several repos from inside one of them means skills copied into ev
    - Every session starts in home from P1-j Home C switch-over; until then, a session started inside a project that still has its skill copies works on that project. The toolbox has none from P1-f, so its sessions start in home.
 4. **Save before clearing** (from P1-h Session note): run `/save-session` before a `/clear` or when you stop mid-work (on `main` or a detached HEAD it first makes a `chore/` branch for the work). It writes the session note and the LOG line, commits and pushes them on the session branch, lists anything still uncommitted and says "Safe to clear". The next `/start-session` on that branch takes its next step from the note's `Next:` line; if the branch gained commits after the last save, it says the last session may have ended without saving. `/end-session` saves too while the branch has no PR; once it has one, it folds the note away.
    - **Fallback:** without `session-facts` installed, the skills read and write the note and `docs/LOG.md` by path with plain `git`.
-5. **Measure a session** (any time): `sh skills/marker-reader/marker-reader.sh --header ~/.claude/projects/<repo-slug>/<session>.jsonl`. From P2-b Evidence, `/end-session` does this for you.
+5. **Open a PR** (from P1-i Checks and verified PRs): run `/open-pr`. One session branch carries the session's docs and notes to one PR at the end; a separate PR only for code, a second repo, or a merge you want mid-session; a session branch merges by the end of its session or within 2 days. `/open-pr` rebases, then prints `track:` and `why:` and writes the body that track needs:
+
+   | track | when | body |
+   |---|---|---|
+   | fast | docs-only, no decision files | title, 1 to 3 lines, changed files |
+   | notes | docs touching ADRs, specs or research (`pr.track.notes_paths`) | `## Summary` and one why line |
+   | code-fast | code, small (`--small`, or under `pr.fast_code_max_lines` added plus removed lines) | `/pr` body, `## Verification`, self review, no explainer |
+   | detail | other code | explainer, `/pr` body, `## Verification`, `/pocock-code-review` |
+
+   **`## Verification`** (code tracks only): the session note's `Check:` line (followed to the ticket's or spec's `## Check` when it is a path); for a runnable check, the command `/open-pr` ran and about the last 20 lines of its real output; for a manual one, its steps and result marked `manual`; then `settings <path> in-force`. With no `Check:` line anywhere it asks you for one; when `verify.evidence` is `required` and the check failed or can't run, it refuses and opens nothing. The tracks and the threshold are provisional and will be tuned.
+6. **Measure a session** (any time): `sh skills/marker-reader/marker-reader.sh --header ~/.claude/projects/<repo-slug>/<session>.jsonl`. From P2-b Evidence, `/end-session` does this for you.
 
 ## How to configure it
 
 - **Deny-list**: `private-terms.txt` in home, one term per line, matched as plain text ignoring case; blank lines and `#` lines are skipped. List the employer, customer and people's names, emails and machine paths that must never reach the toolbox. The hook reads `../home/private-terms.txt`; with no file it does nothing.
 - **Turn the hook on** once per toolbox clone: `git config core.hooksPath .githooks`. To push past a hit you have checked is harmless: `git push --no-verify`.
+- **A repo's rules**: its `## Checks` lines in `AGENTS.md` (or behind one pointer line to `docs/agents/checks.md`). The most specific line wins (`review.small-change` over `review`). `sh skills/settings/settings.sh <repo> in-force --source` prints every setting in force and where it came from; change a value in that file, and a toolbox default only in [`skills/settings/defaults.md`](../skills/settings/defaults.md).
+- **PR tracks**: `pr.track` forces a track; `pr.track.notes_paths` names the decision folders for notes; `pr.fast_code_max_lines` (default 100) is the code-fast threshold. Set them as Checks lines or in `workflow-settings.md`.
+- **CI on docs-only changes**: the platform files ([github](../platforms/github.md#ci-on-docs-only-changes), [azure](../platforms/azure.md#ci-on-docs-only-changes)) say how to skip builds for notes without leaving a required check Pending; apply them to a repo when it is next worked on.
 - Home's other settings: the `## Other repos` table (P1-c Home A; columns name, path relative to home, clone URL, kind, what it is), which `/start-session <name>` reads from P1-g, and skills copied from home from P1-e onwards.
 
 ## How to tell it's working
@@ -50,4 +64,6 @@ Working across several repos from inside one of them means skills copied into ev
 - A push from the toolbox whose commits name a deny-list term stops with `pre-push: private terms found`, listing each hit; the gitleaks check is green on every pull request.
 - `sh scripts/copy-skills --dry-run` in home prints only `replace:` lines when nothing changed, and `/skills` in a home session shows each skill once, by bare name, with no `mattpocock-skills:` entries. `sh skills/distribute/test.sh` prints `all checks passed`.
 - `/start-session <name>` in home answers first with `Session project: <name> (<path>)`, and its `remote:` line is the project's remote, not home's.
+- `/open-pr` prints `track:` and `why:` before writing the body, and every code PR has a `## Verification` section with a command and its output (or a `manual` check) followed by the settings in force. `sh skills/settings/test.sh` and `sh skills/repo-facts/test.sh` print `all checks passed`.
+- P1-i passes when every code PR in P1 from P1-i on carries a `## Verification` with a check that was run (judged as P1-j and P1-k land, in the bundle record).
 - P1-h Session note passes if `/start-session` leaves less context than the baseline (home baseline median `start_context` 59,122, [bundle record](../notes/trials/p1-move-to-home.md#home-baseline-p1-h-judges-against-this)).

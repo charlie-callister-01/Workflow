@@ -1,6 +1,6 @@
 # 05 Docs: CI patterns, guide, glossary
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 04
 Spec: [P1-i Checks and verified PRs](../spec.md), platform files and guides decisions
 
