@@ -2,7 +2,7 @@
 
 A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **session-state module**: the only script that reads or writes the **session note** and the LOG line. The model writes the words; the script does the mechanics. `/start-session`, `/save-session` and `/end-session` call it. Spec: [P1-h Session note](../../workspace/specs/p1-h-session-note/spec.md).
 
-It needs POSIX `sh`, `git`, `awk` and `sed`, all of which come with Git for Windows, and [`repo-facts`](../repo-facts/README.md) beside this folder (`../repo-facts/repo-facts.sh`).
+It needs POSIX `sh`, `git`, `awk` and `sed`, all of which come with Git for Windows, and [`repo-facts`](../repo-facts/README.md) beside this folder (`../repo-facts/repo-facts.sh`). It reads the LOG path from the `log_file` setting through the [settings module](../settings/README.md) (a sibling folder; default `docs/LOG.md` in its `defaults.md`; missing module: exit `1`). Every `docs/LOG.md` below means that file.
 
 ## Usage
 
@@ -13,6 +13,7 @@ sh skills/session-facts/session-facts.sh <path> fold --log <text>
 ```
 
 - `<path>`: any folder inside the repo; its top level is used.
+- Output lines pass `repo-facts`' `main_branch_note` through when the settings file's `main_branch` disagrees with git; `note:` is only ever the session note.
 - The read call runs `repo-facts <path> summary` once (one fetch of `origin`) and writes nothing. Run it once per session.
 - The read call's exit codes: `0` done; `1` not a git repo, or `repo-facts` missing or failing (stderr says why); `2` usage error. `save` and `fold` are below.
 

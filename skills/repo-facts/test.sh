@@ -194,7 +194,7 @@ git_ -C "$proj" remote set-head origin other
 run "$proj" default-branch
 check "origin/HEAD wins" 'rc 0 && has other'
 run "$proj"
-check "main_branch mismatch noted, git wins" 'has "main_branch: other" && has "note: workflow-settings.md says main_branch: develop; git says other (git wins)"'
+check "main_branch mismatch noted, git wins" 'has "main_branch: other" && has "main_branch_note: workflow-settings.md says main_branch: develop; git says other (git wins)"'
 git_ -C "$proj" remote set-head origin -d
 git_ -C "$proj" branch -q master main; git_ -C "$proj" update-ref refs/remotes/origin/master main
 run "$proj" default-branch

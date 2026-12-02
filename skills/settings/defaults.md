@@ -19,3 +19,9 @@ Read by `/open-pr` and `repo-facts track` to pick the PR track.
 - pr.track: <unset>  # unset: the track is chosen from the diff; fast, notes, code-fast or detail forces one
 - pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  # docs here make a docs-only PR the notes track (space-separated path prefixes)
 - pr.fast_code_max_lines: 100  # a code diff under this many added plus removed lines is code-fast (provisional)
+
+## Session files
+
+Read by `session-facts` for the LOG file it reads and writes.
+
+- log_file: docs/LOG.md  # the session LOG, one line per session

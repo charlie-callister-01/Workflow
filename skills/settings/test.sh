@@ -82,6 +82,7 @@ expect "flow: higher source's plain key beats lower source's flow key" "from-che
 # --- unset everywhere
 expect "unset: prints nothing, exit 0" "" "$tmp/b" get no.such.key
 expect "unset: pr.track in defaults is unset" "" "$tmp/a" get pr.track
+expect "defaults: log_file is docs/LOG.md" "docs/LOG.md" "$tmp/a" get log_file
 expect "unset: --source prints nothing too" "" "$tmp/b" get no.such.key --source
 
 # --- Checks behind the pointer line
@@ -117,7 +118,8 @@ review: code-review
 review.small-change: self
 autonomy: normal
 pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/
-pr.fast_code_max_lines: 100" "$tmp/c3" in-force
+pr.fast_code_max_lines: 100
+log_file: docs/LOG.md" "$tmp/c3" in-force
 run "$tmp/b" in-force --source
 want="verify.check_line: required  (defaults)
 verify.evidence: required  (defaults)
@@ -126,7 +128,8 @@ review.small-change: self  (defaults)
 autonomy: from-settings  (settings)
 pr.track: from-settings  (settings)
 pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  (defaults)
-pr.fast_code_max_lines: 100  (defaults)"
+pr.fast_code_max_lines: 100  (defaults)
+log_file: docs/LOG.md  (defaults)"
 if [ "$rc" -eq 0 ] && [ "$out" = "$want" ]; then ok "in-force --source: each line names its source"; else bad "in-force --source: each line names its source"; echo "$out"; fi
 run "$tmp/c" in-force --source
 if printf '%s\n' "$out" | grep -qx 'extra.knob: 1  (checks)'; then ok "in-force: extra Checks keys are listed"; else bad "in-force: extra Checks keys are listed"; echo "$out"; fi
