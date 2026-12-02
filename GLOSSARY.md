@@ -169,6 +169,14 @@ The one branch a session's docs and notes go on, shipped as one PR with the LOG 
 **Show / Ask**:
 How a PR waits: **Show** is opened and merged by the owner without waiting for review (docs-only); **Ask** waits for review (code). Ship, straight to `main`, is not used.
 
+**PR track**:
+How much ceremony one PR gets, picked by `repo-facts track` from what changed and printed with its reason by `/open-pr`: **fast** (docs-only, no decision files: title, a few lines, changed files), **notes** (docs touching ADRs, specs or research: a summary and a why line), **code-fast** (small code: `/pr` body, `## Verification`, self review) or **detail** (other code: `/pr` body, `## Verification`, code review, explainer). Forced with `pr.track`; the agent may escalate to detail on risk, never down.
+_Avoid_: track (alone: that is production or beta), lane, risk level
+
+**Settings in force**:
+Every setting resolved for a repo, one `key: value` line each, as `settings <repo> in-force` prints it from the Checks lines, then `workflow-settings.md`, then the toolbox's defaults file (`--source` adds where each came from). A code PR's `## Verification` ends with them, so the PR records the rules it met.
+_Avoid_: config, effective settings
+
 ## Planning work
 
 ### Plan levels

@@ -13,6 +13,15 @@ Copy this file into the project as `docs/agents/platform.md`.
 - Merge type: the script sets squash for docs-only diffs and a normal merge for code, and deletes the source branch on completion.
 - Text: **ASCII only** in PR titles and bodies; the `az` CLI drops other characters. `az` is a `.cmd`: avoid double quotes inside arguments.
 
+## CI on docs-only changes
+
+How a repo avoids spending pipeline minutes on notes (the private free tier is 1 parallel job and 1,800 minutes a month). Documentation only: apply it to a repo when that repo is next worked on, as its own change. Source: [PR practices research](../workspace/research/2026-12-02-pr-practices.md#3-not-wasting-ci-on-docs-only-changes).
+
+- **PR validation: a path filter on the build-validation policy.** In the branch policy on `main`, set the build validation's **Path filter** to the code paths (for example `/src/*; /tests/*; /azure-pipelines.yml`). The policy then applies only when matching files change, so a docs-only PR doesn't need the build. Filter the policy, not only the trigger: this is how Azure avoids GitHub's **Pending** pitfall, where a required check skipped by a path filter blocks the merge.
+- **CI trigger: path filters.** In `azure-pipelines.yml`, `trigger: paths: exclude:` the docs folders (for example `docs/*`, `notes/*`, `workspace/*`), so a docs-only merge to `main` doesn't start a run.
+- **`[skip ci]`** (or `[skip azp]`) skips push-triggered CI only; build-validation pipelines still run on the PR. Use the policy path filter, not the marker, for PRs.
+- Pushes in a row: `trigger: batch: true` lets one run cover the pushes made while a build is in progress.
+
 ## Boards (current: one-way mirror, by hand)
 - Markdown in `.scratch/` is the truth; Boards mirrors phases (Epics) and specs (Issues) by hand when a phase is sliced. Tickets stay off Boards.
 - `/end-session` reminds you to mirror a new or finished spec or phase.
