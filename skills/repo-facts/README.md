@@ -31,6 +31,7 @@ behind: 0
 ahead: 2
 dirty: 1
 newer_branches: origin/other
+pr_state: open #12
 prs: 1
 pr: #12 Fix the thing (fix/thing)
 ```
@@ -45,6 +46,7 @@ pr: #12 Fix the thing (fix/thing)
 | `dirty` | files `git status --porcelain` lists (`0` is clean) |
 | `newer_branches` | remote branches whose last commit is newer than this branch's tip, newest first, without this branch's own `origin/` copy; `-` if none |
 | `note` | only when the settings file's `main_branch` disagrees with git: git wins |
+| `pr_state` | the current branch's PR: `open #<n>`, else `merged #<n>`, else `none` (a closed or abandoned PR counts as none); `? (<why>)` when the platform can't answer or HEAD is detached. Always the adapter: `pr_list_command` doesn't change it |
 | `prs` | the number of open PRs, then one `pr:` line each; or `prs: ? (<why>)` |
 
 `prs` prints the same `prs:` and `pr:` lines on their own.
@@ -57,19 +59,19 @@ pr: #12 Fix the thing (fix/thing)
 
 Settings are read from the session project's working tree, `docs/agents/workflow-settings.md` (lines `- key: value`; a value in backticks is taken as written, otherwise a trailing `# comment` is dropped; an unfilled template value such as `<see platforms/...>` counts as unset). The settings resolver replaces this in P1-i.
 
-| `platform:` | `prs` runs | `pr-create` runs |
-|---|---|---|
-| `github` | `gh pr list --state open --json number,title,headRefName --jq ...` | `gh pr create --base <default> --head <branch> --title <t> --body-file <f>` |
-| `azure` | `az repos pr list --status active --query ... --output tsv` | `az repos pr create --source-branch <branch> --target-branch <default> --title <t> --description <file contents>` |
+| `platform:` | `prs` runs | `pr_state` runs | `pr-create` runs |
+|---|---|---|---|
+| `github` | `gh pr list --state open --json number,title,headRefName --jq ...` | `gh pr list --head <branch> --state all --json number,state --jq ...` | `gh pr create --base <default> --head <branch> --title <t> --body-file <f>` |
+| `azure` | `az repos pr list --status active --query ... --output tsv` | `az repos pr list --source-branch <branch> --status all --query ... --output tsv` | `az repos pr create --source-branch <branch> --target-branch <default> --title <t> --description <file contents>` |
 
 Every platform command runs inside the project folder (`gh` has no `-C`; `az` detects the organisation and project from the remote). **Azure is tested with a fake `az` only**, and is unproven on a real Azure repo until a work project uses it.
 
 **Overrides**: `pr_list_command` replaces the adapter's `prs`; its output is formatted when it prints tab-separated `number title branch` rows, and passed on as `pr: <line>` otherwise. `pr_command` replaces `pr-create`: `<title>`, `<file>` and `<base>` (the default branch) are filled in as quoted shell variables, so a title with quotes or `$` is safe. Both run in the project folder. An override bypasses the adapter's sign-in check and the default-branch rule for the base unless it uses `<base>`; the seeded github `pr_command` uses it.
 
-**Failures** in reads never stop a session: the CLI missing, not signed in or failing, no settings file, no `platform:` line, or an unknown platform each give `prs: ? (<why>)` with exit `0`. In `pr-create` the same problems exit `1`.
+**Failures** in reads never stop a session: the CLI missing, not signed in or failing, no settings file, no `platform:` line, or an unknown platform each give `prs: ? (<why>)` and `pr_state: ? (<why>)` with exit `0`. In `pr-create` the same problems exit `1`.
 
 ## How to tell it's working
 
-- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, puts a fake `gh` and `az` first on the `PATH` (the real ones are left off it), and prints one `ok` or `FAIL` line per check (40 checks, about 20 s on Windows). It covers the summary lines, fetch and `--no-fetch`, the commands each adapter builds and the folder they run in, both overrides (with `<base>` and an unfilled template value), every failure line, and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch).
-- Mutation check, done when built: swapping `main` and `master` in the rule, or listing every remote branch as newer, each fails a check.
+- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, puts a fake `gh` and `az` first on the `PATH` (the real ones are left off it), and prints one `ok` or `FAIL` line per check (53 checks, about 25 s on Windows). It covers the summary lines, fetch and `--no-fetch`, the commands each adapter builds and the folder they run in, both overrides (with `<base>` and an unfilled template value), every failure line, `pr_state` (open, merged, none, closed counted as none, platform unavailable, detached HEAD, both adapters), and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch).
+- Mutation check, done when built: swapping `main` and `master` in the rule, or listing every remote branch as newer, each fails a check; so do putting `merged` before `open` in `pr_state`, or counting a closed PR as merged.
 - On a real repo: `sh skills/repo-facts/repo-facts.sh .` prints the summary in about 2 s.

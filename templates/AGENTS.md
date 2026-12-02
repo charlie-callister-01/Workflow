@@ -3,7 +3,7 @@
 <One paragraph: what it is, the stack, who works on it, any data rules (e.g. synthetic data only).>
 
 ## Start here
-1. `/start-session`: fetches, checks the branch is current, reads `docs/STATUS.md` and the files listed in `docs/HANDOFF.md`. Do not re-derive state from git.
+1. `/start-session`: one `session-facts` call (branch, open PRs, the session note's next step); it reads `docs/STATUS.md` and the files listed in `docs/HANDOFF.md` only when the settings name them. Do not re-derive state from git. `/save-session` before a `/clear`.
 2. Need the plan? `docs/PLAN.md`. Terms? `GLOSSARY.md`. A phase? Only `docs/phases/P-NN.md`.
 3. Workflow settings: `docs/agents/workflow-settings.md` (preset, platform, commands, paths).
 

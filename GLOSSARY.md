@@ -25,7 +25,7 @@ The one repo a session works on, fixed at the start of the session: a project, t
 _Avoid_: current project, target repo, active repo
 
 **Session note**:
-A short note kept on a session branch while its work runs: scope and decisions, status and next step, files and tree, checks run, open questions. Saved before a context is cleared, read by the next session on that branch, and folded into the log line when the work is done.
+A short note, `workspace/sessions/<branch with / replaced by ->.md`, kept on a session branch while its work runs: scope and decisions, status and next step, files and tree, checks run, open questions. Saved before a context is cleared, read by the next session on that branch, and folded into the log line when the work is done.
 _Avoid_: STATUS, HANDOFF (retired as shared state files)
 
 **Primed project**:

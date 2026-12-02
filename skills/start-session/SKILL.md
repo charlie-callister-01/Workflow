@@ -1,11 +1,11 @@
 ---
 name: start-session
-description: "[wf] Start a work session on one repo (the session project): check the branch is current, read STATUS and the files HANDOFF lists, list open PRs, and propose the next step in under 10 lines. Optional argument: the repo's name from the starting folder's `## Other repos` table."
+description: "[wf] Start a work session on one repo (the session project): read its rules and settings and one session-facts call (branch, open PRs, the session note's next step), and propose the next step in under 10 lines. Optional argument: the repo's name from the starting folder's `## Other repos` table."
 disable-model-invocation: true
 tier: core
 ---
 
-`repo-facts` and `repos-registry` are script folders next to this skill's folder; run `sh <this skill's folder>/../repo-facts/repo-facts.sh` and `sh <this skill's folder>/../repos-registry/repos-registry.sh`. If `repo-facts` isn't installed, run the plain `git` commands (fetch, status, log, branch dates) and `pr_list_command` instead.
+`session-facts`, `repo-facts` and `repos-registry` are script folders next to this skill's folder; run `sh <this skill's folder>/../session-facts/session-facts.sh`, `.../repo-facts/repo-facts.sh` and `.../repos-registry/repos-registry.sh`. If `session-facts` isn't installed, run `repo-facts` instead (or, without it, the plain `git` commands and `pr_list_command`), read the session note `workspace/sessions/<branch with / replaced by ->.md` and the top line of `docs/LOG.md` by path.
 
 0. **Session project.** The registry is `AGENTS.md` in the starting folder, if it has an `## Other repos` table.
    - `/start-session <name>` with a registry: `repos-registry list --only <name> <registry>`; take its path. If it fails (exit 1, unknown name), say so, print the full `list` as the menu and ask.
@@ -14,9 +14,7 @@ tier: core
    - Path missing: show `git clone <url> <path>` from the registry; run it only after a yes.
 
    Make the first line of your output `Session project: <name> (<path>)`. The rest of the session acts on that path, never the starting folder; use `git -C <path>` for every git command.
-1. `repo-facts <path>` (summary). Check its `remote:` is the session project's remote, not the starting folder's. Report `behind`, a `dirty` clone, `newer_branches` (another session may be using this clone) and any `fetch:` or `prs: ?` line. Only report these; do not offer a worktree.
-2. Read the project's `docs/agents/workflow-settings.md`; names in `backticks` below are its settings. Unless the session started inside the project, also read its `AGENTS.md` and say you did; the project's rules win over the starting folder's. Every file below is the project's. Read `status_file` in full, then only the files listed in `handoff_file`, in order. Do not read anything else yet. (Preset `lite`: no state files; read the README and `git -C <path> log --oneline -5` instead.)
-3. **Active wayfinder map?** In the project's folder: if a `workspace/maps/*/map.md` (or, in a repo not yet moved to the workspace, `.scratch/map-*/map.md`) exists outside the archive and has open decision tickets, list its frontier (open, unblocked, unclaimed `decisions/NN-*.md`, first number first) and propose `/wayfinder <that map.md>` as the next step.
-4. Open PRs are the summary's `pr:` lines; if it says `prs: ?`, say why and skip.
-5. Report in under 10 lines: branch and whether it is current, open PRs, where we are, the proposed next step (from STATUS "Next action", or the map frontier). If STATUS disagrees with git or the platform, say which and trust git/the platform.
-6. Wait for `owner` to confirm the step before starting work.
+1. **Read the rules.** The project's `docs/agents/workflow-settings.md`; names in `backticks` below are its settings. Unless the session started inside the project, also its `AGENTS.md` (say you did); the project's rules win over the starting folder's. Read `status_file` and the files `handoff_file` lists only when the settings name them and the files exist. Do not read anything else: no README.
+2. **Facts.** `session-facts <path>` (once; it carries `repo-facts`' lines). Check its `remote:` is the session project's remote, not the starting folder's. Report `behind`, a `dirty` clone, `newer_branches` (another session may be using this clone) and any `fetch:` or `prs: ?` line. Only report these; do not offer a worktree. `missed_save: yes` means "the last session may have ended without saving". Open PRs are the `pr:` lines and `pr_state` is this branch's PR; if it says `prs: ?`, say why and skip.
+3. **Next step**, first that applies: `next:` (the session note's line, when `note:` is a path; `check:` is how it is verified); else the `map:` line, listing its frontier and proposing `/wayfinder <that map.md>`; else the `log:` line. If STATUS (when read) or the note disagrees with git or the platform, say which and trust git/the platform.
+4. Report in under 10 lines: branch and whether it is current, open PRs and `pr_state`, where we are, the proposed next step. Wait for `owner` to confirm the step before starting work.

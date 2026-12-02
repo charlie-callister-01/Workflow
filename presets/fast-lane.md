@@ -15,7 +15,7 @@ For: docs, config, and fixes under ~30 lines, inside a project that otherwise ru
 ## Keeps
 - Never commit to `main`; every change goes through a PR and CI.
 - `/mattpocock-skills:code-review` still runs if any code changed.
-- STATUS/HANDOFF/LOG still updated by `/end-session`.
+- Session note and LOG line by `/save-session` and `/end-session`; STATUS and HANDOFF too while the project has them.
 
 ## Move up to `full` when
 - The change needs a decision you would want written down, or touches more than a couple of files of code.

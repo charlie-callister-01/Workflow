@@ -24,13 +24,14 @@ A phase that starts foggy can also begin with a map. See `docs/adr/0005-wayfinde
   -> /mattpocock-skills:code-review
   -> size check   (fix work > 160k tokens: suggest a fix spec; > 200k: make one)
   -> /open-pr   (explainer for code PRs; PR via the platform)
-  -> /end-session   (STATUS, HANDOFF, LOG, re-slice Specs)
+  -> /save-session   (before a /clear: session note and LOG line)
+  -> /end-session   (fold the session note into the LOG line; STATUS, HANDOFF, re-slice Specs)
 end of day:   /day-log      (optional)
 end of phase: /thermo-nuclear-code-quality-review -> docs/REFACTOR.md; archive .scratch; branch sweep
 ```
 
 ## Keeps
-- All state files: STATUS, HANDOFF, LOG, PLAN, phase files, REFACTOR, ADRs, GLOSSARY.
+- All state files: session note, STATUS, HANDOFF, LOG, PLAN, phase files, REFACTOR, ADRs, GLOSSARY.
 - Phases sliced as you go: only the `next` spec is detailed.
 - Fast lane for docs, config and fixes under ~30 lines (see `fast-lane.md`).
 - One PR per spec; split past ~400 lines.

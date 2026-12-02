@@ -11,7 +11,7 @@ How to work in a project once `/setup-workflow` has primed it. For setting it up
 | `docs/agents/workflow-settings.md` | Your answers from setup: preset, platform, owner, test command, PR commands | all |
 | `docs/agents/*.md` | Where tickets live, triage labels, domain docs, platform rules (read by Matt Pocock's skills) | all |
 | `docs/LOG.md` | One line per session | all |
-| `.claude/skills/` | `start-session`, `end-session`, `open-pr`, plus any optional skills you picked | all |
+| `.claude/skills/` | `start-session`, `save-session`, `end-session`, `open-pr`, plus any optional skills you picked | all |
 | `docs/STATUS.md` | Where the project is right now (about 40 lines) | `full` |
 | `docs/HANDOFF.md` | What the next session should read first (about 10 lines) | `full` |
 | `docs/PLAN.md`, `docs/phases/P-NN.md` | The plan, and each phase's Specs list | `full` |
@@ -24,10 +24,10 @@ Not sure which preset a project uses? Look at `preset:` in `docs/agents/workflow
 
 **Every session starts and ends the same way:**
 
-1. `/start-session`: checks the branch is current, shows open PRs and suggests the next step.
+1. `/start-session`: checks the branch is current, shows open PRs and suggests the next step (from the session note when there is one).
 2. Do the work (see below).
-3. `/open-pr` when a change is ready: it writes the PR body and opens the PR. You merge it.
-4. `/end-session`: writes one line in `docs/LOG.md` (and in `full`, updates STATUS and HANDOFF).
+3. `/open-pr` when a change is ready: it rebases the branch on `main`, writes the PR body and opens the PR. You merge it.
+4. `/end-session`: folds the session note into one line in `docs/LOG.md` (and updates STATUS and HANDOFF where the project keeps them). `/save-session` saves the note any time you want to `/clear`.
 
 **`lite` project:** idea -> branch -> build (`/mattpocock-skills:tdd` if it has tests) -> `/open-pr` -> merge -> `/end-session`.
 

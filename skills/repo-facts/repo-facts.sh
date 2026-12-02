@@ -135,6 +135,42 @@ prs() {
   esac
 }
 
+# The current branch's PR from "number<TAB>state" rows, newest first: the first open one,
+# else the first merged one, else none. Closed or abandoned PRs count as none.
+format_pr_state() {
+  awk -F '\t' '
+    { sub(/\r$/, ""); s = tolower($2) }
+    s == "open" || s == "active" { if (!open) open = $1 }
+    s == "merged" || s == "completed" { if (!merged) merged = $1 }
+    END {
+      if (open) print "pr_state: open #" open
+      else if (merged) print "pr_state: merged #" merged
+      else print "pr_state: none"
+    }
+  '
+}
+
+# "pr_state: open #<n> | merged #<n> | none", or "pr_state: ? (<why>)". Always the adapter:
+# pr_list_command overrides prs only.
+pr_state() {
+  [ "$branch" != "(detached)" ] || { echo "pr_state: ? (HEAD is detached)"; return; }
+  resolve_platform || { echo "pr_state: ? ($why)"; return; }
+  case "$platform" in
+    github)
+      in_repo gh auth status >/dev/null 2>&1 || { echo "pr_state: ? (gh not signed in)"; return; }
+      label="gh pr list"
+      set -- gh pr list --head "$branch" --state all --json number,state --jq '.[] | [.number,.state] | @tsv' ;;
+    azure)
+      in_repo az account show >/dev/null 2>&1 || { echo "pr_state: ? (az not signed in)"; return; }
+      label="az repos pr list"
+      set -- az repos pr list --source-branch "$branch" --status all --query '[].[pullRequestId,status]' --output tsv ;;
+  esac
+  out=$(mktemp) err=$(mktemp)
+  if in_repo "$@" > "$out" 2> "$err"; then format_pr_state < "$out"
+  else echo "pr_state: ? ($label failed: $(first_line "$err"))"; fi
+  rm -f "$out" "$err"
+}
+
 pr_create() {
   base=$(default_branch) || die "pr-create: no default branch (no origin/HEAD, main or master)"
   head=$(g symbolic-ref --short -q HEAD) || die "pr-create: HEAD is detached; check out a branch first"
@@ -197,6 +233,7 @@ summary() {
   if [ -n "$settings_main" ] && [ "$settings_main" != "$main" ]; then
     echo "note: workflow-settings.md says main_branch: $settings_main; git says $main (git wins)"
   fi
+  pr_state
   prs
 }
 

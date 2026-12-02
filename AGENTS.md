@@ -3,7 +3,7 @@
 Charlie's toolbox for a software development and AI workflow: Claude Code skills, project templates, presets, platforms, and notes on developing the workflow. Markdown plus a few PowerShell 5.1 scripts; no app code. Personal repo on GitHub: never add employer, customer or personal details.
 
 ## Start here
-1. Start the session in the home repo with `/start-session Workflow`: it fetches, checks the branch is current, reads the README and the last 5 commits (preset `lite`). This repo keeps no skill copies; the session skills come from home.
+1. Start the session in the home repo with `/start-session Workflow`: one `session-facts` call fetches, checks the branch is current and gives the next step from the session note, the active map or the top LOG line. This repo keeps no skill copies; the session skills come from home.
 2. What the toolbox is and where it's up to: `README.md`. Set up a project: `SETUP.md`. Use it in a project: `USING.md`. Develop the toolbox: `DEVELOPING.md`. Settings and knobs: `CUSTOMISING.md`. Future plans: `notes/ideas.md`; roadmap: `workspace/roadmap.md` (systems map: `guides/systems-map.md`).
 3. Workflow settings: `docs/agents/workflow-settings.md` (preset `lite`, platform `github`).
 
@@ -23,7 +23,7 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 - Branch `feature/<name>`, `chore/` or `fix/`; never commit to `main`. Commits: `type(scope): message`.
 - Change -> `/open-pr` (PR via `gh`) -> Charlie merges: squash for notes/docs, merge commit for `skills/`, `tools/`, `templates/`.
 - Every change to the toolbox gets a `CHANGELOG.md` line; a real trade-off also gets `docs/adr/NNNN-*.md`.
-- `/end-session`: one line in `docs/LOG.md`.
+- `/save-session` before a `/clear` (session note and LOG line, committed and pushed); `/end-session` folds the note into one line in `docs/LOG.md` once the branch has a PR.
 
 ## Agent skills
 - Issue tracker: `docs/agents/issue-tracker.md`. Triage labels: `docs/agents/triage-labels.md`. Domain docs: `docs/agents/domain.md`. Platform: `docs/agents/platform.md`.

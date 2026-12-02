@@ -1,0 +1,15 @@
+---
+name: save-session
+description: "[wf] Save the session so the context can be cleared: write the session note and the LOG line, commit, push, and say \"safe to clear\"."
+disable-model-invocation: true
+tier: core
+---
+
+**Session project:** the repo named in the conversation; else the current folder if it has `docs/agents/workflow-settings.md`; else ask. Never guess between two repos. Make the first line of your output `Session project: <name> (<path>)`. Every git command is `git -C <path>`. `session-facts` is a script folder next to this skill's folder (`sh <this skill's folder>/../session-facts/session-facts.sh`). Without it: write the note at `workspace/sessions/<branch with / replaced by ->.md` and the LOG line (`## YYYY-MM-DD: <words>` at the top of `docs/LOG.md`) by hand, then commit and push with plain `git`.
+
+1. **Read.** `session-facts <path>`: take `branch`, `note` and `log`. If the branch is `main_branch`, stop and tell the owner to branch first (the script refuses too).
+2. **Note words.** Write `session-note.md` (in the `session-facts` folder) for this branch to a temp file: five headings, one `Next:` line, one `Check:` line (the check itself, or the path to the ticket or spec that holds it). If a note exists (`note:` is a path), start from it and update it. Point to facts git or the platform hold (branches, PRs, commits, `dirty`); never copy them in. About 15 lines.
+3. **LOG words.** One line of words only (the script adds `## <today>:`). A save on the same day replaces that day's line, so the words cover the whole day's work on this branch so far, not just what changed since the last save.
+4. **Save.** `session-facts <path> save --note <temp file> --log "<words>"`.
+5. **Report.** Show its `commit:` and `push:` lines. If `push: failed (...)`: say the commit is kept and not pushed. List anything still uncommitted (`git -C <path> status --short`).
+6. Say plainly: "Safe to clear." Nothing else: no branch sweeps, no reminders.

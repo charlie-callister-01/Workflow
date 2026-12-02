@@ -22,7 +22,7 @@ How to put this workflow into a project. About 15 minutes.
 
 1. **Pick a preset and a platform** (`presets/`, `platforms/`). Unsure: `lite` + `github` for personal, `full` + `azure` for work.
 2. **Copy the skills** you want into the project's `.claude/skills/`:
-   - always: `start-session`, `end-session`, `open-pr`
+   - always: `start-session`, `save-session`, `end-session`, `open-pr`
    - optional: `pr-explainer`, `thermo-nuclear-code-quality-review`, `day-log`, `vault-note`
 3. **Copy the templates:**
    - `templates/AGENTS.md` -> project root; fill in the `<...>` parts. Keep it under ~120 lines.
