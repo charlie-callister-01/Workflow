@@ -42,9 +42,9 @@ Sessions moved to home in P1-g and P1-f, and home sessions load different files,
 
 | session | date | turns | calls | tokens | peak_context | start_calls | start_tokens | start_context | subagents | sub_tokens |
 |---|---|---|---|---|---|---|---|---|---|---|
-| c0966021 | 2026-12-01 | running | | | | 5 | 291,725 | 61,367 | | |
-| 4f79856e | 2026-12-01 | 3 | 9 | 536,707 | 61,653 | 4 | 232,074 | 59,122 | 0 | 0 |
-| | | | | | | | | | | |
+| c0966021 | 2026-12-01 | 29 | 109 | 17,224,738 | 228,194 | 5 | 291,725 | 61,367 | 6 | 6,628,660 |
+| 4f79856e | 2026-12-01 | 4 | 11 | 662,773 | 62,904 | 4 | 232,074 | 59,122 | 0 | 0 |
+| 754260f8 | 2026-12-02 | running | | | | 2 | 112,586 | 56,411 | | |
 | | | | | | | | | | | |
 | | | | | | | | | | | |
 | **median** | | | | | | | | **to come (5 rows)** | | |
