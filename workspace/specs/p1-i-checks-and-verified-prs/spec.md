@@ -84,6 +84,7 @@ When to open a PR is written down: one session branch carries the session's docs
   - **detail:** as today (code review, explainer, `/pr` body) plus `## Verification`.
   - **`## Verification`** (code tracks only): the `Check:` line from `session-facts` (followed to the ticket or spec when it is a path). A runnable check is run in the project path and the command plus about the last 20 lines of output are pasted; a manual check is its steps and result, marked `manual`. Then `settings in-force`. With no `Check:` line anywhere, ask the owner; when `verify.evidence` is `required` and there is no evidence, refuse.
   - **When to open a PR:** stated in the skill (decision 15 point 1 plus the 2-day cap).
+  - **Review cadence:** review runs once per PR, chosen by its track (`detail`: `/pocock-code-review`; `code-fast`: self; `fast` and `notes`: none); never per ticket, so tickets sharing a PR share one review.
   - Defaults it states in prose today move to the defaults file; the skill points to it.
 - **`/start-session`**: any default it states in prose moves to the defaults file. Other skills follow as they are touched.
 - **Workflow's own Checks:** an inline `## Checks` in this repo's `AGENTS.md` with the `everyday` seeds and a link to the settings module's README. Home is not changed.

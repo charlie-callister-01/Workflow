@@ -43,7 +43,7 @@ All development moves to the home repo ([0009](../docs/adr/0009-toolbox-home-and
 | P1-j | **Home C, switch-over**: one real session started in home runs `/start-session`, `/open-pr`, `/end-session` on another repo; this repo stops acting as home | 42 | P1-f to P1-i | in home | not started |
 | P1-k | **Home D, ideas**: `idea` script, `inbox/`, home's pre-commit hook (refuse `main` except `inbox/`); this repo's Inbox, `## For home` and `## For knowledge` move to home | [41](archive/maps/toolbox-roadmap/decisions/41-idea-routing.md), 42 | P1-j | in home, plus a small change here | not started |
 
-**Finish:** the bundle record has a line for every slice from P1-a to P1-k, the switch-over session's LOG line is in another repo, and an idea captured in a project session is in home's `inbox/` on `origin`.
+**Finish:** a thermo-nuclear review over the whole phase diff (its skill: once per phase, not per PR), findings in the refactor backlog; the bundle record has a line for every slice from P1-a to P1-k, the switch-over session's LOG line is in another repo, and an idea captured in a project session is in home's `inbox/` on `origin`.
 **Not doing:** seeds, the workspace in projects, trial gates, removing skill copies from other projects.
 
 ## P2 Module kit and evidence

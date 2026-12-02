@@ -19,6 +19,8 @@ Bodies per track:
 
 The skill states when a PR is opened: one session branch to one PR at session end; a separate PR only for code, a second repo or a merge the owner wants mid-session; a session branch merges by session end or within 2 days.
 
+Review runs once per PR, chosen by its track (`detail`: `/pocock-code-review`; `code-fast`: self; `fast` and `notes`: none), never per ticket; the skill says so.
+
 Defaults stated in `/open-pr`'s and `/start-session`'s prose move to the defaults file, and both skills point to it.
 
 ## Acceptance criteria
