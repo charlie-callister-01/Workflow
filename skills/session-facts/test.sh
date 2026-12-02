@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fixture test for session-facts.sh: builds throwaway repos with a bare remote in a temp
-# folder and checks the lines the read call and --end print. No platform CLI is needed:
+# folder and checks the lines the read call and --end print, and what save and fold write, commit and push. No platform CLI is needed:
 # the fixture has no settings file, so repo-facts' PR lines read "?".
 # Usage: sh skills/session-facts/test.sh    (prints one line per check, exit 1 if any fail)
 
