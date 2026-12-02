@@ -10,4 +10,4 @@ Planning and context work for this repo, kept and committed; never code (decisio
 | `research/` | research notes, `YYYY-MM-DD-slug.md`, summary first | a ticket or slice links one |
 | `archive/` | closed maps and specs, moved whole | never, unless following a link |
 
-Current: P1 Move to home, P1-j Home C switch-over live 2026-12-02: this repo no longer acts as home (check: Fitness-App #36 and its LOG line, from a session started in home). Next: P1-k Home D, ideas. P1-i Checks and verified PRs is live, its pass judged as P1-j and P1-k land; P1-h Session note passed 2026-12-02.
+Current: P1 Move to home, P1-k Home D ideas live 2026-12-02: `/idea` captures into home's inbox (check: CHECK-PENDING). Next: P1 finish (thermo-nuclear review over the phase diff, findings in `docs/REFACTOR.md`), then P2 Module kit and evidence, starting with P2-b Evidence. P1-h passed and P1-i is live; P1-i's pass is judged at P1 finish.
