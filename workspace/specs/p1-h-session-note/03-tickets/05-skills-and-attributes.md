@@ -1,6 +1,6 @@
 # 05 Skills and attributes
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 02, 04
 Spec: [P1-h Session note](../spec.md), decisions 8 to 12, 14
 
