@@ -205,6 +205,15 @@ head_before=$(git_ -C "$w" rev-parse HEAD)
 run "$w" save --note "$tmp/note.md" --log "second words"
 check "save with nothing changed: commit: none, no new commit, exit 0" 'rc 0 && has "commit: none" && [ "$(git_ -C "$w" rev-parse HEAD)" = "$head_before" ] && has "push: ok"'
 
+# 7c2. The log_file setting moves the LOG: read and save use that path, not docs/LOG.md.
+mkfix w11; w=$tmp/w11
+mkdir -p "$w/docs/agents"; printf -- '- log_file: notes/LOG.md\n' > "$w/docs/agents/workflow-settings.md"
+mkdir -p "$w/notes"; log_file "## 2026-11-29: elsewhere" > "$w/notes/LOG.md"
+run "$w"
+check "log_file setting: read takes the top line from the set path" 'rc 0 && has "log: ## 2026-11-29: elsewhere"'
+run "$w" save --note "$tmp/note.md" --log "custom"
+check "log_file setting: save writes the set path and leaves docs/LOG.md alone" 'rc 0 && [ "$(grep "^## " "$w/notes/LOG.md" | head -1)" = "## 2026-12-02: custom" ] && [ "$(entries "$w")" = "## 2026-11-30: first session" ] && git_ -C "$w" show --format= --name-only HEAD | grep -qx "notes/LOG.md"'
+
 # 7d. A line already on main is never rewritten: a new line goes in above it.
 cp "$tmp/LOG.main" "$tmp/LOG.keep"
 printf '# Log\n\nOne line per session, newest first.\n\n## 2026-12-02: other session\n' > "$tmp/LOG.main"

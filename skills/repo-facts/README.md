@@ -46,7 +46,7 @@ pr: #12 Fix the thing (fix/thing)
 | `behind`, `ahead` | commits against `origin/<main_branch>`; `?` when that ref doesn't exist |
 | `dirty` | files `git status --porcelain` lists (`0` is clean) |
 | `newer_branches` | remote branches whose last commit is newer than this branch's tip, newest first, without this branch's own `origin/` copy; `-` if none |
-| `note` | only when the settings file's `main_branch` disagrees with git: git wins |
+| `main_branch_note` | only when the settings file's `main_branch` disagrees with git; git wins, and `main_branch` is the value to use |
 | `pr_state` | the current branch's PR: `open #<n>`, else `merged #<n>`, else `none` (a closed or abandoned PR counts as none); `? (<why>)` when the platform can't answer or HEAD is detached. Always the adapter: `pr_list_command` doesn't change it |
 | `prs` | the number of open PRs, then one `pr:` line each; or `prs: ? (<why>)` |
 

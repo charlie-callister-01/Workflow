@@ -271,7 +271,7 @@ summary() {
   echo "newer_branches: $newer"
   settings_main=$(setting main_branch)
   if [ -n "$settings_main" ] && [ "$settings_main" != "$main" ]; then
-    echo "note: workflow-settings.md says main_branch: $settings_main; git says $main (git wins)"
+    echo "main_branch_note: workflow-settings.md says main_branch: $settings_main; git says $main (git wins)"
   fi
   pr_state
   prs

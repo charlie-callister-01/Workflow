@@ -59,7 +59,14 @@ esac
 repo=$(git -C "$arg_path" rev-parse --show-toplevel 2>/dev/null) || die "not a git repo: $arg_path"
 g() { git -C "$repo" "$@"; }
 
-log_path=docs/LOG.md
+# The LOG path is the log_file setting (the default is in skills/settings/defaults.md), read through the settings module.
+settings_sh="$here/../settings/settings.sh"
+[ -f "$settings_sh" ] || die "settings module not found: $settings_sh (install skills/settings next to skills/session-facts)"
+log_path=$(sh "$settings_sh" "$repo" get log_file)
+[ -n "$log_path" ] || die "no log_file setting"
+
+# The session note of a branch: workspace/sessions/<branch with / replaced by ->.md.
+note_path() { echo "workspace/sessions/$(printf '%s' "$1" | tr '/' '-').md"; }
 
 # The top LOG line: the first "## " line of a LOG file read from stdin.
 top_log_line() { awk '{ sub(/\r$/, "") } /^## / { print; exit }'; }
@@ -89,7 +96,7 @@ other_notes() {
   printf '%s\n' "$newer" | tr ',' '\n' | while read -r ref; do
     [ -n "$ref" ] || continue
     b=${ref#origin/}
-    path="workspace/sessions/$(printf '%s' "$b" | tr '/' '-').md"
+    path=$(note_path "$b")
     text=$(g show "$ref:$path" 2>/dev/null) || continue
     v=$(printf '%s\n' "$text" | awk '{ sub(/\r$/, "") } index($0, "Next: ") == 1 { print substr($0, 7); exit }')
     echo "other_note: $b: ${v:--}"
@@ -160,7 +167,7 @@ read_facts() {
     echo "log: none"
   fi
 
-  note="workspace/sessions/$(printf '%s' "$branch" | tr '/' '-').md"
+  note=$(note_path "$branch")
   if [ "$branch" != "(detached)" ] && [ -f "$repo/$note" ]; then
     echo "note: $note"
     note_line Next next
@@ -174,7 +181,7 @@ read_facts() {
   [ -z "$end" ] || end_commits
 }
 
-# The LOG rule. Rewrites docs/LOG.md in the working tree with "## <today>: <words>":
+# The LOG rule. Rewrites the LOG file in the working tree with "## <today>: <words>":
 # the first entry that is not on origin/<main_branch> is the branch's own; when it is dated
 # today (the line starts "## <today>:" or "## <today> (") that line is replaced, otherwise
 # the new line goes in at the top, below the header, one blank line between entries. A line
@@ -236,7 +243,7 @@ write_facts() {
   [ "$branch" != "(detached)" ] && [ -n "$branch" ] || die "HEAD is detached: check out a session branch first"
   [ "$branch" != "$main" ] || die "on $main: branch first (feature/<name>, chore/ or fix/)"
   today=${SESSION_FACTS_TODAY:-$(date +%F)}
-  note="workspace/sessions/$(printf '%s' "$branch" | tr '/' '-').md"
+  note=$(note_path "$branch")
   tmpdir=$(mktemp -d) || die "no temp folder"
   trap 'rm -rf "$tmpdir"' EXIT INT TERM
   apply_log_rule "$today" "$log_text"
