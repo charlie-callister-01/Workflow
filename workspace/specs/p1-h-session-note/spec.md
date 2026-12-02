@@ -49,7 +49,7 @@ A session's state lives only in the conversation: after a `/clear` the owner re-
 12. **`merge=union`**: `docs/LOG.md merge=union` in this repo's `.gitattributes` and a new `templates/.gitattributes`, so both sessions' LOG lines survive local merges and rebases (39 point 8); decision 11 covers GitHub's merge button, which ignores it.
 13. **Pushing.** The agent pushes its session branches in every repo, home included; the owner merges, deletes `main`-side history and does every other force push. Home's `AGENTS.md` line 22 changes to say so.
 14. **Fallback** (34 point 12): each skill keeps one line: without `session-facts`, read the note and LOG by path and write them with plain `git`.
-15. **Judging.** New baseline: median `start_context` (marker reader) of the first 5 finished home sessions that open with `/start-session` before P1-h goes live; the first two are `c0966021` (61,367) and `4f79856e` (59,122). Pass: the median of the first 5 after go-live is lower. Watch items, not gates (0018's reverse conditions): the owner re-explains context after a `/clear`; a note is left on `main`.
+15. **Judging.** New baseline: median `start_context` (marker reader) of the first 5 finished home sessions that open with `/start-session` before P1-h goes live; the first two are `c0966021` (61,367) and `4f79856e` (59,122). Closed at 3 rows on 2026-12-02 (owner): `754260f8` (56,411) counts once its `/start-session` has ended, since `start_context` is fixed then; median 59,122. Pass: the median of the first 5 after go-live is lower. Watch items, not gates (0018's reverse conditions): the owner re-explains context after a `/clear`; a note is left on `main`.
 
 ## Tickets
 

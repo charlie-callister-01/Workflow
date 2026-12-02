@@ -34,13 +34,11 @@ sh skills/marker-reader/marker-reader.sh $(ls -t ~/.claude/projects/<repo-slug>/
 | c5c7fec0 | 2026-11-27 | 39 | 102 | 14,573,298 | 219,441 | 5 | 295,472 | 63,012 | 1 | 272,296 |
 | 23c25e86 | 2026-11-27 | 13 | 66 | 7,825,238 | 168,474 | 5 | 292,512 | 61,311 | 2 | 1,337,320 |
 | c8c004ef | 2026-11-26 | 22 | 84 | 12,079,932 | 199,861 | 4 | 246,542 | 67,183 | 2 | 876,205 |
-| **median** | | | | | | | | **59,122** (3 rows) | | |
-
-Closed at 3 rows on 2026-12-02 (owner): after PR #74 merged, home's copied skills were the P1-h ones, so no later session counts as before go-live. 754260f8's `start_context` is fixed; its other columns stay blank.
+| **median** | | 17 | 84 | 12,079,932 | 199,861 | 5 | 295,472 | **63,355** | 2 | 876,205 |
 
 ## Home baseline (P1-h judges against this)
 
-Sessions moved to home in P1-g and P1-f, and home sessions load different files, so the P1-a median above no longer compares like with like: the first two home sessions already sit below it with no P1-h change. Same reader and method as above, run on home's transcripts (`~/.claude/projects/<home-slug>/`), on the first 5 finished home sessions that open with `/start-session`, all before P1-h goes live ([spec](../../workspace/specs/p1-h-session-note/spec.md), decision 15). The start columns are fixed once `/start-session` ends, so a session still running is listed with only those.
+Sessions moved to home in P1-g and P1-f, and home sessions load different files, so the P1-a median above no longer compares like with like: the first two home sessions already sit below it with no P1-h change. Same reader and method as above, run on home's transcripts (`~/.claude/projects/<home-slug>/`), on the home sessions that open with `/start-session` before P1-h goes live (planned as 5, closed at 3: see below) ([spec](../../workspace/specs/p1-h-session-note/spec.md), decision 15). The start columns are fixed once `/start-session` ends, so a session still running is listed with only those.
 
 | session | date | turns | calls | tokens | peak_context | start_calls | start_tokens | start_context | subagents | sub_tokens |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -55,7 +53,7 @@ Closed at 3 rows on 2026-12-02 (owner): after PR #74 merged, home's copied skill
 
 Decided in a grilling on 2026-12-01:
 
-- **Pass marker: `start_context`**, the context left when `/start-session` ends (the size of its last call). This is what every later call in the session carries. Pass: median below the **home baseline** median, 59,122 (above; it replaced 63,355 on 2026-12-01, P1-h spec decision 15; closed at 3 rows on 2026-12-02) over the first 5 sessions after go-live, on the same model. `start_tokens` (295,472) is recorded beside it but not gated on, because it is mostly cache re-reads.
+- **Pass marker: `start_context`**, the context left when `/start-session` ends (the size of its last call). This is what every later call in the session carries. Pass: median below the **home baseline** median, 59,122 (above; it replaced 63,355 on 2026-12-01, P1-h spec decision 15; closed at 3 rows on 2026-12-02) over the first 5 sessions after go-live, on the same model. `start_tokens` (home median 232,074) is recorded beside it but not gated on, because it is mostly cache re-reads.
 - **Subagents** started during `/start-session` are not counted; it starts none today. Add a column only if a P1-h design makes it start some.
 - **No cost weighting.** The four raw token parts are kept; a price-weighted number goes stale when prices change.
 - **No plan usage %.** It is per account and only reachable through a status line script; parked in `notes/ideas.md` for P2-b Evidence.
