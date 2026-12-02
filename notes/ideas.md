@@ -3,9 +3,7 @@
 Backlog of future plans and things to try. Move to `CHANGELOG.md` (and `decisions/` if needed) once adopted; strike through if dropped, with why.
 
 ## Inbox
-
-- [ ] **Plan usage % as a marker** (for P2-b Evidence): the 5-hour and weekly plan bars are not in transcripts; only a status line script logging `rate_limits` to a file can capture them. Per account, so parallel sessions blur it, and a Claude-only setting. Parked from P1-a's grilling (2026-12-01).
-- [ ] **No-Python ratchet** (idea 2026-12-02, for P2-e Home E upkeep, or `retro` once it exists): agents keep trying `python` on a machine that has none, fail, then fall back to Edit (seen in P1-h ticket 06's review fix-up). Record what a machine lacks once, where every session sees it, so the wasted attempt stops. Candidates: a line in home's `AGENTS.md` or `docs/coding-standards.md`, or the **Machine inventory** (below) feeding a short "not installed" list that sessions load.
+Moved to the home repo's `inbox/` (P1-k, 2026-12-02): new ideas are captured there with `/idea`, and the idea batch (P2-i) files toolbox ideas back into this file.
 
 ## Direction
 - [ ] **Find the best workflow for me**: research other ways of working and other people's workflows (findings in `research/`), try them as presets, keep what works. Everything here is a base to improve on.
@@ -28,15 +26,10 @@ Backlog of future plans and things to try. Move to `CHANGELOG.md` (and `decision
 - [ ] ~~**Package as a plugin**: so skills update in one place instead of being copied.~~ Dropped 2026-11-24: decision 0009 (no plugin; home copies skills in, agent-agnostic).
 
 ## For home
-Ideas that belong to the home repo; they move to home's `inbox/` in P1-k Home D, ideas.
-- [ ] **Machine inventory** (idea 2026-11-24 · Workflow): one place (a script plus its output) showing what is installed on each machine outside any repo: global skills (`~/.claude/skills`, `.agents/skills`, `[wf]` stamps and versions), agents and CLIs (`claude`, `gh`, `az`, `git`), runtimes and utilities (node, npm, python, dotnet) with their versions and install paths, per machine. Helps set up a new machine, spot drift between machines, and know what a sandbox (WSL2, dev container, cloud session) is missing. Machine-specific paths are private, so the output likely lives in home; the toolbox would hold only a generic script. Ties to the autonomous loops and sandboxes fog, 23 (updating) and 06 (per-agent setup lives in home).
-- [ ] **Session launcher** (idea 2026-11-25 · Workflow): pick the project and the next step and launch a CLI session there in one go, likely part of home's routing. Tracking the sessions already running (repo, branch or worktree, what each is on, idle or finished) is in roadmap 39's notes (status page). Ties to 34 (routing) and 36 (worktrees for parallel sessions).
-- [ ] **Rename the home status page** (idea 2026-12-02 · Workflow): 39 decision 5 writes a gitignored `STATUS.md` in home, the same name as v1's retired per-project STATUS (0018). Give the page another name when it is built in stage 3 with 42 (e.g. `OVERVIEW.md`), so the retired word never comes back meaning something else.
+Moved to the home repo's ideas file (P1-k, 2026-12-02).
 
 ## For knowledge
-Ideas that belong to the knowledge repo (35); this list is its starting checklist (42), and most learning decisions are made in that repo once it exists.
-- [ ] **ICM ideas for the learning space** (from roadmap ticket 40, 2026-11-26 · Workflow): take ICM's ideas, not its folder layout: context in layers (an entry file, a routing file, a short contract per topic or stage, references and working notes loaded only when listed), injecting only what a step needs, and a plain, reviewable output at each stage (e.g. sources, notes, summary, practice) before the next runs, so `tech-learning-coach` can work through a topic stage by stage. Untested: ICM's only education case is course-deck production, so trial it on one topic first, with the same kind of pass/fail test as 40's planning trial. Research: `workspace/research/2026-11-26-icm-paper-findings.md`.
-- [ ] **Learning skill** (moved from Skills 2026-11-27): opt-in teaching mode (explain a change or concept at a chosen depth). `tech-learning-coach` already does much of this; decide in the knowledge repo whether a toolbox skill is still wanted.
+Already in the knowledge repo's ideas file, its starting checklist (P1-k, 2026-12-02).
 
 ## Skills
 - [ ] ~~**Tune `/open-pr`** (idea 2026-11-27 · Workflow): the owner likes it but wants to adjust it; waiting on their details. Lands with the shipping modules (roadmap 15).~~ Absorbed 2026-12-02 into P1-i: four PR tracks (fast, notes, code-fast, detail) and the rule on when to open a PR ([spec](../workspace/specs/p1-i-checks-and-verified-prs/spec.md)).

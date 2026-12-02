@@ -1,6 +1,6 @@
 ---
 name: start-session
-description: "[wf] Start a work session on one repo (the session project): read its rules and settings and one session-facts call (branch, open PRs, the session note's next step), and propose the next step in under 10 lines. Optional argument: the repo's name from the starting folder's `## Other repos` table."
+description: "[wf] Start a work session on one repo (the session project): read its rules and settings and one session-facts call (branch, open PRs, the session note's next step), and propose the next step in under 10 lines. Optional argument: the repo's name or short from the starting folder's `## Other repos` table."
 disable-model-invocation: true
 tier: core
 ---
@@ -8,7 +8,7 @@ tier: core
 `session-facts`, `repo-facts` and `repos-registry` are script folders next to this skill's folder; run `sh <this skill's folder>/../session-facts/session-facts.sh`, `.../repo-facts/repo-facts.sh` and `.../repos-registry/repos-registry.sh`. If `session-facts` isn't installed, run `repo-facts` instead (or, without it, the plain `git` commands and `pr_list_command`), read the session note `workspace/sessions/<branch with / replaced by ->.md` and the top line of `docs/LOG.md` by path.
 
 0. **Session project.** The registry is `AGENTS.md` in the starting folder, if it has an `## Other repos` table.
-   - `/start-session <name>` with a registry: `repos-registry list --only <name> <registry>`; take its path. If it fails (exit 1, unknown name), say so, print the full `list` as the menu and ask.
+   - `/start-session <name>` (a name or its short, e.g. `/start-session wf`) with a registry: `repos-registry list --only <name> <registry>`; take its path. If it fails (exit 1, unknown name), say so, print the full `list` as the menu and ask.
    - No argument with a registry: print `repos-registry list <registry>` as a menu and ask which.
    - No table: the session project is the starting folder.
    - Path missing: show `git clone <url> <path>` from the registry; run it only after a yes.

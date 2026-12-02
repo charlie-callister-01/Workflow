@@ -1,0 +1,175 @@
+<title>Repo Shorthands and /idea</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Bricolage+Grotesque:wght@600;700&display=swap">
+<style>
+/* Layout: one reading column; a pipeline diagram (registry -> callers) and a sequence of one /idea capture; code in mono blocks */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #1b2030; --muted: #586078;
+  --line: #d6dae4; --accent: #3b5bcc; --accent-soft: #e4e9fa; --hot: #b4572a; --hot-soft: #f8e6dc;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151d; --surface: #1a1f2b; --fg: #e3e6ef; --muted: #9aa2b8;
+  --line: #2e3546; --accent: #8ea6ff; --accent-soft: #232c48; --hot: #f0a27a; --hot-soft: #3a2519; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151d; --surface: #1a1f2b; --fg: #e3e6ef; --muted: #9aa2b8;
+  --line: #2e3546; --accent: #8ea6ff; --accent-soft: #232c48; --hot: #f0a27a; --hot-soft: #3a2519; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 17px/1.6 var(--body); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2 { font-family: var(--display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2.2rem; margin: 0 0 .4rem; }
+h2 { font-size: 1.4rem; margin: 2.6rem 0 .6rem; }
+.eyebrow { font: 600 .78rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.lede { color: var(--muted); font-size: 1.08rem; }
+code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft); padding: .05em .3em; border-radius: 4px; }
+pre { font: .85rem/1.5 var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+.ba { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.ba > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; min-width: 0; }
+.ba h3 { margin: 0 0 .3rem; font: 600 .8rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ba .after h3 { color: var(--accent); }
+figure { margin: 1.4rem 0; }
+.diagram { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .6rem; }
+.diagram svg { display: block; min-width: 560px; width: 100%; height: auto; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: .4rem; }
+ul { padding-left: 1.2rem; } li { margin: .25rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+.tbl { overflow-x: auto; }
+th, td { text-align: left; border-bottom: 1px solid var(--line); padding: .4rem .5rem; vertical-align: top; }
+th { font: 600 .78rem/1.2 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+svg text { font-family: var(--body); fill: var(--fg); }
+svg .mono { font-family: var(--mono); }
+svg .muted { fill: var(--muted); }
+svg .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+svg .changed { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .hot { fill: var(--hot-soft); stroke: var(--hot); stroke-width: 2; }
+svg .edge { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 4; }
+svg .arrowhead { fill: var(--muted); }
+</style>
+
+<div class="wrap">
+<div class="eyebrow">Workflow toolbox · P1-k Home D, ideas · toolbox side</div>
+<h1>Repo Shorthands and /idea</h1>
+<p class="lede">Two small pieces the home repo's idea capture needs from the toolbox: a short handle for every repo in the registry, and a skill that makes <code>/idea</code> a command Claude Code accepts.</p>
+
+<h2>The short version</h2>
+<p>The repos registry now lets each repo have a short name, such as <code>wf</code>, so you can type <code>/start-session wf</code> and, in the home repo, <code>/idea wf: some thought</code>. A new core skill, <code>idea</code>, exists mainly so that Claude Code's interactive prompt accepts <code>/idea</code>: the home repo's prompt hook then catches it before the model sees anything, so capturing an idea costs no model tokens. The toolbox's old in-repo inbox and checklists move out, because ideas are now captured in the private home repo.</p>
+
+<h2>What changed, in plain terms</h2>
+<div class="ba">
+  <div><h3>Before</h3><ul>
+    <li>Pick a repo by its full name only: <code>/start-session Workflow</code>.</li>
+    <li>Typing <code>/idea …</code> in an interactive session gave "Unknown command".</li>
+    <li>Ideas were written by hand into this repo's <code>notes/ideas.md</code> Inbox, on a session branch.</li>
+  </ul></div>
+  <div class="after"><h3>After</h3><ul>
+    <li>Full name or short, any case: <code>/start-session wf</code>.</li>
+    <li><code>/idea …</code> is a known command; the home repo's hook files it and replies "noted".</li>
+    <li>The Inbox, the home checklist and the knowledge checklist are pointers to where those ideas now live.</li>
+  </ul></div>
+</div>
+
+<h2>Why it was done this way</h2>
+<ul>
+  <li><strong>Shorts live in the registry table.</strong> One list feeds every caller (<code>/start-session</code> now, the idea target, later the sweep), so the handles never drift apart. It is an optional sixth column: a five-column table still parses, and an empty cell or <code>-</code> means "no short".</li>
+  <li><strong>Printed as the last column.</strong> The only current caller reads the path by position (column 2), so appending keeps it working with no caller change.</li>
+  <li><strong>Fail loud on bad shorts.</strong> A short that isn't lowercase <code>[a-z0-9-]</code>, or clashes with any name or short (the registry's own included, case ignored), is an exit-1 error. Without the clash rule, <code>--only</code> could match two rows, and <code>/start-session</code> expects one.</li>
+  <li><strong>The registry's own short</strong> comes from a <code>registry_short:</code> line in its settings, since its own row is derived, never written in the table.</li>
+  <li><strong>Why a skill at all.</strong> A test showed that headless <code>claude -p</code> fires the prompt hook for an unknown <code>/idea</code>, but the interactive prompt rejects it first, so no hook runs. With a skill named <code>idea</code> present, the hook still blocks the prompt before the skill expands. The skill's body doubles as the fallback for agents with no prompt hook: run the home repo's script with the text as one single-quoted argument and reply only with its line.</li>
+  <li><strong>Rejected:</strong> a bare first word as the target (<code>/idea fit the hook…</code> would misroute); a shorthand file outside the registry (a second list to keep in step).</li>
+</ul>
+
+<h2>How it fits the wider system</h2>
+<figure>
+<div class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="d1t d1d">
+  <title id="d1t">Registry and its callers</title>
+  <desc id="d1d">The home repo's registry table, with the new short column, is read by repos-registry, which feeds start-session and the home repo's idea script. The idea skill and the home prompt hook both call the idea script. Changed parts are highlighted.</desc>
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+  <rect x="14" y="20" width="190" height="62" rx="8" class="box"/>
+  <text x="109" y="46" text-anchor="middle">Registry table</text>
+  <text x="109" y="66" text-anchor="middle" class="mono muted" font-size="12">+ short column</text>
+  <rect x="264" y="20" width="190" height="62" rx="8" class="changed"/>
+  <text x="359" y="46" text-anchor="middle">repos-registry</text>
+  <text x="359" y="66" text-anchor="middle" class="mono muted" font-size="12">--only name|short</text>
+  <rect x="514" y="20" width="190" height="62" rx="8" class="changed"/>
+  <text x="609" y="46" text-anchor="middle">/start-session</text>
+  <text x="609" y="66" text-anchor="middle" class="mono muted" font-size="12">/start-session wf</text>
+  <rect x="514" y="160" width="190" height="62" rx="8" class="hot"/>
+  <text x="609" y="186" text-anchor="middle">home: scripts/idea</text>
+  <text x="609" y="206" text-anchor="middle" class="mono muted" font-size="12">target "wf:"</text>
+  <rect x="264" y="160" width="190" height="62" rx="8" class="changed"/>
+  <text x="359" y="186" text-anchor="middle">skill: idea</text>
+  <text x="359" y="206" text-anchor="middle" class="mono muted" font-size="12">makes /idea known</text>
+  <rect x="14" y="160" width="190" height="62" rx="8" class="hot"/>
+  <text x="109" y="186" text-anchor="middle">home: prompt hook</text>
+  <text x="109" y="206" text-anchor="middle" class="mono muted" font-size="12">blocks /idea</text>
+  <path d="M204 51 H260" class="edge" marker-end="url(#ah)"/>
+  <path d="M454 51 H510" class="edge" marker-end="url(#ah)"/>
+  <path d="M400 82 C 480 120, 560 120, 600 156" class="edge" marker-end="url(#ah)"/>
+  <path d="M454 191 H510" class="edge" marker-end="url(#ah)"/>
+  <path d="M204 191 C 300 240, 470 240, 560 222" class="edge" marker-end="url(#ah)"/>
+</svg>
+</div>
+<figcaption>Blue: changed in this PR. Orange: the home repo's side, built in its own PR. Arrows point from caller-side data to what reads it.</figcaption>
+</figure>
+<p>Touched here: <code>skills/repos-registry/</code> (README, script, <code>test.sh</code>), the new <code>skills/idea/SKILL.md</code>, one line of <code>skills/start-session/SKILL.md</code>, the README skills table, <code>notes/ideas.md</code>, the roadmap and the changelog.</p>
+
+<figure>
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="d2t d2d">
+  <title id="d2t">One /idea capture</title>
+  <desc id="d2d">You type /idea wf: text. Claude Code accepts it because the idea skill exists, then runs the prompt hook, which calls the idea script. The script resolves wf through repos-registry, commits to the home repo's main and pushes, and the hook blocks the prompt with the line noted. The model is never called.</desc>
+  <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+  <g font-size="13">
+  <text x="70" y="24" text-anchor="middle">You</text>
+  <text x="230" y="24" text-anchor="middle">Claude Code</text>
+  <text x="400" y="24" text-anchor="middle">Prompt hook</text>
+  <text x="560" y="24" text-anchor="middle">idea script</text>
+  <text x="670" y="24" text-anchor="middle" class="muted">Model</text>
+  </g>
+  <path d="M70 34 V290 M230 34 V290 M400 34 V290 M560 34 V290 M670 34 V290" class="life"/>
+  <path d="M70 60 H226" class="edge" marker-end="url(#ah2)"/><text x="148" y="54" text-anchor="middle" class="mono" font-size="12">/idea wf: text</text>
+  <rect x="160" y="72" width="140" height="26" rx="5" class="changed"/><text x="230" y="90" text-anchor="middle" font-size="12">known: skill "idea"</text>
+  <path d="M230 120 H396" class="edge" marker-end="url(#ah2)"/><text x="313" y="114" text-anchor="middle" font-size="12">UserPromptSubmit</text>
+  <path d="M400 150 H556" class="edge" marker-end="url(#ah2)"/><text x="478" y="144" text-anchor="middle" font-size="12">run with text</text>
+  <rect x="490" y="160" width="140" height="44" rx="5" class="changed"/><text x="560" y="178" text-anchor="middle" font-size="12">wf → registry name</text><text x="560" y="196" text-anchor="middle" font-size="12">commit + push</text>
+  <path d="M556 230 H404" class="edge" marker-end="url(#ah2)"/><text x="478" y="224" text-anchor="middle" class="mono" font-size="12">noted · … · pushed</text>
+  <path d="M400 262 H74" class="edge" marker-end="url(#ah2)"/><text x="236" y="256" text-anchor="middle" font-size="12">block, reason shown</text>
+  <text x="670" y="160" text-anchor="middle" class="muted" font-size="12">not called</text>
+</svg>
+</div>
+<figcaption>The skill only has to exist; the hook stops the prompt before it expands. An agent with no hook reads the skill and runs the same script itself.</figcaption>
+</figure>
+
+<h2>How to test and use it</h2>
+<p>The fixture test builds throwaway repos and a made-up registry in a temp folder (about 3 minutes on Windows):</p>
+<pre><code>sh skills/repos-registry/test.sh
+# expected: one "ok" line per check, ending "all passed", exit 0
+# failure looks like: a "FAIL …" line naming the check, non-zero exit</code></pre>
+<p>Try it on a registry of your own:</p>
+<pre><code>sh skills/repos-registry/repos-registry.sh list --header &lt;home&gt;/AGENTS.md
+sh skills/repos-registry/repos-registry.sh list --only WF &lt;home&gt;/AGENTS.md   # name or short, any case</code></pre>
+<div class="tbl"><table>
+<tr><th>Table input</th><th>Result</th></tr>
+<tr><td>Five columns, no <code>short</code></td><td>Parses as before; every short prints <code>-</code></td></tr>
+<tr><td><code>short</code> cell empty or <code>-</code></td><td>No short for that row</td></tr>
+<tr><td><code>short</code> = <code>Ab</code></td><td>Exit 1: not lowercase</td></tr>
+<tr><td>A short equal to another row's name (any case)</td><td>Exit 1: clash</td></tr>
+<tr><td><code>registry_short:</code> equal to a table name</td><td>Exit 1: clash</td></tr>
+</table></div>
+<p>Mutation checks done: the clash check made case-sensitive (a <code>BB</code>/<code>bb</code> case then fails), restored.</p>
+
+<h2>Next steps</h2>
+<ul>
+  <li>After merge: run <code>copy-skills</code> in the home repo, add the <code>short</code> column to its table, then merge the home PR (the <code>idea</code> script, prompt hook and pre-commit hook).</li>
+  <li>P1 finish: a real <code>/idea</code> from a project session lands in the home repo's inbox on its remote.</li>
+  <li><strong>P2-i Idea batch</strong> (new roadmap row): <code>/idea</code> with no text routes the inbox; the script's <code>check</code> mode; <code>## Log</code> and <code>## Dropped</code>; the ideas line in <code>/start-session</code>; prompt hooks for other agents.</li>
+  <li>Known caveat: the case-insensitive name-or-short match is written twice (awk and sh) in <code>repos-registry.sh</code>; unifying it was left for later as a low-value risk.</li>
+</ul>
+</div>

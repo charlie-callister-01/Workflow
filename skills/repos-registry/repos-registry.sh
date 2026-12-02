@@ -4,16 +4,16 @@
 # See README.md for the interface, the table rules and the status columns.
 #
 # Usage:
-#   sh repos-registry.sh list   [--header] [--only <name>] <registry-file>
-#   sh repos-registry.sh status [--header] [--only <name>] [--toolbox <path>] <registry-file>
-# Exit codes: 0 done; 1 malformed table or unknown --only name (stdout empty, stderr says why);
+#   sh repos-registry.sh list   [--header] [--only <name-or-short>] <registry-file>
+#   sh repos-registry.sh status [--header] [--only <name-or-short>] [--toolbox <path>] <registry-file>
+# Exit codes: 0 done; 1 malformed table or unknown --only name or short (stdout empty, stderr says why);
 #             2 usage error or registry file not found.
 # Reads only: never writes, clones or fetches. Needs POSIX sh, awk, sed and git.
 
 set -u
 
 usage() {
-  echo "usage: sh repos-registry.sh list|status [--header] [--only <name>] [--toolbox <path>] <registry-file>" >&2
+  echo "usage: sh repos-registry.sh list|status [--header] [--only <name-or-short>] [--toolbox <path>] <registry-file>" >&2
   exit 2
 }
 
@@ -46,10 +46,33 @@ TAB=$(printf '\t')
 tmp=$(mktemp -d) || die "cannot make a temp folder" 2
 trap 'rm -rf "$tmp"' EXIT INT TERM
 
+# One value from settings text on stdin: a "- key: value" line (a backticked value is taken
+# between the first and last backtick; otherwise a trailing "  # comment" is dropped; a
+# <placeholder> counts as unset). With a section name, only lines under that "## " heading count.
+# Mirrors repo-facts' setting() parsing until the P1-i settings resolver replaces both.
+kv() { # kv <key> [section]
+  awk -v key="$1" -v sect="${2:-}" '
+    { line = $0; sub(/\r$/, "", line) }
+    line ~ /^## / { insec = (sect != "" && line ~ ("^## " sect "[ \t]*$")); next }
+    { sub(/^[-*] +/, "", line) }
+    (sect == "" || insec) && index(line, key ":") == 1 {
+      v = substr(line, length(key) + 2); sub(/^[ \t]+/, "", v)
+      if (substr(v, 1, 1) == "`") { v = substr(v, 2); sub(/`[^`]*$/, "", v) }
+      else { sub(/[ \t]+#.*$/, "", v); sub(/[ \t]+$/, "", v) }
+      if (v ~ /^<.*>$/) v = ""
+      print v; exit
+    }
+  '
+}
+
+# The registry repo's own short: registry_short: in its settings file.
+own_short=; [ ! -f "$regdir/$sfile" ] || own_short=$(kv registry_short < "$regdir/$sfile")
+[ "$own_short" != - ] || own_short=
+
 # --- The table ---------------------------------------------------------------------------
-# Writes "name<TAB>abs path<TAB>url<TAB>kind<TAB>what" per row, or one stderr line per
+# Writes "name<TAB>abs path<TAB>url<TAB>kind<TAB>what<TAB>short" per row, or one stderr line per
 # problem and exit 1 (nothing on stdout).
-awk -v own="$own_name" -v base="$regdir" '
+awk -v own="$own_name" -v ownshort="$own_short" -v base="$regdir" '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
   function cell(s) { s = trim(s); if (length(s) >= 2 && s ~ /^`.*`$/) s = substr(s, 2, length(s) - 2); return trim(s) }
   function err(m) { print "repos-registry: line " NR ": " m | "cat 1>&2"; bad = 1 }
@@ -75,26 +98,32 @@ awk -v own="$own_name" -v base="$regdir" '
     if (istable($0)) {
       n = split_cells($0); h = ""
       for (i = 1; i <= n; i++) h = h (i > 1 ? "|" : "") cell(c[i])
-      if (h != "name|path|clone URL|kind|what it is") err("header cells must be exactly: name | path | clone URL | kind | what it is")
+      if (h == "name|path|clone URL|kind|what it is") ncol = 5
+      else if (h == "name|path|clone URL|kind|what it is|short") ncol = 6
+      else { err("header cells must be exactly: name | path | clone URL | kind | what it is [| short]"); ncol = 5 }
       state = 2
     }
     next
   }
   state == 2 {
     if (!istable($0)) { err("separator row missing: put |---|---|---|---|---| right under the header"); state = 9; next }
-    n = split_cells($0); ok = (n == 5)
+    n = split_cells($0); ok = (n == ncol)
     for (i = 1; i <= n; i++) if (trim(c[i]) !~ /^:?-+:?$/) ok = 0
-    if (!ok) err("second row must be the separator: |---|---|---|---|---|")
+    if (!ok) err("second row must be the separator: |---|---|---|---|---|" (ncol == 6 ? "---|" : ""))
     state = 3; seen[own] = -1
     next
   }
   state == 3 {
     if (!istable($0)) { state = 4; next }
-    if (index($0, "\t") > 0) { err("a tab inside a row is not supported; every row needs exactly five cells"); next }
+    if (index($0, "\t") > 0) { err("a tab inside a row is not supported; every row needs exactly " ncol " cells"); next }
     n = split_cells($0)
-    if (n != 5) { err("row has " n " cells, needs exactly five (a | inside a cell is not supported)"); next }
+    if (n != ncol) { err("row has " n " cells, needs exactly " ncol " like the header (a | inside a cell is not supported)"); next }
     name = cell(c[1]); p = cell(c[2]); u = cell(c[3]); k = cell(c[4]); w = cell(c[5])
+    short = (ncol == 6 ? cell(c[6]) : "")
+    if (short == "-") short = ""
     good = 1
+    if (short != "" && short !~ /^[a-z0-9-]+$/) { err("short \"" short "\" must be lowercase letters, digits and -: fix it or leave the cell empty"); short = ""; good = 0 }
+    if (name != "") { nt++; tn[nt] = name; ts[nt] = short; tl[nt] = NR }
     if (name == "") { err("name is empty: give the repo a name"); good = 0 }
     else if (name in seen) {
       if (seen[name] == -1) err("name \"" name "\" is the registry repo itself (always listed): rename or drop this row")
@@ -106,7 +135,7 @@ awk -v own="$own_name" -v base="$regdir" '
     if (k != "personal" && k != "shared") { err("kind \"" k "\" must be personal or shared"); good = 0 }
     if (good) {
       gsub(/\\/, "/", p)
-      rows[++nr] = name "\t" norm(base "/" p) "\t" (u == "" ? "-" : u) "\t" k "\t" (w == "" ? "-" : w)
+      rows[++nr] = name "\t" norm(base "/" p) "\t" (u == "" ? "-" : u) "\t" k "\t" (w == "" ? "-" : w) "\t" (short == "" ? "-" : short)
     }
     next
   }
@@ -114,31 +143,29 @@ awk -v own="$own_name" -v base="$regdir" '
     if (!found) errg("section \"## Other repos\" is missing: add it with the table")
     else if (state == 1) errg("header row missing under \"## Other repos\": add | name | path | clone URL | kind | what it is |")
     else if (state == 2) errg("separator row missing: put |---|---|---|---|---| right under the header")
+    if (ownshort != "" && ownshort !~ /^[a-z0-9-]+$/) errg("registry_short \"" ownshort "\" in docs/agents/workflow-settings.md must be lowercase letters, digits and -: fix or remove the line")
+    # The registry repo own short must not equal any table name or short.
+    for (i = 1; i <= nt; i++) {
+      if (ownshort != "" && tolower(tn[i]) == ownshort) { print "repos-registry: line " tl[i] ": name \"" tn[i] "\" clashes with the registry repo\x27s own short (registry_short): rename the row or change registry_short" | "cat 1>&2"; bad = 1 }
+    }
+    # A short must not equal any name or any other short (case-insensitive), the registry repo included.
+    for (i = 1; i <= nt; i++) {
+      s = ts[i]; if (s == "") continue
+      hit = ""
+      if (tolower(own) == s) hit = "the registry repo\x27s own name"
+      else if (ownshort == s) hit = "the registry repo\x27s own short (registry_short)"
+      for (j = 1; hit == "" && j <= nt; j++) {
+        if (j != i && tolower(tn[j]) == s) hit = "the name \"" tn[j] "\" on line " tl[j]
+        else if (j != i && ts[j] == s) hit = "the short on line " tl[j]
+      }
+      if (hit != "") { print "repos-registry: line " tl[i] ": short \"" s "\" clashes with " hit ": pick another" | "cat 1>&2"; bad = 1 }
+    }
     if (bad) exit 1
     for (i = 1; i <= nr; i++) print rows[i]
   }
 ' "$file" > "$tmp/table" || exit 1
 
 # --- Helpers for status --------------------------------------------------------------------
-# One value from settings text on stdin: a "- key: value" line (a backticked value is taken
-# between the first and last backtick; otherwise a trailing "  # comment" is dropped; a
-# <placeholder> counts as unset). With a section name, only lines under that "## " heading count.
-# Mirrors repo-facts' setting() parsing until the P1-i settings resolver replaces both.
-kv() { # kv <key> [section]
-  awk -v key="$1" -v sect="${2:-}" '
-    { line = $0; sub(/\r$/, "", line) }
-    line ~ /^## / { insec = (sect != "" && line ~ ("^## " sect "[ \t]*$")); next }
-    { sub(/^[-*] +/, "", line) }
-    (sect == "" || insec) && index(line, key ":") == 1 {
-      v = substr(line, length(key) + 2); sub(/^[ \t]+/, "", v)
-      if (substr(v, 1, 1) == "`") { v = substr(v, 2); sub(/`[^`]*$/, "", v) }
-      else { sub(/[ \t]+#.*$/, "", v); sub(/[ \t]+$/, "", v) }
-      if (v ~ /^<.*>$/) v = ""
-      print v; exit
-    }
-  '
-}
-
 has_ref() { git -C "$1" show-ref --verify --quiet "$2"; }
 
 # The toolbox clone: --toolbox, else workflow_repo: from the registry repo's own settings
@@ -209,25 +236,29 @@ status_cols() { # status_cols <path>: the eight status columns, tab-separated
 
 # --- Output --------------------------------------------------------------------------------
 own_url=$(git -C "$regdir" remote get-url origin 2>/dev/null) || own_url=
-printf '%s\t%s\t%s\tpersonal\thome repo (this registry)\n' "$own_name" "$regdir" "${own_url:--}" > "$tmp/rows"
+printf '%s\t%s\t%s\tpersonal\thome repo (this registry)\t%s\n' "$own_name" "$regdir" "${own_url:--}" "${own_short:--}" > "$tmp/rows"
 cat "$tmp/table" >> "$tmp/rows"
 
+onlyl=$(printf %s "$only" | tr 'A-Z' 'a-z')
 if [ -n "$have_only" ]; then
-  awk -F '\t' -v n="$only" '$1 == n { f = 1 } END { exit !f }' "$tmp/rows" ||
-    die "no repo named \"$only\" in $file (known: $(cut -f1 "$tmp/rows" | tr '\n' ' '))"
+  awk -F '\t' -v n="$onlyl" 'tolower($1) == n || ($6 != "-" && tolower($6) == n) { f = 1 } END { exit !f }' "$tmp/rows" ||
+    die "no repo named or shortened \"$only\" in $file (known: $(cut -f1 "$tmp/rows" | tr '\n' ' '))"
 fi
 
 {
   if [ -n "$header" ]; then
     printf 'name\tpath\turl\tkind\twhat'
     [ "$cmd" = list ] || printf '\tpresent\tinstructions\tbranch\tsettings\tversion\ttrack\tbehind\tnote'
-    printf '\n'
+    printf '\tshort\n'
   fi
-  while IFS="$TAB" read -r n p u k w; do
-    [ -z "$have_only" ] || [ "$n" = "$only" ] || continue
+  while IFS="$TAB" read -r n p u k w s; do
+    if [ -n "$have_only" ]; then
+      nl=$(printf %s "$n" | tr 'A-Z' 'a-z'); sl=$(printf %s "$s" | tr 'A-Z' 'a-z')
+      [ "$nl" = "$onlyl" ] || { [ "$sl" != - ] && [ "$sl" = "$onlyl" ]; } || continue
+    fi
     printf '%s\t%s\t%s\t%s\t%s' "$n" "$p" "$u" "$k" "$w"
     if [ "$cmd" = status ]; then printf '\t%s' "$(status_cols "$p" < /dev/null)"; fi
-    printf '\n'
+    printf '\t%s\n' "$s"
   done < "$tmp/rows"
 } > "$tmp/out"
 cat "$tmp/out"

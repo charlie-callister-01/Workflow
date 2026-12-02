@@ -11,15 +11,15 @@ It needs only POSIX `sh`, `awk` and `git`. It reads files and git, and never wri
 ## Usage
 
 ```text
-sh skills/repos-registry/repos-registry.sh list   [--header] [--only <name>] <registry-file>
-sh skills/repos-registry/repos-registry.sh status [--header] [--only <name>] [--toolbox <path>] <registry-file>
+sh skills/repos-registry/repos-registry.sh list   [--header] [--only <name-or-short>] <registry-file>
+sh skills/repos-registry/repos-registry.sh status [--header] [--only <name-or-short>] [--toolbox <path>] <registry-file>
 ```
 
-- `--header`: print the column names first.
+- `--header`: print the column names first (`short` last).
 - `<registry-file>`: the `AGENTS.md` that holds the `## Other repos` table. Relative paths in the table resolve against this file's folder.
-- `--only <name>`: print just that row. The registry's own repo works too. An unknown name is an error.
+- `--only <x>`: print just the row whose `name` or `short` equals `<x>`, case-insensitively. The registry's own repo works too. An unknown name or short is an error.
 - `--toolbox <path>`: the toolbox clone that versions are compared against. Default: the `workflow_repo:` line in the registry repo's own `docs/agents/workflow-settings.md`, resolved against that repo's folder. With no toolbox found, `version` is still printed and `behind` is `?`.
-- Exit codes: `0` success; `1` malformed table or unknown `--only` name (stderr says what to fix, stdout is empty); `2` usage error or registry file not found.
+- Exit codes: `0` success; `1` malformed table or unknown `--only` name or short (stderr says what to fix, stdout is empty); `2` usage error or registry file not found.
 
 ## The table it reads
 
@@ -35,22 +35,25 @@ The first markdown table under the `## Other repos` heading, up to the next `## 
 
 Cells are trimmed and surrounding backticks removed. Each of these is a fail-loud error: exit `1`, empty stdout, and one stderr line per problem naming the line number and the fix:
 
-- the header cells not exactly `name | path | clone URL | kind | what it is`;
-- not exactly five cells in a row (a `|` or tab inside a cell is not supported);
+- the header cells not exactly `name | path | clone URL | kind | what it is`, or those five plus `short`;
+- a row without exactly as many cells as the header (five or six; a `|` or tab inside a cell is not supported);
 - `name` empty, or not unique (including against the registry's own repo);
 - `path` empty, or absolute (paths are relative, 36 point 2);
 - `kind` not `personal` or `shared` (decision ticket 07 and [decision 0010](../../docs/adr/0010-repo-profile-is-a-seed.md));
+- `short` not lowercase `[a-z0-9-]+`, or clashing (case-insensitively) with any name or any other short, the registry's own name and short included;
 - the section, header row or separator row missing.
+
+**`short`** is an optional sixth column: a short handle for the row (for example `/start-session <short>`). A table without it works as before and every `short` prints `-`. In a six-column table an empty `short` cell, or `-`, means no short for that row and prints `-`; it is not an error. The registry's own repo takes its short from the `registry_short:` line in its `docs/agents/workflow-settings.md` (parsed like the other settings lines, trailing comment ignored), or `-` when the line is missing; the same character and clash rules apply to it.
 
 ## Output (tab-separated)
 
-**The registry's own repo is always the first row**, derived, never written in the table: `name` is its folder's name, `path` its folder, `url` its `origin` remote (`-` if none), `kind` `personal`, `what` `home repo (this registry)`.
+**The registry's own repo is always the first row**, derived, never written in the table: `name` is its folder's name, `path` its folder, `url` its `origin` remote (`-` if none), `kind` `personal`, `what` `home repo (this registry)`, `short` from `registry_short:` (or `-`).
 
 Paths are printed absolute (POSIX form, `.` and `..` collapsed, lexically when the folder is missing) and may contain spaces.
 
-**`list`**: `name`, `path`, `url`, `kind`, `what`. No git commands except the registry repo's remote.
+**`list`**: `name`, `path`, `url`, `kind`, `what`, `short`. No git commands except the registry repo's remote.
 
-**`status`**: the five `list` columns, then:
+**`status`**: the first five `list` columns, then the eight below, then `short` as the last column:
 
 | Column | Values |
 |---|---|
@@ -75,4 +78,4 @@ Settled in the build: an empty `clone URL` or `what it is` cell prints `-`; a `w
 
 ## How to tell it's working
 
-`test.sh` in this folder: a POSIX `sh` fixture test that builds throwaway git repos and a made-up registry file in a temp folder for each case, and prints one `ok` or `FAIL` line per check on stdout, stderr and the exit code (51 checks, about 45 s on Windows). Cases: seeded, v1 and unprimed repos; `origin/HEAD` set and missing; `main` and `master`; a `main_branch` mismatch; the beta track; an unresolvable version; a missing path; a repo with no remote; the registry's own row; `AGENTS.md`, `CLAUDE.md` and no instruction file; every table error (exit `1`, empty stdout); `--only` with a known and an unknown name; a path with spaces. Fixtures use made-up names only. Mutation check done when built: break one rule (for example, read the working tree instead of `origin/<branch>`), watch a case fail, restore it. Plus one real run on a home repo's `AGENTS.md`, shown in the P1-g PR conversation, never committed. Toolbox CI runs `test.sh` from P2-c Toolbox CI and lint.
+`test.sh` in this folder: a POSIX `sh` fixture test that builds throwaway git repos and a made-up registry file in a temp folder for each case, and prints one `ok` or `FAIL` line per check on stdout, stderr and the exit code (about 3 minutes on Windows). Cases: seeded, v1 and unprimed repos; `origin/HEAD` set and missing; `main` and `master`; a `main_branch` mismatch; the beta track; an unresolvable version; a missing path; a repo with no remote; the registry's own row; `AGENTS.md`, `CLAUDE.md` and no instruction file; every table error (exit `1`, empty stdout); `--only` with a known and an unknown name, by short and in mixed case; the six-column table with `short`, `registry_short` present and absent, and every `short` error; a path with spaces. Fixtures use made-up names only. Mutation checks done: when built (P1-g), read the working tree instead of `origin/<branch>`; for the `short` column, make the name side of the clash check case-sensitive, which the `BB`/`bb` case caught. Each time: watch a case fail, restore it. Plus one real run on a home repo's `AGENTS.md`, shown in the P1-g PR conversation, never committed. Toolbox CI runs `test.sh` from P2-c Toolbox CI and lint.
