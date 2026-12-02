@@ -42,13 +42,14 @@ Next: P1-h Session note (P1-a to P1-g are live: [bundle record](notes/trials/p1-
 A project's work flows like this. How much of it you use depends on the **preset**.
 
 ```
-/start-session            where are we? (branch, open PRs, next step)
+/start-session            where are we? (branch, open PRs, next step from the session note)
   /grill-with-docs        think: questions until we agree; glossary + ADRs
   /to-spec, /to-tickets   plan: one spec, small tickets in .scratch/
   /implement              build: ticket by ticket, test first
   /code-review            check: standards + spec
   /open-pr                PR: body, explainer for code, platform PR command
-/end-session              STATUS, HANDOFF, one LOG line
+/save-session             (any time) save the note, safe to /clear
+/end-session              fold the note into one LOG line
 /day-log                  (optional) end-of-day note in the vault
 ```
 
@@ -72,9 +73,10 @@ Preset and platform are chosen separately. Details: `presets/`, `platforms/`.
 
 | Skill | Tier | What it does |
 |---|---|---|
-| `start-session` | core | Branch check, read STATUS + HANDOFF, open PRs, propose the next step |
-| `end-session` | core | Update STATUS + HANDOFF, one LOG line, re-slice the phase |
-| `open-pr` | core | The one way to open a PR: body, explainer for code, platform PR command |
+| `start-session` | core | One session-facts call (branch, open PRs, session note), propose the next step |
+| `save-session` | core | Save the session note and LOG line, commit, push, "safe to clear" |
+| `end-session` | core | Fold the session note into the LOG line when the PR is open or merged, else save |
+| `open-pr` | core | The one way to open a PR: rebase first, body, explainer for code, platform PR command |
 | `pr-explainer` | optional | HTML explainer of a branch as an Artifact |
 | `thermo-nuclear-code-quality-review` | optional | Very strict maintainability review at the end of a phase |
 | `day-log` | optional | End-of-day note in an Obsidian vault |

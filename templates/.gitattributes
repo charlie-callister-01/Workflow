@@ -1,0 +1,2 @@
+# Keep both sessions' LOG lines when branches merge or rebase locally
+docs/LOG.md merge=union
