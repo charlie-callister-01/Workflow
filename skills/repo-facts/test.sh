@@ -219,61 +219,61 @@ check "no settings module: default-branch still works" 'rc 0 && has main'
 git_ init -q --bare "$tmp/t-origin.git"
 git_ clone -q "$tmp/t-origin.git" "$tmp/t-seed" 2>/dev/null
 echo base > "$tmp/t-seed/base.txt"; git_ -C "$tmp/t-seed" add -A; git_ -C "$tmp/t-seed" commit -qm base; git_ -C "$tmp/t-seed" push -q origin main 2>/dev/null
-tr="$tmp/track-repo"; git_ clone -q "$tmp/t-origin.git" "$tr" 2>/dev/null
-tbranch() { git_ -C "$tr" checkout -q -f -B work origin/main; }   # a fresh branch at origin/main
+trk="$tmp/track-repo"; git_ clone -q "$tmp/t-origin.git" "$trk" 2>/dev/null
+tbranch() { git_ -C "$trk" checkout -q -f -B work origin/main; }   # a fresh branch at origin/main
 tcommit() { # tcommit <file> <lines>: a commit adding a file of that many lines
-  mkdir -p "$(dirname "$tr/$1")"; awk -v n="$2" 'BEGIN { for (i = 1; i <= n; i++) print "line " i }' > "$tr/$1"
-  git_ -C "$tr" add -A; git_ -C "$tr" commit -qm "add $1"
+  mkdir -p "$(dirname "$trk/$1")"; awk -v n="$2" 'BEGIN { for (i = 1; i <= n; i++) print "line " i }' > "$trk/$1"
+  git_ -C "$trk" add -A; git_ -C "$trk" commit -qm "add $1"
 }
 twhy() { grep -q "^why: $1" "$tmp/out"; }
-TC="code_pattern: ^src/"; TN="pr.track.notes_paths: docs/adr/ workspace/specs/"
-printf "docs/agents/
-" >> "$tr/.git/info/exclude"
+code_pat_line="code_pattern: ^src/"; notes_paths_line="pr.track.notes_paths: docs/adr/ workspace/specs/"
+printf 'docs/agents/\n' >>"$trk/.git/info/exclude"
 
-settings "$tr" "$TC" "$TN"; tbranch; run "$tr" track
+settings "$trk" "$code_pat_line" "$notes_paths_line"; tbranch; run "$trk" track
 check "track: no changes is none" 'rc 0 && has "track: none" && twhy "no changes against origin/main"'
-tcommit docs/guide.md 3; run "$tr" track
+tcommit docs/guide.md 3; run "$trk" track
 check "track fast: docs only, no notes path" 'rc 0 && has "track: fast" && twhy "docs only, no notes path"'
 check "track output is exactly two lines" '[ "$(wc -l < "$tmp/out" | tr -d " ")" = 2 ] && [ ! -s "$tmp/err" ]'
-tbranch; tcommit docs/guide.md 3; tcommit docs/adr/0001-x.md 3; run "$tr" track
+tbranch; tcommit docs/guide.md 3; tcommit docs/adr/0001-x.md 3; run "$trk" track
 check "track notes: docs under a notes path" 'has "track: notes" && twhy "docs only, docs/adr/0001-x.md is under docs/adr/"'
-tbranch; tcommit src/app.sh 5; run "$tr" track
+tbranch; tcommit src/app.sh 5; run "$trk" track
 check "track code-fast: small code diff" 'has "track: code-fast" && twhy "code, 5 lines < 100"'
-tbranch; tcommit src/app.sh 240; run "$tr" track
+tbranch; tcommit src/app.sh 240; run "$trk" track
 check "track detail: big code diff" 'has "track: detail" && twhy "code, 240 lines >= 100"'
-tbranch; tcommit src/app.sh 99; run "$tr" track
+tbranch; tcommit src/app.sh 99; run "$trk" track
 check "threshold: 99 lines is code-fast" 'has "track: code-fast" && twhy "code, 99 lines < 100"'
-tbranch; tcommit src/app.sh 100; run "$tr" track
+tbranch; tcommit src/app.sh 100; run "$trk" track
 check "threshold: 100 lines is detail" 'has "track: detail" && twhy "code, 100 lines >= 100"'
-tbranch; tcommit src/app.sh 5; tcommit docs/big.md 200; run "$tr" track
+tbranch; tcommit src/app.sh 5; tcommit docs/big.md 200; run "$trk" track
 check "lines count over all changed files, docs too" 'has "track: detail" && twhy "code, 205 lines >= 100"'
-settings "$tr" "$TC" "$TN" "pr.fast_code_max_lines: 50"; tbranch; tcommit src/app.sh 60; run "$tr" track
+settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.fast_code_max_lines: 50"; tbranch; tcommit src/app.sh 60; run "$trk" track
 check "pr.fast_code_max_lines is read" 'has "track: detail" && twhy "code, 60 lines >= 50"'
-settings "$tr" "$TC" "$TN"; tbranch; tcommit src/app.sh 240; run "$tr" track --small
+settings "$trk" "$code_pat_line" "$notes_paths_line"; tbranch; tcommit src/app.sh 240; run "$trk" track --small
 check "--small makes code-fast" 'has "track: code-fast" && twhy "code, --small"'
-tbranch; tcommit docs/adr/0001-x.md 3; run "$tr" track --small
+tbranch; tcommit docs/adr/0001-x.md 3; run "$trk" track --small
 check "--small does not touch a docs diff" 'has "track: notes"'
-tbranch; mkdir -p "$tr/src"; printf 'a\000b\000c\n' > "$tr/src/blob.bin"  # a NUL byte: git sees binary on every run
-git_ -C "$tr" add -A; git_ -C "$tr" commit -qm blob; run "$tr" track
+tbranch; mkdir -p "$trk/src"; printf 'a\000b\000c\n' > "$trk/src/blob.bin"  # a NUL byte: git sees binary on every run
+git_ -C "$trk" add -A; git_ -C "$trk" commit -qm blob; run "$trk" track
 check "binary file counts 0 lines" 'has "track: code-fast" && twhy "code, 0 lines < 100"'
-tbranch; tcommit src/app.sh 5; echo dirty > "$tr/src/uncommitted.sh"; tcommit docs/x.md 1; rm "$tr/src/uncommitted.sh"
-git_ -C "$tr" reset -q --hard HEAD~1; echo dirty > "$tr/src/uncommitted.sh"; run "$tr" track
-check "only committed changes count" 'twhy "code, 5 lines < 100"'; rm -f "$tr/src/uncommitted.sh"
-settings "$tr" "$TC" "$TN" "pr.track: notes"; tbranch; tcommit src/app.sh 240; run "$tr" track
+tbranch; tcommit src/app.sh 5; echo dirty > "$trk/src/uncommitted.sh"; tcommit docs/x.md 1; rm "$trk/src/uncommitted.sh"
+git_ -C "$trk" reset -q --hard HEAD~1; echo dirty > "$trk/src/uncommitted.sh"; run "$trk" track
+check "only committed changes count" 'twhy "code, 5 lines < 100"'; rm -f "$trk/src/uncommitted.sh"
+settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: notes"; tbranch; tcommit src/app.sh 240; run "$trk" track
 check "pr.track forces the track" 'has "track: notes" && twhy "forced by pr.track"'
-settings "$tr" "$TC" "$TN" "pr.track: bogus"; run "$tr" track
+settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: bogus"; run "$trk" track
 check "invalid pr.track: track ? naming it" 'rc 0 && has "track: ?" && twhy "pr.track is .bogus."'
-settings "$tr" "$TC" "$TN" "pr.fast_code_max_lines: many"; run "$tr" track
+settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.fast_code_max_lines: many"; run "$trk" track
 check "non-numeric threshold: track ?" 'rc 0 && has "track: ?" && twhy "pr.fast_code_max_lines is .many."'
-settings "$tr" "pr.track.notes_paths: docs/adr/"; tbranch; tcommit src/app.sh 240; run "$tr" track
+settings "$trk" "pr.track.notes_paths: docs/adr/"; tbranch; tcommit src/app.sh 240; run "$trk" track
 check "no code_pattern: all counted as docs, said in why" 'has "track: fast" && twhy "no code_pattern set"'
-settings "$tr" "$TC" "$TN"; git_ -C "$tr" update-ref -d refs/remotes/origin/main; run "$tr" track
+settings "$trk" "$code_pat_line" "$notes_paths_line"; git_ -C "$trk" update-ref -d refs/remotes/origin/main; run "$trk" track
 check "no origin/main: track ? with why" 'rc 0 && has "track: ?" && twhy "no origin/main"'
-git_ -C "$tr" fetch -q origin
-run "$tr" track --no-fetch
+git_ -C "$trk" fetch -q origin
+run "$trk" track --no-fetch
 check "--no-fetch is for summary only" 'rc 2'
 run "$proj" summary --small
 check "--small is for track only" 'rc 2'
+mkdir -p "$tmp/plain"
 run "$tmp/plain" track
 check "track: not a git repo, exit 1" 'rc 1'
 

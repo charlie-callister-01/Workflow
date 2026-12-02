@@ -190,42 +190,49 @@ pr_create() {
   esac
 }
 
+# Print the two track lines: "track: <track>" and "why: <why>".
+say_track() { echo "track: $1"; echo "why: $2"; }
+
 # The PR track from the branch's committed diff against origin/<main_branch>: two lines,
 # "track: <fast|notes|code-fast|detail|none|?>" and "why: <reason>". Read-only, no fetch.
 track() {
   tmain=$(default_branch) || die "track: no default branch (no origin/HEAD, main or master)"
-  unknown() { echo "track: ?"; echo "why: $1"; }
   forced=$(setting pr.track)
   case "$forced" in
     "") ;;
-    fast|notes|code-fast|detail) echo "track: $forced"; echo "why: forced by pr.track"; return ;;
-    *) unknown "pr.track is '$forced' (want fast, notes, code-fast or detail)"; return ;;
+    fast|notes|code-fast|detail) say_track "$forced" "forced by pr.track"; return ;;
+    *) say_track "?" "pr.track is '$forced' (want fast, notes, code-fast or detail)"; return ;;
   esac
-  has_ref "refs/remotes/origin/$tmain" || { unknown "no origin/$tmain"; return; }
-  files=$(g diff --no-renames --name-only "origin/$tmain...HEAD" 2>/dev/null) || { unknown "git diff against origin/$tmain failed"; return; }
-  [ -n "$files" ] || { echo "track: none"; echo "why: no changes against origin/$tmain"; return; }
+  has_ref "refs/remotes/origin/$tmain" || { say_track "?" "no origin/$tmain"; return; }
+  files=$(g diff --no-renames --name-only "origin/$tmain...HEAD" 2>/dev/null) || { say_track "?" "git diff against origin/$tmain failed"; return; }
+  [ -n "$files" ] || { say_track none "no changes against origin/$tmain"; return; }
   pattern=$(setting code_pattern)
   codefile=
   if [ -n "$pattern" ]; then
-    codefile=$(printf '%s\n' "$files" | grep -E -e "$pattern" 2>/dev/null | head -n 1)
-    printf '%s\n' "$files" | grep -E -q -e "$pattern" 2>/dev/null
-    [ $? -ne 2 ] || { unknown "code_pattern is not a valid regex: $pattern"; return; }
+    matches=$(printf '%s\n' "$files" | grep -E -e "$pattern" 2>/dev/null)
+    [ $? -ne 2 ] || { say_track "?" "code_pattern is not a valid regex: $pattern"; return; }
+    codefile=$(printf '%s\n' "$matches" | head -n 1)
   fi
   if [ -n "$codefile" ]; then
     max=$(setting pr.fast_code_max_lines)
-    case "$max" in ""|*[!0-9]*) unknown "pr.fast_code_max_lines is '$max' (want a number)"; return ;; esac
+    case "$max" in ""|*[!0-9]*) say_track "?" "pr.fast_code_max_lines is '$max' (want a number)"; return ;; esac
     lines=$(g diff --no-renames --numstat "origin/$tmain...HEAD" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
-    if [ -n "$small" ]; then echo "track: code-fast"; echo "why: code, --small"
-    elif [ "$lines" -lt "$max" ]; then echo "track: code-fast"; echo "why: code, $lines lines < $max"
-    else echo "track: detail"; echo "why: code, $lines lines >= $max"; fi
+    if [ -n "$small" ]; then say_track code-fast "code, --small"
+    elif [ "$lines" -lt "$max" ]; then say_track code-fast "code, $lines lines < $max"
+    else say_track detail "code, $lines lines >= $max"; fi
     return
   fi
+  set -f   # the notes paths are words, never globs
+  notes_hit= notes_path=
   for p in $(setting pr.track.notes_paths); do
     hit=$(printf '%s\n' "$files" | awk -v p="$p" 'index($0, p) == 1 { print; exit }')
-    if [ -n "$hit" ]; then echo "track: notes"; echo "why: docs only, $hit is under $p"; return; fi
+    if [ -n "$hit" ]; then notes_hit=$hit notes_path=$p; break; fi
   done
-  if [ -n "$pattern" ]; then echo "track: fast"; echo "why: docs only, no notes path"
-  else echo "track: fast"; echo "why: no code_pattern set, all changes counted as docs"; fi
+  set +f
+  if [ -n "$notes_hit" ]; then say_track notes "docs only, $notes_hit is under $notes_path"; return; fi
+  fast_why="docs only, no notes path"
+  [ -n "$pattern" ] || fast_why="no code_pattern set, all changes counted as docs"
+  say_track fast "$fast_why"
 }
 
 summary() {
