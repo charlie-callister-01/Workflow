@@ -11,7 +11,7 @@ Three layers, from cheapest to most work:
 | Setting | Default | Used by | What it changes |
 |---|---|---|---|
 | `owner` | (required) | all | who approves; who the skills wait for |
-| `preset` | `full` | start/end-session | which state files exist and which steps run |
+| `preset` | `full` | setup-workflow, refit-workflow | which files a new project starts with; no session skill reads it (from P1-h), and seeds replace it (P4) |
 | `platform` | `github` | open-pr, start/end-session | PR and CI commands, text rules |
 | `workflow_version` | set by setup/refit | refit-workflow | the toolbox commit the project last took; refit shows changes since |
 | `workflow_repo` | set by setup | refit-workflow | where the Workflow repo is on this machine |
@@ -21,7 +21,7 @@ Three layers, from cheapest to most work:
 | `test_command` | (required) | end-session, pr-explainer | how tests run |
 | `format_command` | (optional) | AGENTS.md | formatting gate |
 | `code_pattern` | `src/ tests/ tools/` + build files | open-pr, New-AzurePr.ps1 | what counts as code: explainer, review, merge type |
-| `status_file` ... `explainer_dir` | `docs/...` | all | where state lives |
+| `status_file` ... `explainer_dir` | `docs/...` | all | where state lives; start/end-session read STATUS and HANDOFF only when these name them and the files exist |
 | `pr_command`, `pr_list_command` | per platform | open-pr, start/end-session, day-log | how PRs are opened and listed |
 | `azure_org`, `azure_project`, `azure_repo` | (azure only) | New-AzurePr.ps1 | which Azure DevOps project |
 | `vault_folder` | empty = off | day-log, vault-note, pr-explainer | where vault notes go |
@@ -45,7 +45,8 @@ Numbers and rules you might tune per project or per person:
 | PR size | one PR per spec; split past ~400 lines | AGENTS.md |
 | Implement mode | `implement` by default; `implement-spec` for 3+ independent tickets | AGENTS.md |
 | File size | ~500 lines | coding standards, thermo review |
-| STATUS / HANDOFF length | ~40 / ~10 lines | end-session |
+| Session note length | ~15 lines, five headings | save-session, end-session (`skills/session-facts/session-note.md`) |
+| STATUS / HANDOFF length | ~40 / ~10 lines | end-session, while a project has them |
 | Merge type | squash for docs, normal merge for code | open-pr, platform |
 | Boards mirror | phases + specs, one way, by hand | platforms/azure.md |
 | Phase-end review | thermo review -> refactor backlog | end-session |

@@ -9,7 +9,8 @@ For: a small personal project, a spike, or a weekend build. No phases, no vault,
   -> branch -> /mattpocock-skills:tdd or just build
   -> /mattpocock-skills:code-review   (when it matters)
   -> /open-pr   (or commit straight to a branch and merge yourself)
-  -> /end-session   (LOG line only)
+  -> /save-session   (before a /clear: session note and LOG line)
+  -> /end-session   (fold the session note into the LOG line)
 ```
 
 ## Keeps

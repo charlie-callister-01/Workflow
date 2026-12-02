@@ -19,14 +19,14 @@ Layers follow roadmap decision 43, point 7: 0 `AGENTS.md`; 1 settings, LOG tail,
 | `notes/trials/` | `agent-trial-template.md` | toolbox-only | - |
 | `platforms/` | `github.md`, `azure.md` | toolbox-only | refit-workflow, setup-workflow |
 | `presets/` | `lite.md`, `full.md`, `team.md`, `fast-lane.md` | toolbox-only | refit-workflow, setup-workflow |
-| `skills/` | Toolbox skills, one folder each with `SKILL.md`: day-log, end-session, open-pr, pr-explainer, refit-workflow, setup-workflow, start-session, thermo-nuclear-code-quality-review, vault-note; plus `marker-reader`, a shared script folder with no `SKILL.md` (decision 0024) | toolbox-only (2 once installed) | setup-workflow, refit-workflow (copy into projects) |
+| `skills/` | Toolbox skills, one folder each with `SKILL.md`: day-log, end-session, open-pr, pr-explainer, refit-workflow, save-session, setup-workflow, start-session, thermo-nuclear-code-quality-review, vault-note; plus shared script folders with no `SKILL.md` (decision 0024): `distribute`, `marker-reader`, `repo-facts`, `repos-registry`, `session-facts` | toolbox-only (2 once installed) | setup-workflow, refit-workflow (copy into projects) |
 | `templates/` | `AGENTS.md`, `CLAUDE.md` and `docs/` seeds for projects | toolbox-only | setup-workflow, refit-workflow |
 | `templates/docs/` | `HANDOFF.md`, `LOG.md`, `PLAN.md`, `STATUS.md`; `adr/0000-template.md`; `agents/` (four settings files); `phases/P-NN.md` | toolbox-only | setup-workflow, refit-workflow |
 | `tools/` | `Install-Workflow.ps1`, `Install-GlobalSkills.ps1`, `Export-StandaloneHtml.ps1`, `New-AzurePr.ps1`, `gh-pr.md` | toolbox-only | setup-workflow, refit-workflow, pr-explainer; `platform.md`, `workflow-settings.md` |
 | `workspace/` | Agent workspace (43, point 1); no `CONTEXT.md` or `roadmap.md` yet | 1 (`CONTEXT.md` when it exists) | - (no skill names `workspace/` yet) |
 | `workspace/research/` | 18 dated research notes `YYYY-MM-DD-slug.md` and `README.md` | 4 | - |
 | `workspace/archive/` | Closed maps and specs, moved whole | not loaded | - |
-| `workspace/archive/maps/toolbox-roadmap/` | This roadmap map: `map.md` and `decisions/01-44` (moves here from `.scratch/` in this PR) | not loaded | - (start-session and wayfinder still look in `.scratch/map-*`) |
+| `workspace/archive/maps/toolbox-roadmap/` | This roadmap map: `map.md` and `decisions/01-44` (moves here from `.scratch/` in this PR) | not loaded | - (wayfinder still looks in `.scratch/map-*`; start-session reads maps through `session-facts`, in `workspace/maps/`) |
 | `workspace/archive/specs/architecture-deepening/` | `spec.md` and `issues/01-05` | not loaded | - |
 
 ## Drift
@@ -47,7 +47,7 @@ Against 43's layout (point 5) and naming rules (point 6).
 - `workspace/research/README.md`, `docs/adr/README.md`, `notes/README.md`: UPPERCASE outside the root and `docs/LOG.md`.
 - `templates/docs/HANDOFF.md`, `PLAN.md`, `STATUS.md`, `phases/P-NN.md`: UPPERCASE seeds; project state files, outside 6's rule as written.
 - Root guide files (`SETUP.md`, `USING.md`, `DEVELOPING.md`, `CUSTOMISING.md`): allowed by point 2 for now; point 5's `guides/` may take them later.
-- Stale paths in skills: `skills/start-session` (and its `.claude/skills` copy), `skills/refit-workflow`, `skills/setup-workflow` and `docs/agents/issue-tracker.md` still name `.scratch/`; `skills/setup-workflow` names `notes/decisions/0005-...`, now `docs/adr/0005-...`.
+- Stale paths in skills: `skills/refit-workflow`, `skills/setup-workflow` and `docs/agents/issue-tracker.md` still name `.scratch/`; `skills/setup-workflow` names `notes/decisions/0005-...`, now `docs/adr/0005-...`.
 
 ## Audit
 
