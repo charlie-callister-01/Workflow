@@ -14,7 +14,7 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 - `notes/`: research, ideas, decisions for developing the workflow. `CHANGELOG.md`: one line per change.
 
 ## Commands
-- No build or tests. Smoke test for the install script: `-DryRun` into an empty temp folder (see `workflow-settings.md`).
+- No build. Fixture tests for the shared script folders: `sh skills/<folder>/test.sh` (distribute, repo-facts, repos-registry, session-facts, settings). Smoke test for the install script: `-DryRun` into an empty temp folder (see `workflow-settings.md`).
 - After a change to `skills/setup-workflow` or `skills/refit-workflow` is merged: `powershell -File tools/Install-GlobalSkills.ps1` (it installs from `origin/main`, never the working tree).
 - Once per clone: `git config core.hooksPath .githooks`. The pre-push hook refuses commits that mention a term in `../home/private-terms.txt` (no file: no check); gitleaks scans every PR in CI.
 - PowerShell 5.1: read and write text as UTF-8 explicitly; scripts must run on 5.1 (no `&&`, `??`, ternaries).
@@ -24,6 +24,15 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 - Change -> `/open-pr` (PR via `gh`) -> Charlie merges: squash for notes/docs, merge commit for `skills/`, `tools/`, `templates/`.
 - Every change to the toolbox gets a `CHANGELOG.md` line; a real trade-off also gets `docs/adr/NNNN-*.md`.
 - `/save-session` before a `/clear` (session note and LOG line, committed and pushed); `/end-session` folds the note into one line in `docs/LOG.md` once the branch has a PR.
+
+## Checks
+- verify.check_line: required
+- verify.evidence: required
+- review: code-review
+- review.small-change: self
+- autonomy: normal
+
+These are this repo's rules, one `stage.knob[.flow]: value` line each; [`skills/settings/README.md`](skills/settings/README.md) says what they mean, and `sh skills/settings/settings.sh . in-force --source` prints them as resolved, with where each value came from.
 
 ## Agent skills
 - Issue tracker: `docs/agents/issue-tracker.md`. Triage labels: `docs/agents/triage-labels.md`. Domain docs: `docs/agents/domain.md`. Platform: `docs/agents/platform.md`.

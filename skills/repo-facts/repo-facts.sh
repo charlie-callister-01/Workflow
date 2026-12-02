@@ -6,6 +6,7 @@
 #   sh repo-facts.sh <path> [summary] [--no-fetch]
 #   sh repo-facts.sh <path> default-branch
 #   sh repo-facts.sh <path> prs
+#   sh repo-facts.sh <path> track [--small]
 #   sh repo-facts.sh <path> pr-create --title <t> --body-file <f>    (the only command that writes)
 # Exit codes: 0 done (a platform or fetch problem is a line in the output, not a failure);
 #             1 not a git repo, no default branch, or pr-create failed; 2 usage error.
@@ -15,7 +16,7 @@
 set -u
 
 usage() {
-  echo "usage: sh repo-facts.sh <path> [summary [--no-fetch] | default-branch | prs | pr-create --title <t> --body-file <f>]" >&2
+  echo "usage: sh repo-facts.sh <path> [summary [--no-fetch] | default-branch | prs | track [--small] | pr-create --title <t> --body-file <f>]" >&2
   exit 2
 }
 
@@ -25,11 +26,12 @@ die() { echo "repo-facts: $*" >&2; exit 1; }
 case "$1" in -*) usage ;; esac
 arg_path=$1; shift
 
-cmd= fetch=yes no_fetch= title= body= have_title= have_body=
+small= cmd= fetch=yes no_fetch= title= body= have_title= have_body=
 while [ $# -gt 0 ]; do
   case "$1" in
-    summary|default-branch|prs|pr-create) [ -z "$cmd" ] || usage; cmd=$1 ;;
+    summary|default-branch|prs|track|pr-create) [ -z "$cmd" ] || usage; cmd=$1 ;;
     --no-fetch) no_fetch=1; fetch=no ;;
+    --small) small=1 ;;
     --title) [ $# -ge 2 ] || usage; title=$2; have_title=1; shift ;;
     --body-file) [ $# -ge 2 ] || usage; body=$2; have_body=1; shift ;;
     *) usage ;;
@@ -38,6 +40,7 @@ while [ $# -gt 0 ]; do
 done
 cmd=${cmd:-summary}
 [ -z "$no_fetch" ] || [ "$cmd" = summary ] || usage
+[ -z "$small" ] || [ "$cmd" = track ] || usage
 if [ "$cmd" = pr-create ]; then
   [ -n "$have_title" ] && [ -n "$have_body" ] || usage
   [ -n "$title" ] || die "pr-create: --title is empty"
@@ -52,24 +55,16 @@ repo=$(git -C "$arg_path" rev-parse --show-toplevel 2>/dev/null) || die "not a g
 g() { git -C "$repo" "$@"; }
 in_repo() { (cd "$repo" && "$@"); }
 
-settings_file="$repo/docs/agents/workflow-settings.md"
+settings_file="$repo/docs/agents/workflow-settings.md"   # existence only, for the wording of messages
+settings_sh="$(cd "$(dirname "$0")" && pwd)/../settings/settings.sh"
 
-# One value from the settings file: a "- key: value" line. A value in backticks is taken
-# between the first and last backtick; otherwise a trailing "  # comment" is dropped.
-# A template placeholder such as "<see platforms/github.md>" counts as unset.
-setting() {
-  [ -f "$settings_file" ] || return 0
-  awk -v key="$1" '
-    { line = $0; sub(/\r$/, "", line); sub(/^[-*] +/, "", line) }
-    index(line, key ":") == 1 {
-      v = substr(line, length(key) + 2); sub(/^[ \t]+/, "", v)
-      if (substr(v, 1, 1) == "`") { v = substr(v, 2); sub(/`[^`]*$/, "", v) }
-      else { sub(/[ \t]+#.*$/, "", v); sub(/[ \t]+$/, "", v) }
-      if (v ~ /^<.*>$/) v = ""
-      print v; exit
-    }
-  ' "$settings_file"
-}
+# Every setting is read through the shared settings module (../settings), one value per call.
+# A missing module is an installation fault, not a session problem: stop with exit 1 (commands
+# that read no setting, default-branch, still work).
+if [ "$cmd" != default-branch ] && [ ! -f "$settings_sh" ]; then
+  die "settings module not found: $settings_sh (install skills/settings next to skills/repo-facts)"
+fi
+setting() { sh "$settings_sh" "$repo" get "$1"; }
 
 has_ref() { g show-ref --verify --quiet "$1"; }
 
@@ -195,6 +190,51 @@ pr_create() {
   esac
 }
 
+# Print the two track lines: "track: <track>" and "why: <why>".
+say_track() { echo "track: $1"; echo "why: $2"; }
+
+# The PR track from the branch's committed diff against origin/<main_branch>: two lines,
+# "track: <fast|notes|code-fast|detail|none|?>" and "why: <reason>". Read-only, no fetch.
+track() {
+  tmain=$(default_branch) || die "track: no default branch (no origin/HEAD, main or master)"
+  forced=$(setting pr.track)
+  case "$forced" in
+    "") ;;
+    fast|notes|code-fast|detail) say_track "$forced" "forced by pr.track"; return ;;
+    *) say_track "?" "pr.track is '$forced' (want fast, notes, code-fast or detail)"; return ;;
+  esac
+  has_ref "refs/remotes/origin/$tmain" || { say_track "?" "no origin/$tmain"; return; }
+  files=$(g diff --no-renames --name-only "origin/$tmain...HEAD" 2>/dev/null) || { say_track "?" "git diff against origin/$tmain failed"; return; }
+  [ -n "$files" ] || { say_track none "no changes against origin/$tmain"; return; }
+  pattern=$(setting code_pattern)
+  codefile=
+  if [ -n "$pattern" ]; then
+    matches=$(printf '%s\n' "$files" | grep -E -e "$pattern" 2>/dev/null)
+    [ $? -ne 2 ] || { say_track "?" "code_pattern is not a valid regex: $pattern"; return; }
+    codefile=$(printf '%s\n' "$matches" | head -n 1)
+  fi
+  if [ -n "$codefile" ]; then
+    max=$(setting pr.fast_code_max_lines)
+    case "$max" in ""|*[!0-9]*) say_track "?" "pr.fast_code_max_lines is '$max' (want a number)"; return ;; esac
+    lines=$(g diff --no-renames --numstat "origin/$tmain...HEAD" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
+    if [ -n "$small" ]; then say_track code-fast "code, --small"
+    elif [ "$lines" -lt "$max" ]; then say_track code-fast "code, $lines lines < $max"
+    else say_track detail "code, $lines lines >= $max"; fi
+    return
+  fi
+  set -f   # the notes paths are words, never globs
+  notes_hit= notes_path=
+  for p in $(setting pr.track.notes_paths); do
+    hit=$(printf '%s\n' "$files" | awk -v p="$p" 'index($0, p) == 1 { print; exit }')
+    if [ -n "$hit" ]; then notes_hit=$hit notes_path=$p; break; fi
+  done
+  set +f
+  if [ -n "$notes_hit" ]; then say_track notes "docs only, $notes_hit is under $notes_path"; return; fi
+  fast_why="docs only, no notes path"
+  [ -n "$pattern" ] || fast_why="no code_pattern set, all changes counted as docs"
+  say_track fast "$fast_why"
+}
+
 summary() {
   remote=$(g remote get-url origin 2>/dev/null) || remote=
   fetch_line=
@@ -241,5 +281,6 @@ case "$cmd" in
   summary) summary ;;
   default-branch) default_branch || die "no default branch (no origin/HEAD, main or master)" ;;
   prs) prs ;;
+  track) track ;;
   pr-create) pr_create ;;
 esac
