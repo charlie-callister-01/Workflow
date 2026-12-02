@@ -66,5 +66,6 @@ Same reader and columns as the home baseline; a session still running is listed 
 
 | session | date | turns | calls | tokens | peak_context | start_calls | start_tokens | start_context | subagents | sub_tokens |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 46d9b01e | 2026-12-02 | running | | | | 3 | 171,823 | 58,757 | | |
+| 46d9b01e | 2026-12-02 | 10 | 54 | 5,496,532 | 135,030 | 3 | 171,823 | 58,757 | 2 | 498,682 |
+| a01c7329 | 2026-12-02 | running | | | | 3 | 172,063 | 58,732 | | |
 | **median** | | | | | | | | **to come (5 rows)**; pass below 59,122 | | |
