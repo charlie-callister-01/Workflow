@@ -50,4 +50,4 @@ Working across several repos from inside one of them means skills copied into ev
 - A push from the toolbox whose commits name a deny-list term stops with `pre-push: private terms found`, listing each hit; the gitleaks check is green on every pull request.
 - `sh scripts/copy-skills --dry-run` in home prints only `replace:` lines when nothing changed, and `/skills` in a home session shows each skill once, by bare name, with no `mattpocock-skills:` entries. `sh skills/distribute/test.sh` prints `all checks passed`.
 - `/start-session <name>` in home answers first with `Session project: <name> (<path>)`, and its `remote:` line is the project's remote, not home's.
-- P1-h Session note passes if `/start-session` leaves less context than the baseline (median `start_context` 63,355).
+- P1-h Session note passes if `/start-session` leaves less context than the baseline (home baseline median `start_context` 59,122, [bundle record](../notes/trials/p1-move-to-home.md#home-baseline-p1-h-judges-against-this)).
