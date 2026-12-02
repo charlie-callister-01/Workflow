@@ -10,11 +10,12 @@ It needs POSIX `sh`, `git`, `awk` and `sed`, all of which come with Git for Wind
 sh skills/repo-facts/repo-facts.sh <path> [summary] [--no-fetch]
 sh skills/repo-facts/repo-facts.sh <path> default-branch
 sh skills/repo-facts/repo-facts.sh <path> prs
+sh skills/repo-facts/repo-facts.sh <path> track [--small]
 sh skills/repo-facts/repo-facts.sh <path> pr-create --title <t> --body-file <f>
 ```
 
 - `<path>`: any folder inside the repo; its top level is used. The command and options may come in any order after it.
-- **`pr-create` is the only command that writes.** It opens a PR from the current branch into the default branch. Push the branch first. `summary` fetches `origin` (only `--no-fetch` skips it); the other commands neither fetch nor write.
+- **`pr-create` is the only command that writes.** It opens a PR from the current branch into the default branch. Push the branch first. `summary` fetches `origin` (only `--no-fetch` skips it); the other commands neither fetch nor write. `--small` belongs to `track` only.
 - Exit codes: `0` done; `1` not a git repo, no default branch found, or `pr-create` failed (stderr says why); `2` usage error.
 
 ## Summary
@@ -57,7 +58,7 @@ pr: #12 Fix the thing (fix/thing)
 
 ## Platform
 
-Every setting is read through the shared settings module, [`../settings/README.md`](../settings/README.md), one `get` call per key (it looks at the Checks lines, then `docs/agents/workflow-settings.md`, then the defaults; `repo-facts` reads `platform`, `main_branch`, `pr_list_command` and `pr_command`). The module is a sibling folder: if it is missing, every command except `default-branch` stops with `settings module not found` and exit `1` (an installation fault, not a session problem). `repo-facts` only tests whether the settings file exists, for the wording of the failure lines below.
+Every setting is read through the shared settings module, [`../settings/README.md`](../settings/README.md), one `get` call per key (it looks at the Checks lines, then `docs/agents/workflow-settings.md`, then the defaults; `repo-facts` reads `platform`, `main_branch`, `pr_list_command`, `pr_command` and, for `track`, `pr.track`, `code_pattern`, `pr.fast_code_max_lines` and `pr.track.notes_paths`). The module is a sibling folder: if it is missing, every command except `default-branch` stops with `settings module not found` and exit `1` (an installation fault, not a session problem). `repo-facts` only tests whether the settings file exists, for the wording of the failure lines below.
 
 | `platform:` | `prs` runs | `pr_state` runs | `pr-create` runs |
 |---|---|---|---|
@@ -70,8 +71,33 @@ Every platform command runs inside the project folder (`gh` has no `-C`; `az` de
 
 **Failures** in reads never stop a session: the CLI missing, not signed in or failing, no settings file, no `platform:` line, or an unknown platform each give `prs: ? (<why>)` and `pr_state: ? (<why>)` with exit `0`. In `pr-create` the same problems exit `1`.
 
+## Track
+
+`repo-facts <path> track [--small]` tells `/open-pr` how much PR it owes. It is read-only and never fetches: it compares the committed diff of the branch with `origin/<main_branch>` (the [default branch](#default-branch), three-dot, so only this branch's own changes) and prints exactly two lines:
+
+```text
+track: code-fast
+why: code, 42 lines < 100
+```
+
+`track` is one of `fast`, `notes`, `code-fast`, `detail`, `none` (no changes) or `?` (it cannot say; `why` names the problem and the exit code is still `0`). Rules, first match wins:
+
+| # | Rule | Track | `why` |
+|---|---|---|---|
+| 1 | setting `pr.track` is `fast`, `notes`, `code-fast` or `detail` | that value | `forced by pr.track` |
+| 1 | `pr.track` is anything else | `?` | `pr.track is '<value>' (want ...)` |
+| - | no `origin/<main_branch>` | `?` | `no origin/<main>` |
+| - | no changed files | `none` | `no changes against origin/<main>` |
+| 2 | any changed file matches `code_pattern` (an ERE) and `--small` was given | `code-fast` | `code, --small` |
+| 2 | ... else added plus removed lines over **all** changed files are under `pr.fast_code_max_lines` | `code-fast` | `code, 42 lines < 100` |
+| 2 | ... else | `detail` | `code, 240 lines >= 100` |
+| 3 | docs only, and a changed file starts with one of the space-separated prefixes in `pr.track.notes_paths` | `notes` | `docs only, <first file> is under <prefix>` |
+| 4 | else | `fast` | `docs only, no notes path` |
+
+Binary files count 0 lines. With `code_pattern` unset every change counts as docs and `why` says so. A non-numeric `pr.fast_code_max_lines` gives `track: ?`. A forced `pr.track` is checked first, so it answers even when `origin/<main>` is missing. Settings read (through the [settings module](../settings/README.md)): `pr.track`, `code_pattern`, `pr.fast_code_max_lines`, `pr.track.notes_paths`. `/open-pr` calls this command and passes `--small` when the change is small. Exit codes as for the other read commands.
+
 ## How to tell it's working
 
-- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, puts a fake `gh` and `az` first on the `PATH` (the real ones are left off it), and prints one `ok` or `FAIL` line per check (55 checks, about 25 s on Windows). It covers the summary lines, fetch and `--no-fetch`, the commands each adapter builds and the folder they run in, both overrides (with `<base>` and an unfilled template value), every failure line, the settings folder missing, `pr_state` (open, merged, none, closed counted as none, platform unavailable, detached HEAD, both adapters), and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch).
-- Mutation check, done when built: swapping `main` and `master` in the rule, or listing every remote branch as newer, each fails a check; so do putting `merged` before `open` in `pr_state`, or counting a closed PR as merged.
+- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, puts a fake `gh` and `az` first on the `PATH` (the real ones are left off it), and prints one `ok` or `FAIL` line per check (about 80 checks). It covers the summary lines, fetch and `--no-fetch`, the commands each adapter builds and the folder they run in, both overrides (with `<base>` and an unfilled template value), every failure line, the settings folder missing, `pr_state` (open, merged, none, closed counted as none, platform unavailable, detached HEAD, both adapters), and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch), and `track` (each track, forced, invalid forced, `--small`, the 99 and 100 line edge, binary files, committed changes only, no changes, no `origin/<main>`, two output lines).
+- Mutation check, done when built: flipping the `track` rules one at a time (`--small` inverted, `<` to `<=`, notes prefix match, `pr.track` ignored, `none` to `fast`, lines counting added only) each fails a check; swapping `main` and `master` in the rule, or listing every remote branch as newer, each fails a check; so do putting `merged` before `open` in `pr_state`, or counting a closed PR as merged.
 - On a real repo: `sh skills/repo-facts/repo-facts.sh .` prints the summary in about 2 s.

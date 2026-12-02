@@ -6,6 +6,7 @@
 #   sh repo-facts.sh <path> [summary] [--no-fetch]
 #   sh repo-facts.sh <path> default-branch
 #   sh repo-facts.sh <path> prs
+#   sh repo-facts.sh <path> track [--small]
 #   sh repo-facts.sh <path> pr-create --title <t> --body-file <f>    (the only command that writes)
 # Exit codes: 0 done (a platform or fetch problem is a line in the output, not a failure);
 #             1 not a git repo, no default branch, or pr-create failed; 2 usage error.
@@ -15,7 +16,7 @@
 set -u
 
 usage() {
-  echo "usage: sh repo-facts.sh <path> [summary [--no-fetch] | default-branch | prs | pr-create --title <t> --body-file <f>]" >&2
+  echo "usage: sh repo-facts.sh <path> [summary [--no-fetch] | default-branch | prs | track [--small] | pr-create --title <t> --body-file <f>]" >&2
   exit 2
 }
 
@@ -25,11 +26,12 @@ die() { echo "repo-facts: $*" >&2; exit 1; }
 case "$1" in -*) usage ;; esac
 arg_path=$1; shift
 
-cmd= fetch=yes no_fetch= title= body= have_title= have_body=
+small= cmd= fetch=yes no_fetch= title= body= have_title= have_body=
 while [ $# -gt 0 ]; do
   case "$1" in
-    summary|default-branch|prs|pr-create) [ -z "$cmd" ] || usage; cmd=$1 ;;
+    summary|default-branch|prs|track|pr-create) [ -z "$cmd" ] || usage; cmd=$1 ;;
     --no-fetch) no_fetch=1; fetch=no ;;
+    --small) small=1 ;;
     --title) [ $# -ge 2 ] || usage; title=$2; have_title=1; shift ;;
     --body-file) [ $# -ge 2 ] || usage; body=$2; have_body=1; shift ;;
     *) usage ;;
@@ -38,6 +40,7 @@ while [ $# -gt 0 ]; do
 done
 cmd=${cmd:-summary}
 [ -z "$no_fetch" ] || [ "$cmd" = summary ] || usage
+[ -z "$small" ] || [ "$cmd" = track ] || usage
 if [ "$cmd" = pr-create ]; then
   [ -n "$have_title" ] && [ -n "$have_body" ] || usage
   [ -n "$title" ] || die "pr-create: --title is empty"
@@ -187,6 +190,44 @@ pr_create() {
   esac
 }
 
+# The PR track from the branch's committed diff against origin/<main_branch>: two lines,
+# "track: <fast|notes|code-fast|detail|none|?>" and "why: <reason>". Read-only, no fetch.
+track() {
+  tmain=$(default_branch) || die "track: no default branch (no origin/HEAD, main or master)"
+  unknown() { echo "track: ?"; echo "why: $1"; }
+  forced=$(setting pr.track)
+  case "$forced" in
+    "") ;;
+    fast|notes|code-fast|detail) echo "track: $forced"; echo "why: forced by pr.track"; return ;;
+    *) unknown "pr.track is '$forced' (want fast, notes, code-fast or detail)"; return ;;
+  esac
+  has_ref "refs/remotes/origin/$tmain" || { unknown "no origin/$tmain"; return; }
+  files=$(g diff --no-renames --name-only "origin/$tmain...HEAD" 2>/dev/null) || { unknown "git diff against origin/$tmain failed"; return; }
+  [ -n "$files" ] || { echo "track: none"; echo "why: no changes against origin/$tmain"; return; }
+  pattern=$(setting code_pattern)
+  codefile=
+  if [ -n "$pattern" ]; then
+    codefile=$(printf '%s\n' "$files" | grep -E -e "$pattern" 2>/dev/null | head -n 1)
+    printf '%s\n' "$files" | grep -E -q -e "$pattern" 2>/dev/null
+    [ $? -ne 2 ] || { unknown "code_pattern is not a valid regex: $pattern"; return; }
+  fi
+  if [ -n "$codefile" ]; then
+    max=$(setting pr.fast_code_max_lines)
+    case "$max" in ""|*[!0-9]*) unknown "pr.fast_code_max_lines is '$max' (want a number)"; return ;; esac
+    lines=$(g diff --no-renames --numstat "origin/$tmain...HEAD" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
+    if [ -n "$small" ]; then echo "track: code-fast"; echo "why: code, --small"
+    elif [ "$lines" -lt "$max" ]; then echo "track: code-fast"; echo "why: code, $lines lines < $max"
+    else echo "track: detail"; echo "why: code, $lines lines >= $max"; fi
+    return
+  fi
+  for p in $(setting pr.track.notes_paths); do
+    hit=$(printf '%s\n' "$files" | awk -v p="$p" 'index($0, p) == 1 { print; exit }')
+    if [ -n "$hit" ]; then echo "track: notes"; echo "why: docs only, $hit is under $p"; return; fi
+  done
+  if [ -n "$pattern" ]; then echo "track: fast"; echo "why: docs only, no notes path"
+  else echo "track: fast"; echo "why: no code_pattern set, all changes counted as docs"; fi
+}
+
 summary() {
   remote=$(g remote get-url origin 2>/dev/null) || remote=
   fetch_line=
@@ -233,5 +274,6 @@ case "$cmd" in
   summary) summary ;;
   default-branch) default_branch || die "no default branch (no origin/HEAD, main or master)" ;;
   prs) prs ;;
+  track) track ;;
   pr-create) pr_create ;;
 esac
