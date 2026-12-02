@@ -80,6 +80,22 @@ missed_save() {
     echo "missed_save: yes"
 }
 
+# When this branch has no note: one "other_note: <branch>: <Next line or ->" line per branch in
+# repo-facts' newer_branches whose origin copy holds its own session note, newest first. A
+# session saved from another worktree or before switching branches is found this way.
+other_notes() {
+  newer=$(summary_value newer_branches)
+  [ -n "$newer" ] && [ "$newer" != - ] || return 0
+  printf '%s\n' "$newer" | tr ',' '\n' | while read -r ref; do
+    [ -n "$ref" ] || continue
+    b=${ref#origin/}
+    path="workspace/sessions/$(printf '%s' "$b" | tr '/' '-').md"
+    text=$(g show "$ref:$path" 2>/dev/null) || continue
+    v=$(printf '%s\n' "$text" | awk '{ sub(/\r$/, "") } index($0, "Next: ") == 1 { print substr($0, 7); exit }')
+    echo "other_note: $b: ${v:--}"
+  done
+}
+
 # One "map: <map.md path>: <frontier>" line per active map (workspace/maps/*/map.md whose
 # Status is not closed). The frontier is the decision numbers whose Status is open and whose
 # Blocked by numbers are all resolved, or "-" when there are none.
@@ -152,6 +168,7 @@ read_facts() {
     missed_save
   else
     echo "note: none"
+    other_notes
   fi
   maps
   [ -z "$end" ] || end_commits

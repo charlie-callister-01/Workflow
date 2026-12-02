@@ -51,8 +51,29 @@ check "top LOG line" 'has "log: ## 2026-11-30: first session"'
 check "LOG line already on main" 'has "log_on_main: yes"'
 check "no note" 'has "note: none" && lacks next && lacks check && lacks missed_save'
 check "no map line without workspace/maps" 'lacks map'
+check "no newer branches: no other_note" 'lacks other_note'
 
-
+# 1b. No note here, but newer branches on origin hold their own notes (saved from another
+#     worktree): one other_note line per such branch, with its Next: line or "-".
+other_branch() { # other_branch <branch> <day> <file=text>
+  b=$1 d=$2; shift 2
+  git_ -C "$tmp/seed" checkout -q -b "$b" main
+  for kv in "$@"; do f=${kv%%=*}; mkdir -p "$(dirname "$tmp/seed/$f")"; printf '%s\n' "${kv#*=}" > "$tmp/seed/$f"; done
+  git_ -C "$tmp/seed" add -A
+  GIT_COMMITTER_DATE="2030-01-0${d}T00:00:00" git_ -C "$tmp/seed" commit -qm "docs: save session"
+  git_ -C "$tmp/seed" push -q origin "$b" 2>/dev/null
+  git_ -C "$tmp/seed" checkout -q main
+}
+other_branch feature/y 3 "workspace/sessions/feature-y.md=# Session note: feature/y
+Next: finish ticket 05."
+other_branch chore/z 2 "workspace/sessions/chore-z.md=# Session note: chore/z"
+other_branch feature/w 1 "w.txt=no note here"
+run "$proj"
+check "read with newer branches exits 0" 'rc 0'
+check "other_note with the branch's Next: line" 'has "other_note: feature/y: finish ticket 05."'
+check "other_note without a Next: line reads -" 'has "other_note: chore/z: -"'
+check "a newer branch with no note gives no line" '! grep -q "^other_note: feature/w" "$tmp/out"'
+check "other_note lines newest first, right after note: none" '[ "$(grep -A2 -x "note: none" "$tmp/out" | tail -n 2 | cut -d: -f2 | tr -d " " | tr "\n" ,)" = "feature/y,chore/z," ]'
 
 # 2. A note with Next: and Check: lines, saved with a LOG line that is only on the branch.
 mkdir -p "$proj/workspace/sessions"
@@ -72,6 +93,7 @@ check "LOG line only on the branch" 'has "log: ## 2026-12-01: this session" && h
 check "note path" 'has "note: $note"'
 check "Next: and Check: lines" 'has "next: write the README." && has "check: sh skills/session-facts/test.sh"'
 check "saved note: no missed save" 'lacks missed_save'
+check "own note: no other_note lines" 'lacks other_note'
 
 
 # 3. Missed save: commits after the note's last commit count only when they touch

@@ -30,12 +30,20 @@ missed_save: yes
 map: workspace/maps/my-effort/map.md: 02, 05
 ```
 
+On a branch with no note (such as `main` after a session saved from a worktree), `note: none` is followed by the newer branches that hold one:
+
+```text
+note: none
+other_note: feature/p1-i-checks: ticket 05 on this branch.
+```
+
 | Line | Meaning |
 |---|---|
 | `log` | the top LOG line: the first `## ` line of `docs/LOG.md` in the working tree; `none` when there is no LOG or no line |
 | `log_on_main` | `yes` when that exact line is in `origin/<main_branch>:docs/LOG.md`, else `no`; left out when `log` is `none` |
 | `note` | the session note's path, `workspace/sessions/<branch with / replaced by ->.md`, or `none` (also when HEAD is detached) |
 | `next`, `check` | the note's first `Next: ` and `Check: ` lines, without the label; `-` when the note has none. Only when there is a note |
+| `other_note` | only when `note` is `none`: one `other_note: <branch>: <Next line or ->` line per branch in `newer_branches` whose `origin/` copy holds its own session note, newest first. A session saved from another worktree, or before the clone switched branch, is found this way; no line when none has a note |
 | `missed_save` | only `missed_save: yes`, when this branch has commits after the last commit that touched the note that touch something beyond the note and `docs/LOG.md`. Merges, and the commits a merge brings in, are skipped (`--first-parent --no-merges`). Left out when the note was never committed |
 | `map` | one line per active map, `workspace/maps/<effort>/map.md` whose `Status:` is not `closed`: `<path>: <frontier>`, the decision numbers whose `Status:` is `open` and whose `Blocked by:` numbers are all `resolved`, or `-` when there are none. No line without an active map |
 | `commit` | `--end` only: one `commit: <short hash> <subject>` line per commit since the last commit that changed `docs/LOG.md` (since `origin/<main_branch>` when none did), oldest first, merges skipped |
@@ -80,6 +88,6 @@ Exit codes: `0` done (also when the push failed); `1` not a git repo, `repo-fact
 
 ## How to tell it's working
 
-- `sh skills/session-facts/test.sh` builds throwaway repos with a bare remote in a temp folder and prints one `ok` or `FAIL` line per check (55 checks, about 60 s on Windows). It covers the pass-through of every `repo-facts` line, no note, a note with `Next:` and `Check:`, a missed save, a save-only commit and a LOG-only commit that must not flag, a merge of `main` that must not flag, the LOG line on the branch versus on `main`, active, closed and status-less maps with their frontier, `--end` commits, no LOG, and the usage and repo errors; for `save` and `fold`: a new LOG line, an amend (a new commit, never `--amend`), nothing changed, a line already on `main`, yesterday's line, a rebase onto a `main` with another session's line, the refusals on `main` and a detached HEAD, the first push setting the upstream, a failed push, only the note and LOG committed, no LOG file, fold deleting the note, and the usage errors.
-- Mutation check, done when built: breaking any one rule (the amend-today test, the on-`main` test, the insert position, the upstream choice, the push-failure exit code, the note's path, the fold deletion, either refusal, the commit paths, `commit: none`, the top LOG line, comparing with `origin/<main_branch>`, the note's file name, the `Next:` line, either exclusion or the merge skip in `missed_save`, the closed-map skip, the open-only frontier, the blockers, the `--end` order or range) fails a check.
+- `sh skills/session-facts/test.sh` builds throwaway repos with a bare remote in a temp folder and prints one `ok` or `FAIL` line per check (62 checks, about 70 s on Windows). It covers the pass-through of every `repo-facts` line, no note, newer branches with and without their own note (`other_note`), a note with `Next:` and `Check:`, a missed save, a save-only commit and a LOG-only commit that must not flag, a merge of `main` that must not flag, the LOG line on the branch versus on `main`, active, closed and status-less maps with their frontier, `--end` commits, no LOG, and the usage and repo errors; for `save` and `fold`: a new LOG line, an amend (a new commit, never `--amend`), nothing changed, a line already on `main`, yesterday's line, a rebase onto a `main` with another session's line, the refusals on `main` and a detached HEAD, the first push setting the upstream, a failed push, only the note and LOG committed, no LOG file, fold deleting the note, and the usage errors.
+- Mutation check, done when built: breaking any one rule (the amend-today test, the on-`main` test, the insert position, the upstream choice, the push-failure exit code, the note's path, the fold deletion, either refusal, the commit paths, `commit: none`, the top LOG line, comparing with `origin/<main_branch>`, the note's file name, the `Next:` line, the `other_note` call, its note-exists skip and its `Next:` text, either exclusion or the merge skip in `missed_save`, the closed-map skip, the open-only frontier, the blockers, the `--end` order or range) fails a check.
 - On a real repo: `sh skills/session-facts/session-facts.sh .` prints the summary plus the session lines in about 3 s.
