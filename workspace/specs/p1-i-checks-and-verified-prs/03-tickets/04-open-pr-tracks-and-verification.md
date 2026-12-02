@@ -32,4 +32,6 @@ Defaults stated in `/open-pr`'s and `/start-session`'s prose move to the default
 
 ## Check
 
-After `sh scripts/copy-skills` in home picks up this branch's skills (`--beta <branch>`), `/open-pr` on the tickets 01 to 03 branch prints `track: detail` and writes a `## Verification` with `sh skills/settings/test.sh` run and its output tail, plus the settings in force. That PR is the first real one; ticket 06 records it.
+After the tickets 01 to 03 PR merges and `sh scripts/copy-skills` runs in home (production then has the settings module and `track`), this ticket's own PR is opened with the new `/open-pr`: it prints the track and why and writes a `## Verification` with its check run and the output tail, plus the settings in force. Ticket 06 records it.
+
+Order (agreed 2026-12-02): `copy-skills --beta` can't prove it earlier, because `open-pr-beta` finds production's `repo-facts` next to it, which has no `track`. The tickets 01 to 03 PR is opened with the old `/open-pr` and a hand-written `## Verification` holding its fixture test output.
