@@ -2,6 +2,9 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-02
+- `/save-session` makes a `chore/<slug>` branch when it finds itself on the main branch or a detached HEAD, carrying the uncommitted work, instead of stopping; `session-facts save` still refuses the main branch as a backstop. Why: the owner asked for saving to work without branching by hand first.
+
 ## 2026-12-01
 - P1-h ticket 05: `/save-session` (new, core: writes the session note and the LOG line through `session-facts save`, reports `commit:` and `push:`, lists what is still uncommitted, says "safe to clear"); `/start-session` makes one `session-facts` call and reads no README, reads STATUS and HANDOFF only where the settings name them and the files exist, and takes the next step from the note, else the map frontier, else the LOG line; `/end-session` folds the note into the final LOG line when `pr_state` is open or merged, else runs `/save-session`; `/open-pr` rebases on `origin/<main_branch>` and pushes `--force-with-lease` first (the agent's only force push, on its own session branch); `docs/LOG.md merge=union` in `.gitattributes` and a new `templates/.gitattributes`; `Install-Workflow.ps1` copies the template and includes `save-session` in `core`; glossary: Session note location. README, USING and SETUP skill lists updated. Why: spec decisions 8 to 12 and 14.
 - P1-h ticket 04: `session-facts` write commands, `save` and `fold`: the one LOG rule (amend today's line only when it isn't on `origin/<main_branch>`, else add a line at the top), the session note written to `workspace/sessions/<branch>.md`, a commit (`docs: save session` or `docs: end of session`), and a push that sets the upstream the first time and survives failure (`push: failed (<why>)`, exit 0); refused on the main branch; fixture test, mutation-checked. Why: spec decisions 4 to 6, one script owns the session note and the LOG line.
