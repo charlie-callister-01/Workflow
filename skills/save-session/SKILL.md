@@ -11,5 +11,5 @@ tier: core
 2. **Note words.** Write `session-note.md` (in the `session-facts` folder) for this branch to a temp file: five headings, one `Next:` line, one `Check:` line (the check itself, or the path to the ticket or spec that holds it). If a note exists (`note:` is a path), start from it and update it. Point to facts git or the platform hold (branches, PRs, commits, `dirty`); never copy them in. About 15 lines.
 3. **LOG words.** One line of words only (the script adds `## <today>:`). A save on the same day replaces that day's line, so the words cover the whole day's work on this branch so far, not just what changed since the last save.
 4. **Save.** `session-facts <path> save --note <temp file> --log "<words>"`.
-5. **Report.** Show its `commit:` and `push:` lines. If `push: failed (...)`: say the commit is kept and not pushed. List anything still uncommitted (`dirty` from `session-facts <path>`; the files from `git -C <path> status --short`).
+5. **Report.** Show its `commit:` and `push:` lines. If `push: failed (...)`: say the commit is kept and not pushed. List anything still uncommitted (`git -C <path> status --short`).
 6. Say plainly: "Safe to clear." Nothing else: no branch sweeps, no reminders.
