@@ -102,17 +102,17 @@ Intro text that is not part of the table.
 EOF
 
 reg="$home/AGENTS.md"
-h5="name${T}path${T}url${T}kind${T}what"
-h13="$h5${T}present${T}instructions${T}branch${T}settings${T}version${T}track${T}behind${T}note"
+h5="name${T}path${T}url${T}kind${T}what${T}short"
+h13="name${T}path${T}url${T}kind${T}what${T}present${T}instructions${T}branch${T}settings${T}version${T}track${T}behind${T}note${T}short"
 row() { printf '%s\t%s\t%s\t%s\t%s' "$1" "$2" "$3" "$4" "$5"; }
-st() { printf '\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' "$@"; }
+st() { printf '	%s	%s	%s	%s	%s	%s	%s	%s	%s' "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "${9:--}"; }
 
 # 1. list.
 run list --header "$reg"
 check "list exits 0, header plus 11 rows" 'rc 0 && lines 12 && [ "$(head -1 "$tmp/out")" = "$h5" ]'
-check "list: own row first, derived" '[ "$(sed -n 2p "$tmp/out")" = "$(row home "$home" https://example.invalid/home.git personal "home repo (this registry)")" ]'
-check "list: path collapsed, backticks removed" 'want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")" && want "$(row betarepo "$tmp/betarepo" https://example.invalid/beta.git personal "on the beta track")"'
-check "list: spaces in a path, - for no url, empty url becomes -" 'want "$(row spaced "$tmp/repo with space" https://example.invalid/s.git personal "path with spaces")" && want "$(row gone "$tmp/gone" - shared missing)"'
+check "list: own row first, derived" '[ "$(sed -n 2p "$tmp/out")" = "$(row home "$home" https://example.invalid/home.git personal "home repo (this registry)")${T}-" ]'
+check "list: path collapsed, backticks removed" 'want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")${T}-" && want "$(row betarepo "$tmp/betarepo" https://example.invalid/beta.git personal "on the beta track")${T}-"'
+check "list: spaces in a path, - for no url, empty url becomes -" 'want "$(row spaced "$tmp/repo with space" https://example.invalid/s.git personal "path with spaces")${T}-" && want "$(row gone "$tmp/gone" - shared missing)${T}-"'
 check "list: next section not read" '! grep -q "^ignored" "$tmp/out"'
 run list "$reg"
 check "list without --header has no header" 'rc 0 && lines 11'
@@ -202,6 +202,64 @@ check "every problem gets its own stderr line" 'rc 1 && noout && [ "$(awk "END {
 etable e17 '## Other repos' "$HDR" "$SEP" '| a | ../a | - | personal | x |'
 run list "$ereg"
 check "a valid minimal table passes" 'rc 0 && lines 2'
+
+# 5b. The optional sixth column, short.
+H6='| name | path | clone URL | kind | what it is | short |'
+S6='|---|---|---|---|---|---|'
+six="$tmp/six"; mkdir -p "$six/docs/agents"; git_ init -q "$six"
+printf '%s\n' '# Workflow settings' '' "- workflow_version: $c1" '- registry_short: sx  # my short' > "$six/docs/agents/workflow-settings.md"
+git_ -C "$six" add -A; git_ -C "$six" commit -qm settings
+printf '%s\n' '## Other repos' '' "$H6" "$S6" \
+  '| seeded | ../seeded | https://example.invalid/seeded.git | personal | seeded repo | sd |' \
+  '| v1 | ../v1 | - | shared | v1 repo |  |' \
+  '| gone | ../gone | - | shared | missing | Gn-1 |' > "$six/AGENTS.md"
+# (the Gn-1 row is invalid on purpose here; fixed below)
+sed -i 's/| Gn-1 |/| gn-1 |/' "$six/AGENTS.md"
+s6="$six/AGENTS.md"
+run list --header "$s6"
+check "six columns, list: short last, empty cell is -, own short from registry_short (comment ignored)" 'rc 0 && lines 5 && [ "$(head -1 "$tmp/out")" = "$h5" ] && want "$(row six "$six" - personal "home repo (this registry)")${T}sx" && want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")${T}sd" && want "$(row v1 "$tmp/v1" - shared "v1 repo")${T}-" && want "$(row gone "$tmp/gone" - shared missing)${T}gn-1"'
+run status --header --toolbox "$tbr" "$s6"
+check "six columns, status: short after the note column" 'rc 0 && lines 5 && [ "$(head -1 "$tmp/out")" = "$h13" ] && want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production 3 - sd)" && want "$(row gone "$tmp/gone" - shared missing)$(st missing - - - - - - - gn-1)"'
+run list --only SD "$s6"
+check "--only by short, upper case" 'rc 0 && lines 1 && want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")${T}sd"'
+run list --only SiX "$s6"
+check "--only by name in mixed case; the own short works too" 'rc 0 && lines 1 && want "$(row six "$six" - personal "home repo (this registry)")${T}sx"'
+run list --only sx "$s6"
+check "--only by the registry's own short" 'rc 0 && lines 1 && want "$(row six "$six" - personal "home repo (this registry)")${T}sx"'
+run list --only - "$s6"
+check "--only - does not match the empty shorts" 'rc 1 && noout'
+run list --only zz "$s6"
+check "--only unknown short: exit 1" 'rc 1 && noout && errhas "zz"'
+etable six2 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | ab |'
+run list "$ereg"
+check "six columns, registry_short absent: own short is -" 'rc 0 && want "$(row six2 "$tmp/regs/six2" - personal "home repo (this registry)")${T}-" && want "$(row a "$tmp/regs/a" - personal x)${T}ab"'
+etable e20 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | Up |'
+etest "error: short with upper case" "line 4: short \"Up\" must be lowercase"
+etable e21 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | a_b |'
+etest "error: short with a bad character" "line 4: short \"a_b\" must be lowercase"
+etable e22 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | q |' '| b | ../b | - | personal | x | Q |'
+etest "error: short clash is case-insensitive (the second is also invalid)" "line 5: short \"Q\" must be lowercase"
+etable e23 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | q |' '| b | ../b | - | personal | x | q |'
+etest "error: two rows with the same short" "line 4: short \"q\" clashes with the short on line 5"
+etable e24 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | bb |' '| bb | ../b | - | personal | x | ok |'
+etest "error: short equal to another row's name" "line 4: short \"bb\" clashes with the name \"bb\" on line 5"
+etable e31 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | bb |' '| BB | ../b | - | personal | x | - |'
+etest "error: short clashes with a name in a different case" "line 4: short \"bb\" clashes with the name \"BB\" on line 5"
+etable e25 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | e25 |'
+etest "error: short equal to the registry repo's own name" "line 4: short \"e25\" clashes with the registry repo's own name"
+etable e26 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | sx |'
+printf '%s\n' '- registry_short: sx' > /dev/null
+mkdir -p "$tmp/regs/e26/docs/agents"; printf '%s\n' '- registry_short: sx' > "$tmp/regs/e26/docs/agents/workflow-settings.md"
+etest "error: short equal to the registry's own short" "line 4: short \"sx\" clashes with the registry repo's own short"
+etable e27 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x |'
+etest "error: six-column header but a five-cell row" "line 4: row has 5 cells, needs exactly 6"
+etable e28 '## Other repos' "$HDR" "$SEP" '| a | ../a | - | personal | x | ab |'
+etest "error: five-column header but a six-cell row" "line 4: row has 6 cells, needs exactly 5"
+etable e29 '## Other repos' "$H6" "$SEP" '| a | ../a | - | personal | x | ab |'
+etest "error: six-column header with a five-column separator" "line 3: second row must be the separator"
+etable e30 '## Other repos' "$HDR" "$SEP" '| a | ../a | - | personal | x |'
+mkdir -p "$tmp/regs/e30/docs/agents"; printf '%s\n' '- registry_short: Bad_One' > "$tmp/regs/e30/docs/agents/workflow-settings.md"
+etest "error: registry_short with bad characters" "registry_short \"Bad_One\""
 
 # 6. Usage errors.
 run list "$tmp/no-such-file.md"

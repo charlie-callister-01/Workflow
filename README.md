@@ -77,6 +77,7 @@ Preset and platform are chosen separately. Details: `presets/`, `platforms/`.
 | `save-session` | core | Save the session note and LOG line, commit, push, "safe to clear" |
 | `end-session` | core | Fold the session note into the LOG line when the PR is open or merged, else save |
 | `open-pr` | core | The one way to open a PR: rebase first, body, explainer for code, platform PR command |
+| `idea` | core | Capture an idea into the home repo's inbox without using the session's context |
 | `pr-explainer` | optional | HTML explainer of a branch as an Artifact |
 | `thermo-nuclear-code-quality-review` | optional | Very strict maintainability review at the end of a phase |
 | `day-log` | optional | End-of-day note in an Obsidian vault |
