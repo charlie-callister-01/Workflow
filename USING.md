@@ -21,7 +21,7 @@ The 21 modules of the [systems map](guides/systems-map.md#3-modules), each with 
 | Toolbox CI and lint | gitleaks, `lint-skills`, `ci.skip_docs`, branch protection | P1, P2 | live | - |
 | Evidence | marker reader, trial files, weekly review | P1, P2 | in progress | - |
 | Hooks | `.githooks/` refusing `main`, private-terms pre-push | P1, P2 | partly live | - |
-| Repo map | `/map-repo`: repo map and drift report | P2 | not started | - |
+| Repo map | `/map-repo` (optional): writes `docs/agents/repo-map.md`, the drift list and an audit table from `skills/map-repo/layout.tsv` | P2 | built, first runs pending | - |
 | Shipping | `pr-facts`, `ci-watch`, `sync-main`, Show / Ask | P3 | not started | - |
 | Refit and migrations | update path, migration files, v2 migration | P4 | not started | - |
 | Seeds | profile questions, seed files, placeholder scan | P4 | not started | - |
