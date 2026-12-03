@@ -14,13 +14,13 @@ run() { capture sh "$script" "$@"; out=$(cat "$tmp/out"); }
 expect() {
   name=$1 want=$2; shift 2
   run "$@"
-  check "$name" 'rc 0 && [ "$out" = "$want" ]' || echo "     want: [$want]"
+  check "$name" 'rc 0 && [ "$out" = "$want" ]' || { echo "     want: [$want]"; echo "     got:  [$out] rc=$(cat "$tmp/rc")"; }
 }
 # expect_rc <name> <exit-code> <args...>
 expect_rc() {
   name=$1 want=$2; shift 2
   run "$@"
-  check "$name" 'rc "$want"'
+  check "$name" 'rc "$want"' || echo "     rc=$(cat "$tmp/rc"), want $want"
 }
 
 newrepo() { mkdir -p "$tmp/$1/docs/agents"; git -C "$tmp/$1" init -q; }

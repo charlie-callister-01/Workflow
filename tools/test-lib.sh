@@ -14,8 +14,11 @@
 # A module's own helpers (its `run`, fixtures, extra matchers) stay in its test file.
 
 fails=0
-tmp=$(cd "$(mktemp -d)" && pwd)
-trap 'rm -rf "$tmp"' EXIT INT TERM
+tmp=$(mktemp -d) || exit 1
+tmp=$(cd "$tmp" && pwd) || exit 1
+[ -d "$tmp" ] || exit 1
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 130' INT TERM   # the EXIT trap then removes $tmp, once
 
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }

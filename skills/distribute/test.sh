@@ -118,8 +118,8 @@ check "real folder refused" '[ "$(cat "$tmp/rc")" = 1 ] && grep -q "real folder"
 
 # 8. Missing Pocock clone: clone command printed, nothing changed.
 home4="$tmp/home4"; mkdir -p "$home4"
-sh "$script" --toolbox "$tb" --pocock "$tmp/nope" --target home --to "$home4" > "$tmp/out" 2> "$tmp/err"; rc=$?
-check "missing clone refused with command" '[ "$rc" = 1 ] && grep -q "git clone https://github.com/mattpocock/skills.git" "$tmp/err" && [ ! -e "$home4/.agents" ]'
+capture sh "$script" --toolbox "$tb" --pocock "$tmp/nope" --target home --to "$home4"
+check "missing clone refused with command" 'rc 1 && grep -q "git clone https://github.com/mattpocock/skills.git" "$tmp/err" && [ ! -e "$home4/.agents" ]'
 
 # 9. Global target: global tier only, workflow-repo.txt, old installs adopted.
 g="$tmp/global"; mkdir -p "$g/glob"; echo old > "$g/glob/workflow-repo.txt"
@@ -160,7 +160,7 @@ run --target home --to "$home"
 check "clean toolbox: exit 0, no refuse count" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^plan: [0-9]* copy, [0-9]* replace, [0-9]* remove, [0-9]* skip$"'
 
 # 11. Usage errors.
-sh "$script" --target nowhere > /dev/null 2>&1; rc=$?
-check "bad target is a usage error" '[ "$rc" = 2 ]'
+capture sh "$script" --target nowhere
+check "bad target is a usage error" 'rc 2'
 
 finish
