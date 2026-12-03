@@ -6,23 +6,7 @@ Entry shape: `### <severity>: <title>`, then Where, Problem, Why it matters, Fix
 
 ## P1 Move to home (review 2026-12-02)
 
-Three of the twelve findings were fixed with the backlog's first PR (the two `note:` lines, the hard-coded LOG and note paths, `main_branch` as two sources of truth). Scheduling (P1 roadmap refresh, 2026-12-03): the two High entries as P2-j Refactor highs, before P2-b; the unneeded fetches as P2-k, after P2-j; the shared test harness with P2-c Toolbox CI; the rest when their module next changes.
-
-### High: repos-registry keeps a second settings parser
-
-- **Where:** `skills/repos-registry/repos-registry.sh`, `kv()`; `skills/settings/settings.sh`, `parse()`.
-- **Problem:** `kv()` re-implements the `- key: value` line rules (backticked values, `# comment` stripping, `<placeholder>` as unset). Its own comment says it "mirrors repo-facts' setting() parsing until the P1-i settings resolver replaces both"; P1-i shipped and the copy stayed. The copies have already drifted (`^[-*] +` against `^[-*][ \t]+`; key matched by prefix against a key regex; `kv` can scope to a `## ` section, `parse` can't).
-- **Why it matters:** the settings module was built to be the one reader of settings lines (decision 0020, one home per fact). A change to the line format now has to be made twice, and a mismatch shows up only as a wrong `version` or `track` column in `status`.
-- **Fix:** move the line rule into one awk file in the settings folder (e.g. `skills/settings/parse.awk`, with an optional section variable) used by `settings.sh parse()` and by `repos-registry kv()`. repos-registry still feeds it text from `git show <ref>:<file>` (it reads other repos at a ref, which `settings get` can't). Delete the stale comment.
-- **Size:** M
-
-### High: platform adapters are case statements spread over three functions
-
-- **Where:** `skills/repo-facts/repo-facts.sh`, `prs()`, `pr_state()`, `pr_create()`, `list_with()`.
-- **Problem:** each function has its own `case "$platform" in github) ... azure) ...` with its own sign-in check (`gh auth status` / `az account show`, written four times), and `pr_state()` re-implements `list_with()`'s capture-format-or-report-first-error block inline. The adapters exist only as scattered branches.
-- **Why it matters:** P3 Shipping adds `pr-facts`, `sync-main` and `ci-watch` through these same adapters (roadmap P3). Each one adds another two-way case and another sign-in check, so the file grows branch by branch.
-- **Fix:** one function per adapter operation, chosen once: `resolve_platform` also checks sign-in and sets `$why`; then `github_open_prs`, `github_branch_prs`, `github_create` and the `azure_` twins hold only the CLI call. `prs`/`pr_state` become one shared `run_listing <label> <formatter> <adapter fn>` (generalising `list_with`), with no `case` left outside the adapter selection.
-- **Size:** M
+Three of the twelve findings were fixed with the backlog's first PR (the two `note:` lines, the hard-coded LOG and note paths, `main_branch` as two sources of truth). Scheduling (P1 roadmap refresh, 2026-12-03): the two High entries were fixed in P2-j Refactor highs and removed; the unneeded fetches as P2-k, after P2-j; the shared test harness with P2-c Toolbox CI; the rest when their module next changes.
 
 ### Medium: session-facts fetches and lists PRs when it only needs the branch
 
