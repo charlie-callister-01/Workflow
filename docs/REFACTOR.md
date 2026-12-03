@@ -16,14 +16,6 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Fix:** right after argument parsing, set the policy once as plain variables (`skills_dir`, `take_pocock`, `take_script_folders`, `make_junction`, `stamp_repo_file`, `adopt_legacy`) in one `case "$target"`. The steps then read the variables, not the target name. Pass the version and a `beta`/`main` mode to `stage_toolbox` as explicit arguments. Split `main()` along its numbered steps (stage, plan, apply, junction) while doing it.
 - **Size:** M
 
-### Low: the session-project paragraph is copied into three skills
-
-- **Where:** `skills/save-session/SKILL.md`, `skills/end-session/SKILL.md`, `skills/open-pr/SKILL.md` (opening paragraph); `skills/start-session/SKILL.md` step 0 (a variant).
-- **Problem:** "the repo named in the conversation; else the current folder if it has `docs/agents/workflow-settings.md`; else ask. Never guess... first line `Session project: ...`... `git -C <path>`", plus the "script folder next to this skill's folder" sentence, is restated word for word.
-- **Why it matters:** one rule in three copies. A change (for example, resolving a `short` from the registry, as `/start-session` already does) has to be made three times and will drift.
-- **Fix:** keep one wording, the same in each skill (it must stay inline: the model applies it before reading anything). Check all three against one line in the session-facts README when any one changes. Don't add a shared file the skills must load.
-- **Size:** S
-
 ### Low: the five test.sh files each carry their own harness
 
 - **Where:** `skills/distribute/test.sh`, `repo-facts/test.sh`, `repos-registry/test.sh`, `session-facts/test.sh`, `settings/test.sh`.

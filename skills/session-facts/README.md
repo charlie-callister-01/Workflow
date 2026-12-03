@@ -4,6 +4,8 @@ A shared script folder, not a skill: it has no `SKILL.md`, and other skills call
 
 It needs POSIX `sh`, `git`, `awk` and `sed`, all of which come with Git for Windows, and [`repo-facts`](../repo-facts/README.md) beside this folder (`../repo-facts/repo-facts.sh`). It reads the LOG path from the `log_file` setting through the [settings module](../settings/README.md) (a sibling folder; default `docs/LOG.md` in its `defaults.md`; missing module: exit `1`). Every `docs/LOG.md` below means that file.
 
+**Keep identical:** the session-project paragraph (from `**Session project:**` to its first `git -C <path>`.) lives inline in `/save-session`, `/end-session` and `/open-pr` and must stay word for word the same, so change it in all three; `tools/lint-skills` fails when they differ.
+
 ## Usage
 
 ```text
