@@ -48,6 +48,7 @@ Where state lives. Start and end-session read STATUS and HANDOFF only when these
 | Setting | Default | In defaults.md | Used by | What it changes | Guide |
 |---|---|---|---|---|---|
 | `log_file` | `docs/LOG.md` | yes | session-facts, end-session | the session LOG, one line per session | [Session bookends](guides/session-bookends.md) |
+| `ideas_file` | `workspace/ideas.md` | yes | idea (batch) | the ideas file the inbox batch files backlog ideas into, with its `## Log` and `## Dropped` sections; a missing file is created | P2-i Idea batch (roadmap) |
 | `status_file` | `docs/STATUS.md` | no | start/end-session | where the project is now (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
 | `handoff_file` | `docs/HANDOFF.md` | no | start/end-session | what the next session reads first (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
 | `plan_file` | `docs/PLAN.md` | no | end-session | the plan (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
