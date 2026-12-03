@@ -6,7 +6,7 @@ Entry shape: `### <severity>: <title>`, then Where, Problem, Why it matters, Fix
 
 ## P1 Move to home (review 2026-12-02)
 
-Three of the twelve findings were fixed with the backlog's first PR (the two `note:` lines, the hard-coded LOG and note paths, `main_branch` as two sources of truth). Scheduling (P1 roadmap refresh, 2026-12-03): the two High entries as P2-j Refactor highs, before P2-b; the unneeded fetches with P2-b Evidence; the shared test harness with P2-c Toolbox CI; the rest when their module next changes.
+Three of the twelve findings were fixed with the backlog's first PR (the two `note:` lines, the hard-coded LOG and note paths, `main_branch` as two sources of truth). Scheduling (P1 roadmap refresh, 2026-12-03): the two High entries as P2-j Refactor highs, before P2-b; the unneeded fetches as P2-k, after P2-j; the shared test harness with P2-c Toolbox CI; the rest when their module next changes.
 
 ### High: repos-registry keeps a second settings parser
 

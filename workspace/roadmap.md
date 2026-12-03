@@ -2,7 +2,7 @@
 
 v1, 2026-12-01; refreshed 2026-12-03 at the end of P1. This is how the toolbox gets from v1 (tag `v1.0`, [notes/v1.md](../notes/v1.md)) to v2. It is the destination of the toolbox roadmap map, archived at [archive/maps/toolbox-roadmap/](archive/maps/toolbox-roadmap/map.md). Each decision is held in its ticket and its ADR, and this page only links to them ([decision 0023](../docs/adr/0023-roadmap-home-first.md) for the choices made here). How the systems fit together: [guides/systems-map.md](../guides/systems-map.md). Where things live: [docs/agents/repo-map.md](../docs/agents/repo-map.md) (generated) and [decision 0022](../docs/adr/0022-agent-workspace-replaces-scratch.md).
 
-This is a living document. A **roadmap refresh** (reorder, add, remove, mark done) is a small change made here, and one is due at the end of every phase to re-cut the scope of the phases after it from how fast trials actually ran. A question that can't be listed yet gets a new map ([decision 0021](../docs/adr/0021-maps-close-into-a-destination.md)).
+This is a living document. A **roadmap refresh** (reorder, add, remove, mark done) is a small change made here, and one is due at the end of every phase to re-cut the scope of the phases after it from how fast the slices actually ran. A question that can't be listed yet gets a new map ([decision 0021](../docs/adr/0021-maps-close-into-a-destination.md)).
 
 ## Standing principles
 
@@ -13,14 +13,14 @@ The owner's must-haves, used across the workflow. They are guidance, not a check
 3. **Pocock is the base**: grilling with a recommendation per question, maps for foggy work, one vocabulary in `GLOSSARY.md`, spec then tickets then test-first build, fresh-context subagents, `retro` as the ratchet's review.
 4. **Context in layers, a file from every stage** (ICM): read down from `AGENTS.md` and stop when you have enough; load only what the stage lists; every stage leaves a plain, reviewable file; one home per fact, one-way links, audit tables before saving.
 5. **Complementary reviewers and doubt-driven design**: review from more than one fresh context, each with its own angle; before a plan or decision is accepted, a separate context tries to disprove it.
-6. **Build in slices, as modules.** Each system is a module, adopted, switched off or removed on its own, with its dependencies stated ([systems map](../guides/systems-map.md)). Every module comes with **a guide** (what, why, how to use and configure it, how to tell it is working), **settings** in plain files, **a visible trace** (a file, a PR section, a LOG line or a commit) and **an evaluation** (a trial file with a pass condition, [0019](../docs/adr/0019-trials-per-module-weekly-review.md)).
+6. **Build in slices, as modules.** Each system is a module, adopted, switched off or removed on its own, with its dependencies stated ([systems map](../guides/systems-map.md)). Every module comes with **a guide** (what, why, how to use and configure it, how to tell it is working), **settings** in plain files, **a visible trace** (a file, a PR section, a LOG line or a commit) and **an evaluation** (a trial file with a pass condition from P5, [0019](../docs/adr/0019-trials-per-module-weekly-review.md), [0025](../docs/adr/0025-build-first-trial-from-p5-markers-from-a-sweep.md); before that, a line in the phase's bundle record).
 
 ## How to read this page
 
 - **Plan levels** ([0020](../docs/adr/0020-one-home-per-fact.md)): Roadmap > Phase (`P1`) > Slice (`P1-a`) > Map or Spec > Planning folder > Ticket. Refer to a slice by name, number inside: "P1-h Session note".
-- **A slice is one piece of a module that goes live as one trial.** The module carries the guide and settings; the trial carries the trace and the evaluation.
+- **A slice is one piece of a module that goes live on its own.** The module carries the guide and settings; from P5 a trial carries the evaluation, and before that the phase's bundle record carries one line per slice ([0025](../docs/adr/0025-build-first-trial-from-p5-markers-from-a-sweep.md)).
 - **Route** (by the flow table's signal table, [0016](../docs/adr/0016-flow-table-not-router.md)): `spec` (new feature or small feature flow), `map` (decisions can't be listed yet), `small change`, or `in home` (built in the home repo, which has its own plan).
-- **Trials are sized by kind and counted in sessions** (revises 17's one-week default): **quick** (a script, a wording or setting tweak) runs hours to a day, judged over about 3 sessions; **module** (a new skill or script set) about 10 sessions, typically one to two weeks; **whole workflow** (P4's v2 project setup) months, judged over one project's real life cycle. Each trial file sets its own review-by.
+- **Trials start at P5.** They are sized by kind and counted in sessions (revises 17's one-week default): **quick** (a script, a wording or setting tweak) runs hours to a day, judged over about 3 sessions; **module** (a new skill or script set) about 10 sessions, typically one to two weeks; **whole workflow** (P4's v2 project setup) months, judged over one project's real life cycle. Each trial file sets its own review-by.
 - **At most two module or whole-workflow trials live at once**, one per module, never two that share markers or files; quick trials run beside them if they touch other files. Toolbox-facing trials run in this repo first; project-facing ones (seeds, workspace, routing) in one real personal project, "the trial project".
 - **Depends on** gives slice order only; module dependencies live in the systems map.
 - **Status**: `not started`, `in progress`, `live`, `trial`, `promoted`, `dropped`.
@@ -49,24 +49,24 @@ All development moves to the home repo ([0009](../docs/adr/0009-toolbox-home-and
 
 ## P2 Module kit and evidence
 
-The pieces every later trial needs to be delivered and judged. From P2-b on, each new module starts as a trial with a trial file.
+The pieces every later module needs to be delivered and judged. P2 to P4 modules go live without a trial gate, one line per slice in the phase's bundle record ([0025](../docs/adr/0025-build-first-trial-from-p5-markers-from-a-sweep.md)); proper trials start at P5.
 
-Order (P1 refresh, 2026-12-03): P2-j first, then P2-b, since P2-d, P2-g and P2-h wait on it. The slices that depend on nothing in P2 (P2-a, P2-c, P2-e, P2-f, P2-i) go in any gap, as long as the two-live-trials limit holds. P1 had no trial gates, so it gives no pace data for re-cutting the later phases; the P2 refresh does that from P2's trials.
+Order (P1 refresh, 2026-12-03): P2-j first, then P2-b, since P2-d and P2-g wait on it. The slices that depend on nothing in P2 (P2-a, P2-c, P2-e, P2-f, P2-i) go in any gap, as long as the two-live-trials limit holds. P1 and P2 have no trial gates, so the P2 refresh re-cuts the later phases from how fast the P1 and P2 slices actually went, using the bundle records.
 
 | # | Slice | From | Depends on | Route | Status |
 |---|---|---|---|---|---|
 | P2-a | **Guides**: `USING.md` as the front door, `CUSTOMISING.md` as the settings list (generated from the settings module's defaults file), `notes/workflow-guide.md` folded in | 10 | P1-b | small change | not started |
-| P2-b | **Evidence**: trial-file format, slim `notes/trials.md`, a markers row from `session-facts --end` into home (`flow: n/a` until Routing is live), the "weekly review due" line in `session-facts`, all through P1-a's marker reader; P1-h judged against P1-a; carries the refactor backlog's "session-facts fetches and lists PRs when it only needs the branch" (same code as `--end`) | [09](archive/maps/toolbox-roadmap/decisions/09-evolution-loop.md) | P1-h, P2-j | spec | not started |
+| P2-b | **Evidence**: the trial template `notes/trials/_template.md`, `notes/trials.md` as an index, a P2 bundle record, and in home a markers sweep (`scripts/markers`, one row per home session into `markers/<machine>.tsv`, `flow: n/a` until Routing is live) through P1-a's marker reader, on a shared commit helper (`scripts/main-commit`, from P2-e); `session-facts` does not change | [09](archive/maps/toolbox-roadmap/decisions/09-evolution-loop.md), [0025](../docs/adr/0025-build-first-trial-from-p5-markers-from-a-sweep.md) | P1-h, P2-j | [spec](specs/p2-b-evidence/spec.md) | in progress |
 | P2-c | **Toolbox CI and lint**: `tools/lint-skills` (Tier 1) in CI, `ci.skip_docs`; branch protection on `main` | 09, 30 | P1-d | small change | not started |
 | P2-d | **Hooks**: `templates/.githooks/` refusing `main`, made from home's P1-k hook and P1-d's private-terms check; `core.hooksPath` at setup and refit | 30, 42 | P2-b | spec | not started |
 | P2-e | **Home E, upkeep**: sweep, machine inventory, permission starters; `day-log` and `vault-note` re-pointed to the knowledge drop folder | 42 | P1-c | in home | not started |
 | P2-f | **Verification tidy**: Risk levels drafts removed from `platforms/*.md`; audit tables at the end of the toolbox's file-writing and shipping skills | 31 | P1-i | small change | not started |
 | P2-g | **Repo map**: `/map-repo` writes `docs/agents/repo-map.md` with a drift report, replacing the generated approximation | [43](archive/maps/toolbox-roadmap/decisions/43-directory-and-design.md) | P2-b | spec | not started |
-| P2-h | **Minimal weekly review**: a home script prints the agenda (trials due, markers since last review) and writes `workspace/reviews/YYYY-Www.md` with keep / tune / drop verdicts; no `retro` yet | 09 | P2-b | small change | not started |
 | P2-i | **Idea batch**: the rest of 41: `/idea` with no text routes the inbox (one table to approve), the `idea` script's `check` mode, `## Log` and `## Dropped` in each ideas file, `/start-session`'s `Ideas:` line and `--push` call; fog: prompt hooks for other agents | [41](archive/maps/toolbox-roadmap/decisions/41-idea-routing.md) | P1-k | spec | not started |
 | P2-j | **Refactor highs**: the two High entries from P1's review in [`docs/REFACTOR.md`](../docs/REFACTOR.md): one settings line parser shared by `settings` and `repos-registry`, and the platform adapters in `repo-facts` as one function per operation chosen once; fixture tests unchanged in output | P1 review | P1 | small change | not started |
+| P2-k | **Session-facts fetch**: `session-facts` fetches and lists PRs when it only needs the branch (the refactor backlog entry, [`docs/REFACTOR.md`](../docs/REFACTOR.md)); fixture tests unchanged in output | P1 review | P2-j | small change | not started |
 
-**Finish:** one module trial has a trial file whose baseline comes from a markers row, and one weekly review file holds a verdict on it.
+**Finish:** the markers file has a row for every home session since P2-b went live, and the trial template exists.
 **Not doing:** changes to what projects carry, apart from the hooks template.
 
 ## P3 Session loop
@@ -79,7 +79,7 @@ The day-to-day loop, trialled in this repo first. Sliced at the roadmap refresh 
 | Session bookends | 2 | 39 | `/end-session` rework with the lesson question; STATUS / HANDOFF migration; `docs/LOG.md merge=union`; home `status` script |
 | Token trimming (ratchet task under Evidence) | - | [20](archive/maps/toolbox-roadmap/decisions/20-what-can-be-measured.md), 34 | session skills trimmed and descriptions cut to about two lines, measured with P2-b's markers |
 
-**Finish:** the last 10 LOG lines in this repo and home come from sessions on the v2 loop, and each P3 trial file has a keep or drop verdict.
+**Finish:** the last 10 LOG lines in this repo and home come from sessions on the v2 loop.
 **Not doing:** project setup changes.
 
 ## P4 Setting up projects
@@ -104,7 +104,7 @@ Ships as v2.x, no new tag.
 
 | Module | From | Notes |
 |---|---|---|
-| Full weekly review | 09 | `/weekly-review`, `retro` on the worst 1 in 5 transcripts, `retro now`, accepted proposals leaving as ideas |
+| Full weekly review | 09 | `/weekly-review` (a home script prints the agenda: trials due, markers since the last review; writes `reviews/YYYY-Www.md` with keep / tune / drop verdicts), "weekly review due" line in `session-facts`, `retro` on the worst 1 in 5 transcripts, `retro now`, accepted proposals leaving as ideas. Takes in the dropped P2-h Minimal weekly review |
 | Monthly and triggers | 09 | seed drift, migration retirement, removal trials |
 | Borrowed-skill trials | [05](archive/maps/toolbox-roadmap/decisions/05-what-to-adopt.md) | doubt-driven review, security, `/interrogate`, one at a time |
 | Browser check | 31 | beta trial with playwright-cli for web projects |
