@@ -2,7 +2,7 @@
 
 One line per session, newest first, written by `/end-session`.
 
-## 2026-12-03: P1 closed (#90); P2 run as parallel lanes with subagents in worktrees: P2-b spec, tickets and markers sweep (#91, #99, #100, home #14), P2-f (#92), P2-j (#93), settings fix (#94), P2-c lint, CI and main ruleset (#95), CHANGELOG/LOG union merge (#96, home #13), P2-a grilled and built (#97), P2-k (#98), P2-e (home #10), distribute lint refusal (#101); REFACTOR Lows #102-#104; P2-i grilled and specced (workspace/specs/p2-i-idea-batch/); next copy-skills, then P2-i tickets 1 and 3 in parallel.
+## 2026-12-03: P1 closed (#90); P2 run as parallel lanes (Sonnet implementers in worktrees, two reviewers per detail PR): P2-b, P2-f, P2-j, P2-c, P2-a, P2-k, P2-e live earlier; test-lib refactor (#106); P2-i grilled, built (home #15, #105, #110), first batch left; P2-d grilled, hooks in the toolbox, home and three projects (#107, #109, Fitness-App #37, knowledge #1, #69, Fitness-App ruleset), home ticket 3 in flight; P2-g grilled, built and live (#108, home #16, map regenerated); next P2-d ticket 3, the first /idea batch, then the P2 refresh.
 
 ## 2026-12-02: P1-j Home C switch-over live and P1-h Session note passed (PRs #84, #85, home #6); P1-k Home D, ideas, next, starting with a grilling against decision 41.
 

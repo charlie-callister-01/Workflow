@@ -1,21 +1,22 @@
 # Session note: chore/p2-session-lanes
 
 ## Scope and decisions
-- P2 run in parallel lanes from home, slices built by Sonnet subagents in their own worktrees, PRs opened from the main session. Ruleset on `main` (id 28650562): PR required, admin bypass.
-- P2-i grilled (two rounds, 15 questions): `workspace/specs/p2-i-idea-batch/spec.md`, 12 decisions, three tickets. Batch runs on the `light` tier (Haiku) with a tier trial; inbox clearing is a re-read-inside-the-loop `main-commit` mode, not a plain `replace` (decision 9).
-- REFACTOR Lows done: #102 (repos-registry `--only`), #103 (settings), #104 (one session-project paragraph, lint-checked), all merged.
-- Ratchet: parallel implementers never edit shared backlog files (`docs/REFACTOR.md`); the main session removes fixed entries after merge (adjacent deletions conflicted on #103 and #104; inbox idea captured).
+- P2 run in parallel lanes from home: Sonnet implementers in worktrees, two read-only reviewers per `detail` PR, Sonnet fix-ups, PRs opened from the main session. Workflow `main` ruleset id 28650562; Fitness-App's main ruleset applied (id 28672881).
+- P2-i (idea batch), P2-d (hooks, 10 decisions) and P2-g (repo map, 10 decisions) grilled and specced: `workspace/specs/p2-i-idea-batch/`, `p2-d-hooks/`, `p2-g-repo-map/`.
+- `idea --check` contract (verbatim idea text, repo-root paths, reason after origin) is written into P2-i ticket 2; the batch skill follows it.
+- Ratchet: implementers never edit shared backlog files; the main session removes fixed REFACTOR entries after merge.
 
 ## Status and next
-- Lane worktrees removed. #102-#104 changed `skills/`: run `sh scripts/copy-skills` in home.
-Next: copy-skills in home, then send Sonnet implementers on P2-i ticket 1 (home: `idea --list/--check/--clear`) and ticket 3 (`/start-session` `Ideas:` line) in parallel; ticket 2 after ticket 1. Then the `tools/test-lib.sh` Low, P2-d and P2-g grillings, then the P2 refresh.
+- Merged today: #105-#110, home #15 and #16, Fitness-App #37, knowledge #1, the private app #69. P2-g live. P2-d: tickets 1, 2, 4 done; ticket 3 (home onto the template, `home-p2d-t3`, branch `chore/githooks-template`) still with its implementer. P2-i: tickets 1-2 done; the first real batch is left.
+Next: review and PR P2-d ticket 3 (then P2-d live); run the first `/idea` batch with the owner over today's inbox (then P2-i live); then the P2 refresh.
 
 ## Files and tree
-- `workspace/specs/p2-i-idea-batch/` (spec and tickets), `workspace/roadmap.md` (P2-i `in progress`), `CHANGELOG.md`.
+- Session branch: specs, ticket statuses, roadmap, bundle record, REFACTOR Lows (distribute installs `test.sh`; three `/map-repo` drift Lows), the regenerated `docs/agents/repo-map.md`.
 
 ## Checks run
-Check: workspace/specs/p2-i-idea-batch/spec.md (Done when)
+Check: workspace/specs/p2-d-hooks/spec.md (Done when) and workspace/specs/p2-i-idea-batch/spec.md (Done when)
 
 ## Open questions
-- Close P2 now, with P2-d, P2-g and P2-i moved into the refresh, or after they are built?
-- Lint wants beta folders named `<skill>-beta`, while distribute installs `beta/skills/<x>` as `<x>-beta`: settle one rule before the first beta skill (#101 report).
+- Close P2 now with the refresh, or after P2-d and P2-i are live (both are close)?
+- Beta folder naming: lint wants `<skill>-beta`, distribute installs `beta/skills/<x>` as `<x>-beta`; settle before the first beta skill.
+- `/pr-explainer` was skipped on `detail` PRs today (#106, #108, #109): keep skipping for test and script refactors, or always run it?
