@@ -1,42 +1,109 @@
 # Customising
 
-Three layers, from cheapest to most work:
+Every setting the toolbox reads, with its default. How to work in a project is in [USING.md](USING.md).
 
-1. **Settings** in the project's `docs/agents/workflow-settings.md`. No skill edits.
-2. **Preset and platform**: switch how much ceremony and which PR/CI home.
-3. **Skills and templates**: edit or add skills here, then copy them into projects.
+Where a setting lives, in the order the [settings module](skills/settings/README.md) reads them (the first one that has a value wins):
+
+1. The `## Checks` section of the project's `AGENTS.md` (the Check-style keys below).
+2. The project's `docs/agents/workflow-settings.md`.
+3. The toolbox's [`skills/settings/defaults.md`](skills/settings/defaults.md).
+
+`sh skills/settings/settings.sh <repo> in-force --source` prints the Checks and PR settings as resolved, with where each came from. Change a setting for one project in that project; change a default only in the toolbox.
+
+**In defaults.md** says whether a default is held in `skills/settings/defaults.md` (yes) or only here and in the setup template (no). Moving the "no" keys into the defaults file, and then generating this page from it, is on [docs/REFACTOR.md](docs/REFACTOR.md). Until then a test keeps the page in step: `sh skills/settings/test.sh` fails when a key in `defaults.md` is missing from the first column below.
+
+Three layers, from cheapest to most work: settings (this page), preset and platform (below), then skills and templates ([DEVELOPING.md](DEVELOPING.md)).
 
 ## 1. Settings
 
-| Setting | Default | Used by | What it changes |
-|---|---|---|---|
-| `owner` | (required) | all | who approves; who the skills wait for |
-| `preset` | `full` | setup-workflow, refit-workflow | which files a new project starts with; no session skill reads it (from P1-h), and seeds replace it (P4) |
-| `platform` | `github` | open-pr, start/end-session | PR and CI commands, text rules |
-| `workflow_version` | set by setup/refit | refit-workflow | the toolbox commit the project last took; refit shows changes since |
-| `workflow_repo` | set by setup | refit-workflow | where the Workflow repo is on this machine |
-| `main_branch` | `main` | all | the protected branch |
-| `branch_prefixes` | `feature/ fix/ chore/ throwaway/ research/` | end-session sweep | naming and what gets tagged before delete |
-| `commit_format` | `type(scope): message (phase N)` | open-pr | PR titles and commits |
-| `test_command` | (required) | end-session, pr-explainer | how tests run |
-| `format_command` | (optional) | AGENTS.md | formatting gate |
-| `code_pattern` | `src/ tests/ tools/` + build files | open-pr, New-AzurePr.ps1 | what counts as code: explainer, review, merge type |
-| `status_file` ... `explainer_dir` | `docs/...` | all | where state lives; start/end-session read STATUS and HANDOFF only when these name them and the files exist |
-| `pr_command`, `pr_list_command` | per platform | open-pr, start/end-session, day-log | how PRs are opened and listed |
-| `azure_org`, `azure_project`, `azure_repo` | (azure only) | New-AzurePr.ps1 | which Azure DevOps project |
-| `vault_folder` | empty = off | day-log, vault-note, pr-explainer | where vault notes go |
-| `vault_project_link`, `vault_workspace_note`, `vault_plan_note` | (optional) | day-log, vault-note | Obsidian links and tracker notes |
+The Guide column links the module's guide where one is written, otherwise the decision or ADR that fixes the setting.
 
-`code_pattern` lives only in `workflow-settings.md`: `New-AzurePr.ps1` reads it from there (its optional `-CodePattern` overrides it for one run).
+### Who and how
+
+| Setting | Default | In defaults.md | Used by | What it changes | Guide |
+|---|---|---|---|---|---|
+| `owner` | (required) | no | all | who approves; who the skills wait for | [0009](docs/adr/0009-toolbox-home-and-knowledge-repos.md) |
+| `preset` | `full` | no | setup-workflow, refit-workflow | which files a new project starts with; no session skill reads it, and seeds replace it (P4) | [0017](docs/adr/0017-seed-files-per-stakes.md) |
+| `platform` | `github` | no | open-pr, repo-facts, start/end-session | PR and CI commands, text rules; `github` or `azure` | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
+| `workflow_version` | set by setup/refit | no | refit-workflow | the toolbox commit the project last took; refit shows changes since | [0012](docs/adr/0012-refit-updates-with-migrations.md) |
+| `workflow_repo` | set by setup | no | refit-workflow | where the Workflow repo is on this machine | [0012](docs/adr/0012-refit-updates-with-migrations.md) |
+
+### Repo
+
+| Setting | Default | In defaults.md | Used by | What it changes | Guide |
+|---|---|---|---|---|---|
+| `main_branch` | `main` | no | all | the protected branch | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
+| `branch_prefixes` | `feature/ fix/ chore/ throwaway/ research/` | no | end-session sweep | naming, and what gets tagged before delete | [0015](docs/adr/0015-one-pr-per-session.md) |
+| `commit_format` | `type(scope): message` (older projects: `... (phase N)`) | no | open-pr | PR titles and commits | [0015](docs/adr/0015-one-pr-per-session.md) |
+| `test_command` | (required) | no | end-session, pr-explainer | how tests run | [0014](docs/adr/0014-verified-means-run-and-shown.md) |
+| `format_command` | (optional) | no | AGENTS.md | formatting gate | [0014](docs/adr/0014-verified-means-run-and-shown.md) |
+| `code_pattern` | `src/ tests/ tools/` plus build files | no | open-pr, `New-AzurePr.ps1` | what counts as code: explainer, review, merge type; lives only in `workflow-settings.md` (`-CodePattern` on the script overrides it for one run) | [0014](docs/adr/0014-verified-means-run-and-shown.md) |
+
+### State files
+
+Where state lives. Start and end-session read STATUS and HANDOFF only when these name them and the files exist.
+
+| Setting | Default | In defaults.md | Used by | What it changes | Guide |
+|---|---|---|---|---|---|
+| `log_file` | `docs/LOG.md` | yes | session-facts, end-session | the session LOG, one line per session | [Session bookends](guides/session-bookends.md) |
+| `status_file` | `docs/STATUS.md` | no | start/end-session | where the project is now (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
+| `handoff_file` | `docs/HANDOFF.md` | no | start/end-session | what the next session reads first (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
+| `plan_file` | `docs/PLAN.md` | no | end-session | the plan (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
+| `phase_file` | `docs/phases/P-NN.md` | no | end-session | each phase's Specs list (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
+| `spec_folder` | `.scratch/pNN-<slug>/` | no | to-spec, implement | where a spec and its tickets live (`full`, `fast-lane`) | [0022](docs/adr/0022-agent-workspace-replaces-scratch.md) |
+| `refactor_backlog` | `docs/REFACTOR.md` | no | thermo review | the one refactor backlog (`full`, `fast-lane`) | [0022](docs/adr/0022-agent-workspace-replaces-scratch.md) |
+| `explainer_dir` | `docs/explainers/` | no | open-pr, pr-explainer | where explainer pages are committed | [0022](docs/adr/0022-agent-workspace-replaces-scratch.md) |
+
+### Platform
+
+| Setting | Default | In defaults.md | Used by | What it changes | Guide |
+|---|---|---|---|---|---|
+| `pr_command` | per platform (`platforms/*.md`) | no | open-pr | how a PR is opened; an override of the platform adapter | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
+| `pr_list_command` | per platform (`platforms/*.md`) | no | open-pr, start/end-session, day-log | how open PRs are listed | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
+| `azure_org` | (azure only) | no | `New-AzurePr.ps1` | the Azure DevOps organisation URL | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
+| `azure_project` | (azure only) | no | `New-AzurePr.ps1` | the Azure DevOps project | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
+| `azure_repo` | (azure only) | no | `New-AzurePr.ps1` | the Azure DevOps repo, often the project name | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
+
+### Checks (in `## Checks` of `AGENTS.md`)
+
+One `stage.knob[.flow]: value` line each; a flow suffix (for example `review.small-change`) wins over the plain key for that flow.
+
+| Setting | Default | In defaults.md | Used by | What it changes | Guide |
+|---|---|---|---|---|---|
+| `verify.check_line` | `required` | yes | open-pr, save-session | every change is defined with a `Check:` line | [0014](docs/adr/0014-verified-means-run-and-shown.md) |
+| `verify.evidence` | `required` | yes | open-pr | a code PR carries the command that was run and its real output | [0014](docs/adr/0014-verified-means-run-and-shown.md) |
+| `review` | `code-review` | yes | open-pr | code PRs get a review pass | [0014](docs/adr/0014-verified-means-run-and-shown.md) |
+| `review.small-change` | `self` | yes | open-pr | a small change is reviewed by the author only | [0014](docs/adr/0014-verified-means-run-and-shown.md) |
+| `autonomy` | `normal` | yes | all | how often the agent asks at decision points | [0014](docs/adr/0014-verified-means-run-and-shown.md) |
+| `ci.skip_docs` | none yet (P4 sets it at setup and refit) | no | CI workflows | `on`: a docs-only change skips CI jobs (this repo sets `on`) | decision 09 |
+
+### PR tracks
+
+Read by `/open-pr` and `repo-facts track`.
+
+| Setting | Default | In defaults.md | Used by | What it changes | Guide |
+|---|---|---|---|---|---|
+| `pr.track` | unset (chosen from the diff) | yes | open-pr, repo-facts | `fast`, `notes`, `code-fast` or `detail` forces one track | [0015](docs/adr/0015-one-pr-per-session.md) |
+| `pr.track.notes_paths` | `docs/adr/ workspace/specs/ workspace/research/` | yes | open-pr, repo-facts | path prefixes where a docs-only PR is the notes track | [0015](docs/adr/0015-one-pr-per-session.md) |
+| `pr.fast_code_max_lines` | `100` (provisional) | yes | open-pr, repo-facts | a code diff under this many added plus removed lines is `code-fast` | [0015](docs/adr/0015-one-pr-per-session.md) |
+
+### Optional: Obsidian vault
+
+| Setting | Default | In defaults.md | Used by | What it changes | Guide |
+|---|---|---|---|---|---|
+| `vault_folder` | empty = off | no | day-log, vault-note, pr-explainer | where vault notes go; empty switches the vault skills and the explainer copy off | [0020](docs/adr/0020-one-home-per-fact.md) |
+| `vault_project_link` | (optional) | no | day-log, vault-note | Obsidian link to the project note | [0020](docs/adr/0020-one-home-per-fact.md) |
+| `vault_workspace_note` | (optional) | no | day-log | the project's workspace note | [0020](docs/adr/0020-one-home-per-fact.md) |
+| `vault_plan_note` | (optional) | no | day-log | the project's plan note | [0020](docs/adr/0020-one-home-per-fact.md) |
 
 ## 2. Presets and platforms
 
 - A **preset** is a list of which steps to keep and drop (`presets/*.md`). Mix them: `full` for the project, `fast-lane` for small changes inside it.
-- A **platform** is where PRs, CI and boards live (`platforms/*.md`). Both have a draft **risk levels** table: how much process a change gets by type and risk. Developing those is on the ideas list.
+- A **platform** is where PRs, CI and boards live (`platforms/*.md`).
 
 ## 3. Knobs inside the process
 
-Numbers and rules you might tune per project or per person:
+Numbers and rules you might tune per project or per person. They are written in prose, not as settings keys.
 
 | Knob | Current | Where |
 |---|---|---|
@@ -50,11 +117,3 @@ Numbers and rules you might tune per project or per person:
 | Merge type | squash for docs, normal merge for code | open-pr, platform |
 | Boards mirror | phases + specs, one way, by hand | platforms/azure.md |
 | Phase-end review | thermo review -> refactor backlog | end-session |
-
-## 4. Writing a new skill
-
-- One folder per skill in `skills/<name>/SKILL.md`, with frontmatter `name`, `description`, `tier` (core/optional), and `needs` if it depends on anything.
-- Read `docs/agents/workflow-settings.md` first; refer to settings by name instead of hard-coding paths or org names.
-- `disable-model-invocation: true` for skills only you should start (session and log skills).
-- Keep it short: numbered steps, facts from git/the platform, never from memory.
-- Log the change in `CHANGELOG.md`; if it changes how you work, add a note in `docs/adr/`.

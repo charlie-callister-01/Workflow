@@ -42,7 +42,7 @@ Slow and tested, so the workflow never gets overwhelming. Agreed 2026-11-22; the
 | A decision with a real trade-off | `docs/adr/NNNN-<slug>.md` |
 | A change that shipped | one line in `CHANGELOG.md` |
 | A big, foggy question | a wayfinder map in `.scratch/map-<effort>/` (its decision tickets in `decisions/`) |
-| A new skill | `skills/<name>/SKILL.md` (see CUSTOMISING.md, "Writing a new skill") |
+| A new skill | `skills/<name>/SKILL.md` (see "Writing a new skill" below) |
 
 ## Where it's up to: the roadmap
 
@@ -61,7 +61,7 @@ It picks the first open ticket (or name one), works it with you, records the ans
    - Changed `setup-workflow` or `refit-workflow`: once the PR is merged, `powershell -File tools/Install-GlobalSkills.ps1` (it installs from `origin/main`; add `-DryRun` to see the copy plan first)
    - Changed `skills/distribute/`: `sh skills/distribute/test.sh`
    - Changed `skills/repo-facts/`: `sh skills/repo-facts/test.sh`
-   - Changed `skills/settings/`: `sh skills/settings/test.sh`
+   - Changed `skills/settings/` or `CUSTOMISING.md`: `sh skills/settings/test.sh` (CI runs it on PRs that touch either)
    - Changed `skills/repos-registry/`: `sh skills/repos-registry/test.sh`
    - Changed any `SKILL.md` or `tools/lint-skills`: `sh tools/lint-skills` and `sh tools/lint-skills-test.sh` (CI runs both on PRs that touch `skills/**`, `beta/skills/**` or the lint)
    - Changed any skill in `skills/`: once the PR is merged, `sh scripts/copy-skills` in home (it copies from `origin/main`; add `--dry-run` to see the copy plan first)
@@ -72,6 +72,14 @@ It picks the first open ticket (or name one), works it with you, records the ans
 ## How changes reach projects
 
 Each project records the toolbox commit it was set up from (`workflow_version` in its `docs/agents/workflow-settings.md`). Running `/refit-workflow` in a project shows what changed since then and merges it in without overwriting the project's own edits. A smoother update flow is on the roadmap.
+
+## Writing a new skill
+
+- One folder per skill in `skills/<name>/SKILL.md`, with frontmatter `name`, `description`, `tier` (core/optional), and `needs` if it depends on anything.
+- Read `docs/agents/workflow-settings.md` first; refer to settings by name instead of hard-coding paths or org names. A new setting gets a row in [CUSTOMISING.md](CUSTOMISING.md) (and a line in `skills/settings/defaults.md` if it has a toolbox default; `sh skills/settings/test.sh` fails when a defaults key has no row).
+- `disable-model-invocation: true` for skills only you should start (session and log skills).
+- Keep it short: numbered steps, facts from git/the platform, never from memory.
+- Log the change in `CHANGELOG.md`; if it changes how you work, add a note in `docs/adr/`.
 
 ## Rules for this repo
 

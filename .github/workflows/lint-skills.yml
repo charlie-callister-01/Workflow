@@ -1,5 +1,7 @@
-# Tier 1 skill lint (P2-c, decision 09 points 10 and 12). Runs only when a skill or the lint
-# itself changes; free on a public repo, and a docs-only change costs nothing.
+# Tier 1 skill lint (P2-c, decision 09 points 10 and 12) and the settings drift check (P2-a:
+# CUSTOMISING.md lists every key in skills/settings/defaults.md). Runs only when a skill, the
+# settings module, CUSTOMISING.md or the lint itself changes; free on a public repo, and a
+# docs-only change costs nothing.
 name: lint-skills
 
 on:
@@ -9,6 +11,8 @@ on:
       - 'beta/skills/**'
       - 'tools/lint-skills'
       - 'tools/lint-skills-test.sh'
+      - 'skills/settings/**'
+      - 'CUSTOMISING.md'
       - '.github/workflows/lint-skills.yml'
   push:
     branches: [main]
@@ -17,6 +21,8 @@ on:
       - 'beta/skills/**'
       - 'tools/lint-skills'
       - 'tools/lint-skills-test.sh'
+      - 'skills/settings/**'
+      - 'CUSTOMISING.md'
       - '.github/workflows/lint-skills.yml'
 
 permissions:
@@ -35,3 +41,5 @@ jobs:
         run: sh tools/lint-skills
       - name: Lint fixture test
         run: sh tools/lint-skills-test.sh
+      - name: Settings fixture test and CUSTOMISING.md drift check
+        run: sh skills/settings/test.sh
