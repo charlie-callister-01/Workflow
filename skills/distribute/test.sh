@@ -138,12 +138,34 @@ check "old install adopted" 'has "^replace: glob (toolbox, adopted)"'
 check "workflow-repo.txt written" '[ -s "$g/glob/workflow-repo.txt" ] && ! grep -q old "$g/glob/workflow-repo.txt"'
 check "global needs no Pocock clone" '! grep -q pocock "$g/.distribute-manifest"'
 
-# 10. Once lint-skills exists, a failing skill is skipped; an installed copy stays in place and in the manifest.
-mkdir -p "$tb/tools"; printf '#!/bin/sh\n! grep -q "^name: alpha$" "$1/SKILL.md"\n' > "$tb/tools/lint-skills.sh"
-git_ -C "$tb" add tools && git_ -C "$tb" commit -qm lint && git_ -C "$tb" push -q origin main 2>/dev/null
+# 10. Lint refusal (decision 09 point 12). First, a source with no tools/lint-skills: skipped with one notice.
+git_ -C "$tb" rm -rq beta && git_ -C "$tb" commit -qm "drop beta" && git_ -C "$tb" push -q origin main 2>/dev/null
+skill "$tb/skills/badone" other core "Old body."
+mkdir -p "$tb/skills/warny"   # a 300-character description: lint warns, never fails
+long=$(printf 'x%.0s' $(seq 1 300))
+printf -- '---\nname: warny\ndescription: "%s"\ntier: core\n---\n\nBody.\n' "$long" > "$tb/skills/warny/SKILL.md"
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "badone and warny" && git_ -C "$tb" push -q origin main 2>/dev/null
 run --target home --to "$home"
-check "lint failure skipped" 'has "^skip: alpha (fails lint-skills)"'
-check "lint-skipped copy kept" '[ -f "$skills/alpha/SKILL.md" ] && grep -q "^alpha toolbox " "$skills/.distribute-manifest"'
+check "no lint script: notice, no refusal" 'has "^lint: skipped for origin/main (no tools/lint-skills there)" && [ "$(grep -c "^lint: skipped" "$tmp/out")" = 1 ] && [ "$(cat "$tmp/rc")" = 0 ] && [ -f "$skills/badone/SKILL.md" ]'
+
+# Now the lint script arrives; badone changes and now fails (name does not match its folder).
+mkdir -p "$tb/tools"; cp "$(dirname "$script")/../../tools/lint-skills" "$tb/tools/lint-skills"
+skill "$tb/skills/badone" other core "New body."
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm lint && git_ -C "$tb" push -q origin main 2>/dev/null
+run --target home --to "$home" --dry-run
+check "dry run shows the refuse line, exits 1" 'has "^refuse: badone (name .other. does not match folder .badone.)" && has "^plan: .*, 1 refuse$" && [ "$(cat "$tmp/rc")" = 1 ]'
+run --target home --to "$home"
+check "lint failure refused, run exits 1" 'has "^refuse: badone (" && [ "$(cat "$tmp/rc")" = 1 ] && grep -q "refused" "$tmp/err" && ! has "^lint: skipped"'
+check "installed copy of a refused skill untouched" 'grep -q "Old body." "$skills/badone/SKILL.md" && grep -q "^badone toolbox " "$skills/.distribute-manifest"'
+check "others still installed after a refusal" 'grep -q "^done" "$tmp/out" && [ -f "$skills/alpha/SKILL.md" ] && [ -L "$home/.claude/skills" ]'
+check "warning-only skill installed" '[ -f "$skills/warny/SKILL.md" ] && ! has "^refuse: warny"'
+home5="$tmp/home5"; mkdir -p "$home5"
+run --target home --to "$home5"
+check "refused skill not copied on a fresh home" '[ ! -e "$home5/.agents/skills/badone" ] && [ -f "$home5/.agents/skills/alpha/SKILL.md" ] && ! grep -q "^badone " "$home5/.agents/skills/.distribute-manifest"'
+check "pocock skills are not linted" '[ -f "$home5/.agents/skills/grilling/SKILL.md" ]'
+git_ -C "$tb" rm -rq skills/badone && git_ -C "$tb" commit -qm "drop badone" && git_ -C "$tb" push -q origin main 2>/dev/null
+run --target home --to "$home"
+check "clean toolbox: exit 0, no refuse count" '[ "$(cat "$tmp/rc")" = 0 ] && has "^plan: [0-9]* copy, [0-9]* replace, [0-9]* remove, [0-9]* skip$"'
 
 # 11. Usage errors.
 sh "$script" --target nowhere > /dev/null 2>&1; rc=$?
