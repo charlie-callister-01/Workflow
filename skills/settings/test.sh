@@ -188,5 +188,17 @@ expect_rc "exit 2: in-force with a key" 2 "$tmp/a" in-force review
 expect_rc "exit 2: unknown option" 2 "$tmp/a" get review --bogus
 expect_rc "exit 2: no arguments" 2
 
+# --- Drift: every key in defaults.md is a row in CUSTOMISING.md (the settings list the owner reads)
+root="$(cd "$(dirname "$script")/../.." && pwd)"
+defaults="$root/skills/settings/defaults.md"
+page="$root/CUSTOMISING.md"
+n=0 missing=""
+for k in $(sed -n 's/^- \([^: ]*\):.*/\1/p' "$defaults"); do
+  n=$((n + 1))
+  grep -qF "| \`$k\` |" "$page" || missing="$missing $k"
+done
+if [ "$n" -gt 0 ] && [ -z "$missing" ]; then ok "drift: all $n keys in defaults.md are rows in CUSTOMISING.md"
+else bad "drift: keys in defaults.md missing from CUSTOMISING.md:${missing:- (none read from defaults.md)}"; fi
+
 echo
 if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails check(s) failed"; exit 1; fi

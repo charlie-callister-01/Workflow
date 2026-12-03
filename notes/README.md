@@ -3,7 +3,6 @@
 For developing the workflow itself over time: guides, research, ideas and decisions. Not instructions agents follow (those are the skills and templates).
 
 ```
-workflow-guide.md   the map of the workflow as it stands (from the first project)
 ideas.md            backlog of things to try
 trials/             trial template, trial files and the bundle records
 trials.md           index of trials and bundle records

@@ -34,7 +34,7 @@ A session from start to finish. Each stage writes a plain file; scripts do the r
 
 ```mermaid
 flowchart TD
-  S["<b>/start-session &lt;repo&gt;</b><br/>session-facts: branch, PRs, LOG tail,<br/>session note, idea count"]:::p0
+  S["<b>/start-session &lt;repo&gt;</b><br/>session-facts: branch, PRs, LOG tail,<br/>session note; idea count from P2-i"]:::p0
   F{"Flow table in AGENTS.md<br/>start project / new feature / small feature /<br/>small change / bug fix / spike"}
   D["define<br/>grilling, wayfinder map, <b>Check: line</b>"]
   PL["plan<br/>to-spec, to-tickets<br/>(planning folders 01-03)"]
@@ -44,7 +44,7 @@ flowchart TD
   O["<b>/open-pr</b>: <b>## Verification</b>, <b>tune</b><br/>later: pr-facts, Show or Ask, ci-watch"]:::p0
   M["merged by the owner<br/>sync-main"]
   SV["<b>/save-session</b><br/>session note updated,<br/>safe to clear"]:::p0
-  E["<b>/end-session</b><br/>session-facts --end: LOG line,<br/>markers row, lesson, idea offer"]:::p0
+  E["<b>/end-session</b><br/>session-facts --end: LOG line;<br/>lesson and idea offer from P3"]:::p0
   I["<b>/idea</b> any time<br/>idea script to home inbox/"]:::p0
 
   S --> F --> D --> PL --> B --> V --> R --> O --> M --> E

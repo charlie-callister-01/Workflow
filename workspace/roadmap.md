@@ -55,7 +55,7 @@ Order (P1 refresh, 2026-12-03): P2-j first, then P2-b, since P2-d and P2-g wait 
 
 | # | Slice | From | Depends on | Route | Status |
 |---|---|---|---|---|---|
-| P2-a | **Guides**: `USING.md` as the front door, `CUSTOMISING.md` as the settings list (generated from the settings module's defaults file), `notes/workflow-guide.md` folded in | 10 | P1-b | small change | not started |
+| P2-a | **Guides**: `USING.md` as the front door (all 21 modules, guide links), `CUSTOMISING.md` as the settings list with a drift test against the settings defaults file, `notes/workflow-guide.md` folded in and archived, the Session bookends and Guides guides | 10 | P1-b | small change | live |
 | P2-b | **Evidence**: the trial template `notes/trials/_template.md`, `notes/trials.md` as an index, a P2 bundle record, and in home a markers sweep (`scripts/markers`, one row per home session into `markers/<machine>.tsv`, `flow: n/a` until Routing is live) through P1-a's marker reader, on a shared commit helper (`scripts/main-commit`, from P2-e); `session-facts` does not change | [09](archive/maps/toolbox-roadmap/decisions/09-evolution-loop.md), [0025](../docs/adr/0025-build-first-trial-from-p5-markers-from-a-sweep.md) | P1-h, P2-j | [spec](specs/p2-b-evidence/spec.md) | in progress |
 | P2-c | **Toolbox CI and lint**: `tools/lint-skills` (Tier 1) in CI, `ci.skip_docs`; branch protection on `main` | 09, 30 | P1-d | small change | live |
 | P2-d | **Hooks**: `templates/.githooks/` refusing `main`, made from home's P1-k hook and P1-d's private-terms check; `core.hooksPath` at setup and refit | 30, 42 | P2-b | spec | not started |
