@@ -7,4 +7,4 @@ Ideas to explore:
 - Boards become two-way, or tickets move onto the board (see `platforms/azure.md`).
 - STATUS split per person, or replaced by the board.
 - Explainers become the review aid for the reviewer, not just for you.
-- Risk levels (see the platform files) decide how many reviewers a change needs.
+- The `high_risk` Checks setting (paths that need more care) could also require a second reviewer.

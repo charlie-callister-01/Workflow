@@ -14,3 +14,16 @@ tier: core
 4. **Save.** `session-facts <path> save --note <temp file> --log "<words>"`.
 5. **Report.** Show its `commit:` and `push:` lines. If `push: failed (...)`: say the commit is kept and not pushed. List anything still uncommitted (`git -C <path> status --short`).
 6. Say plainly: "Safe to clear." Nothing else: no branch sweeps, no reminders.
+
+## Verification
+
+Run before reporting done; fix a failure, don't report past it.
+
+| Check | Pass condition |
+|---|---|
+| First line | the first output line is `Session project: <name> (<path>)` |
+| Branch | the branch is not `<main>` and HEAD is not detached (a `chore/<slug>` branch was made when it was) |
+| Save output | the `commit:` and `push:` lines of `session-facts <path> save` were shown |
+| LOG line | `docs/LOG.md` has a `## <today>:` line at the top |
+| Clean tree | `git -C <path> status --short` was run and anything uncommitted was listed |
+| Last words | the reply ends with "Safe to clear." |
