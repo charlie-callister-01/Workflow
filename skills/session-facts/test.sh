@@ -66,6 +66,19 @@ check "other_note without a Next: line reads -" 'has "other_note: chore/z: -"'
 check "a newer branch with no note gives no line" '! grep -q "^other_note: feature/w" "$tmp/out"'
 check "other_note lines newest first, right after note: none" '[ "$(grep -A2 -x "note: none" "$tmp/out" | tail -n 2 | cut -d: -f2 | tr -d " " | tr "\n" ,)" = "feature/y,chore/z," ]'
 
+# 1c. hooks: off passes through from repo-facts.
+hk="$tmp/hooks-project"
+git_ clone -q "$tmp/origin.git" "$hk" 2>/dev/null
+git_ -C "$hk" checkout -q -b feature/h
+run "$hk" --no-fetch
+check "no .githooks/: no hooks line" 'rc 0 && lacks hooks'
+mkdir -p "$hk/.githooks"
+run "$hk" --no-fetch
+check ".githooks/ and hooksPath unset: hooks: off passes through" 'rc 0 && has "hooks: off"'
+git_ -C "$hk" config core.hooksPath .githooks
+run "$hk" --no-fetch
+check ".githooks/ and hooksPath set: no hooks line" 'rc 0 && lacks hooks'
+
 # 2. A note with Next: and Check: lines, saved with a LOG line that is only on the branch.
 mkdir -p "$proj/workspace/sessions"
 cat > "$proj/$note" <<'NOTE'

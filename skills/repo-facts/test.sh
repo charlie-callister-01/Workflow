@@ -267,6 +267,21 @@ mkdir -p "$tmp/plain"
 run "$tmp/plain" track
 check "track: not a git repo, exit 1" 'rc 1'
 
+# 7d. hooks: off when the repo has .githooks/ and core.hooksPath is not .githooks.
+hk="$tmp/hooks-project"
+git_ clone -q "$tmp/origin.git" "$hk" 2>/dev/null
+run "$hk" --no-fetch
+check "no .githooks/: no hooks line" 'rc 0 && ! grep -q "^hooks:" "$tmp/out"'
+mkdir -p "$hk/.githooks"
+run "$hk" --no-fetch
+check ".githooks/ and hooksPath unset: hooks: off" 'rc 0 && has "hooks: off"'
+git_ -C "$hk" config core.hooksPath other-hooks
+run "$hk" --no-fetch
+check ".githooks/ and hooksPath elsewhere: hooks: off" 'has "hooks: off"'
+git_ -C "$hk" config core.hooksPath .githooks
+run "$hk" --no-fetch
+check ".githooks/ and hooksPath set: no hooks line" 'rc 0 && ! grep -q "^hooks:" "$tmp/out"'
+
 # 8. Usage and repo errors.
 mkdir -p "$tmp/plain"
 run "$tmp/plain"
