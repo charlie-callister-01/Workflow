@@ -63,3 +63,13 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Why it matters:** two lists of core skills, and the next core skill or script folder will be missed again.
 - **Fix:** when P4 Refit moves Install-Workflow onto the distribution module, select by `tier: core` plus the script folders those skills need. Until then, add a comment pointing at the frontmatter as the source.
 - **Size:** S (the real fix lands with P4 Refit)
+
+## P2-a Guides (2026-12-03)
+
+### Low: the settings keys live in two places, so CUSTOMISING.md is hand-written
+
+- **Where:** `docs/agents/workflow-settings.md` and `templates/docs/agents/workflow-settings.md` (about 30 keys); `skills/settings/defaults.md` (9 keys); `CUSTOMISING.md`.
+- **Problem:** only the Checks, PR track and `log_file` keys have a toolbox default in the defaults file. Every other key's default is written in the setup template and again in the `CUSTOMISING.md` table. The page can only be kept in step by a test (`skills/settings/test.sh` checks that each defaults key has a row), not generated.
+- **Why it matters:** a default changed in one place and not the other is silent for every key outside the defaults file.
+- **Fix:** move the remaining `workflow-settings.md` keys and their defaults into `skills/settings/defaults.md` (a heading per group), let `setup-workflow` read them from there, then generate the `CUSTOMISING.md` table from the defaults file.
+- **Size:** M
