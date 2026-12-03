@@ -22,9 +22,10 @@ Read by `/open-pr` and `repo-facts track` to pick the PR track.
 
 ## Session files
 
-Read by `session-facts` for the LOG file it reads and writes.
+Read by `session-facts` for the LOG file it reads and writes, and by the `idea` batch for the ideas file.
 
 - log_file: docs/LOG.md  # the session LOG, one line per session
+- ideas_file: workspace/ideas.md  # the project's ideas file: the `idea` batch files backlog ideas and its Log and Dropped sections here
 
 ## Git hooks
 

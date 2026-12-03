@@ -1,6 +1,6 @@
 # Ideas
 
-Backlog of future plans and things to try. Move to `CHANGELOG.md` (and `decisions/` if needed) once adopted; strike through if dropped, with why.
+Backlog of future plans and things to try. Move to `CHANGELOG.md` (and `decisions/` if needed) once adopted; drops go to `## Dropped` with a reason (older ideas stay struck through).
 
 ## Inbox
 Moved to the home repo's `inbox/` (P1-k, 2026-12-02): new ideas are captured there with `/idea`, and the idea batch (P2-i) files toolbox ideas back into this file.
@@ -39,3 +39,9 @@ Already in the knowledge repo's ideas file, its starting checklist (P1-k, 2026-1
 - [ ] ~~**`-Force` re-sync** for `Install-Workflow.ps1`: refresh copied skills from the toolbox (needed where a repo carries copies, e.g. the Workflow repo itself). Absorbed 2026-11-24: skills come from home's copy script (35); project files update through refit's update path and migrations (roadmap 23).~~
 - [ ] **Weekly roll-up** for `day-log` (`Logs/YYYY-Wnn.md`).
 - [ ] **A strict review of written work** (idea 2026-11-25 · Workflow; build after roadmap 31 and 34): a new optional skill with thermo-nuclear's ambition, not focused on programming, for plans, specs, maps, decision tickets, `AGENTS.md`, skills, templates, docs and research: one source per rule, no duplication or contradiction, no bloat, every task has a check, one-way links, vague prose called out, restructuring moves. A light mode is the docs-only consistency pass (issue #16, 15). Complements the architecture review on plans (34): two fresh contexts, two angles. `thermo-nuclear-code-quality-review` stays as it is.
+
+## Log
+One line per idea the batch moves: `YYYY-MM-DD · <idea> · inbox -> <file>[#heading] · <why>[ · changed]`. Undo is reverting the batch commit.
+
+## Dropped
+Dropped ideas, never deleted: `- <idea> (idea YYYY-MM-DD · <project>) · <reason>`.

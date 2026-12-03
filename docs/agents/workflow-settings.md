@@ -24,6 +24,7 @@ This repo is the toolbox itself, primed with its own workflow (preset `lite`).
 ## State files (preset lite)
 
 - log_file: docs/LOG.md
+- ideas_file: notes/ideas.md
 
 ## Platform
 
