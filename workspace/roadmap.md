@@ -64,7 +64,7 @@ Order (P1 refresh, 2026-12-03): P2-j first, then P2-b, since P2-d and P2-g wait 
 | P2-g | **Repo map**: `/map-repo` writes `docs/agents/repo-map.md` with a drift report, replacing the generated approximation | [43](archive/maps/toolbox-roadmap/decisions/43-directory-and-design.md) | P2-b | spec | not started |
 | P2-i | **Idea batch**: the rest of 41: `/idea` with no text routes the inbox (one table to approve), the `idea` script's `check` mode, `## Log` and `## Dropped` in each ideas file, `/start-session`'s `Ideas:` line and `--push` call; fog: prompt hooks for other agents | [41](archive/maps/toolbox-roadmap/decisions/41-idea-routing.md) | P1-k | spec | not started |
 | P2-j | **Refactor highs**: the two High entries from P1's review in [`docs/REFACTOR.md`](../docs/REFACTOR.md): one settings line parser shared by `settings` and `repos-registry`, and the platform adapters in `repo-facts` as one function per operation chosen once; fixture tests unchanged in output | P1 review | P1 | small change | not started |
-| P2-k | **Session-facts fetch**: `session-facts` fetches and lists PRs when it only needs the branch (the refactor backlog entry, [`docs/REFACTOR.md`](../docs/REFACTOR.md)); fixture tests unchanged in output | P1 review | P2-j | small change | not started |
+| P2-k | **Session-facts fetch**: `session-facts` fetches and lists PRs when it only needs the branch (the refactor backlog entry, [`docs/REFACTOR.md`](../docs/REFACTOR.md)); fixture tests unchanged in output | P1 review | P2-j | small change | live |
 
 **Finish:** the markers file has a row for every home session since P2-b went live, and the trial template exists.
 **Not doing:** changes to what projects carry, apart from the hooks template.
