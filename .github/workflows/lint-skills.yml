@@ -1,0 +1,37 @@
+# Tier 1 skill lint (P2-c, decision 09 points 10 and 12). Runs only when a skill or the lint
+# itself changes; free on a public repo, and a docs-only change costs nothing.
+name: lint-skills
+
+on:
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'beta/skills/**'
+      - 'tools/lint-skills'
+      - 'tools/lint-skills-test.sh'
+      - '.github/workflows/lint-skills.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'skills/**'
+      - 'beta/skills/**'
+      - 'tools/lint-skills'
+      - 'tools/lint-skills-test.sh'
+      - '.github/workflows/lint-skills.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-skills-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint skills
+        run: sh tools/lint-skills
+      - name: Lint fixture test
+        run: sh tools/lint-skills-test.sh

@@ -15,6 +15,7 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 
 ## Commands
 - No build. Fixture tests for the shared script folders: `sh skills/<folder>/test.sh` (distribute, repo-facts, repos-registry, session-facts, settings). Smoke test for the install script: `-DryRun` into an empty temp folder (see `workflow-settings.md`).
+- Skill lint: `sh tools/lint-skills` (frontmatter, name = folder, description length, built-in clashes, `-beta` names; `sh tools/lint-skills-test.sh` tests it). CI runs both when `skills/**` or `beta/skills/**` change.
 - After a change to `skills/setup-workflow` or `skills/refit-workflow` is merged: `powershell -File tools/Install-GlobalSkills.ps1` (it installs from `origin/main`, never the working tree).
 - Once per clone: `git config core.hooksPath .githooks`. The pre-push hook refuses commits that mention a term in `../home/private-terms.txt` (no file: no check); gitleaks scans every PR in CI.
 - PowerShell 5.1: read and write text as UTF-8 explicitly; scripts must run on 5.1 (no `&&`, `??`, ternaries).
@@ -31,6 +32,7 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 - review: code-review
 - review.small-change: self
 - autonomy: normal
+- ci.skip_docs: on
 
 These are this repo's rules, one `stage.knob[.flow]: value` line each; [`skills/settings/README.md`](skills/settings/README.md) says what they mean, and `sh skills/settings/settings.sh . in-force --source` prints them as resolved, with where each value came from.
 
