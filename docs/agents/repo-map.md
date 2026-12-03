@@ -14,7 +14,7 @@ Layers follow roadmap decision 43, point 7: 0 `AGENTS.md`; 1 settings, LOG tail,
 | `docs/adr/` | ADRs `0001`-`0022` and `README.md` | 3 | end-session (writes ADRs); domain-modeling, grill-with-docs (read, create) |
 | `docs/agents/` | `workflow-settings.md`, `issue-tracker.md`, `domain.md`, `platform.md`, `triage-labels.md`, this file | 1 (`workflow-settings.md`); 3 (rest) | every core skill reads `workflow-settings.md`; end-session reads `platform.md`; wayfinder reads `issue-tracker.md`; setup-matt-pocock-skills writes |
 | `examples/poreader/` | One example project `README.md` | toolbox-only | - |
-| `notes/` | `ideas.md`, `trials.md`, `v1.md`, `README.md`, `workflow-guide.md` | toolbox-only | - (no skill names the path) |
+| `notes/` | `ideas.md`, `trials.md`, `v1.md`, `README.md` | toolbox-only | - (no skill names the path) |
 | `notes/research/` | Empty folder left after research moved | toolbox-only | - |
 | `notes/trials/` | `_template.md`, `agents-md-main-file.md`, bundle records | toolbox-only | - |
 | `platforms/` | `github.md`, `azure.md` | toolbox-only | refit-workflow, setup-workflow |
@@ -37,7 +37,7 @@ Against 43's layout (point 5) and naming rules (point 6).
 - `notes/trials.md`: the trials index (one line per trial or bundle record).
 - `notes/trials/_template.md`: a template, not a `<slug>.md` trial record.
 - `notes/v1.md`: allowed by point 5; listed because it is a fixed name, not a slug.
-- `notes/README.md`, `notes/workflow-guide.md`: not in 5's list for `notes/` (ideas, trials, v1).
+- `notes/README.md`: not in 5's list for `notes/` (ideas, trials, v1).
 - `notes/research/`: empty leftover after research moved to `workspace/research/`; delete.
 - `examples/`: not in 5's toolbox-only list.
 - `.claude/worktrees/`: empty tool folder; harmless, outside the layout.

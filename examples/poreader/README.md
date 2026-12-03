@@ -36,4 +36,4 @@ tools/New-AzurePr.ps1      the only way PRs are opened
 - Docs-only pushes to `main` skip the main CI run, to save pipeline minutes.
 - Windows details matter: PowerShell 5.1 and UTF-8, ASCII-only Azure PR text, `az` needing a new terminal.
 
-See `notes/workflow-guide.md` for the full map, and `docs/adr/` for why it is set up this way.
+See `USING.md` for how the workflow runs day to day, and `docs/adr/` for why it is set up this way.

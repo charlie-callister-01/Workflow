@@ -106,7 +106,7 @@ platforms/         github, azure
 tools/             install scripts and PR helpers
 beta/              full copies of files on trial (see notes/trials.md)
 examples/          poreader: the project this came from
-notes/             ideas, trials, v1, the workflow guide
+notes/             ideas, trials, v1
 guides/            module guides and the systems map
 workspace/         agent workspace: the roadmap, research, maps and specs, archive
 docs/              this repo's own workflow files (LOG, agent settings, repo map) and ADRs (docs/adr/)```
