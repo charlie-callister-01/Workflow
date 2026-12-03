@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-03: P1 closed (#90); P2 run as parallel lanes: P2-b grilled, spec and ADR 0025 (#91), P2-f (#92), P2-j Refactor highs (#93), settings comment-only fix (#94); P2-e builds home's main-commit for P2-b; next copy-skills in home, then P2-k or P2-c.
+
 ## 2026-12-02: P1-j Home C switch-over live and P1-h Session note passed (PRs #84, #85, home #6); P1-k Home D, ideas, next, starting with a grilling against decision 41.
 
 ## 2026-12-02: P1-j Home C switch-over live: this repo stops acting as home ("Working from home", `AGENTS.md`, README, `notes/ideas.md`, roadmap, CONTEXT, CHANGELOG); bundle record P1-j line, checked by the switch-over session started in home on Fitness-App (Fitness-App #36 opened by `/open-pr` with a run `## Verification`, its LOG line written there by `/end-session`). P1-h Session note passes: after-go-live table at 5 rows (5931462e, 313ba9ab added), median `start_context` 58,732 below 59,122. Home: plugin-off `.claude/settings.json` deleted, CONTEXT to stage D (home #6). PR #84. Next: P1-k Home D, ideas; check `/skills` in a fresh home session lists each skill once without the settings file.
