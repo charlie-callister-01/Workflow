@@ -44,3 +44,30 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Why it matters:** dead files in every install, and a reader of an installed skill folder may try to run one.
 - **Fix:** distribute skips `test.sh` (and any other test-only file a folder names), with a fixture case.
 - **Size:** S
+
+## P2-g first `/map-repo` run on the toolbox (2026-12-03)
+
+15 drift items in `docs/agents/repo-map.md`, grouped.
+
+### Low: index `README.md` files outside `skills/` break the naming rule
+
+- **Where:** `beta/README.md`, `docs/adr/README.md`, `notes/README.md`, `workspace/research/README.md`, `examples/poreader/README.md`.
+- **Problem:** decision 43 point 6 allows UPPERCASE only for well-known root files and `docs/LOG.md`; `map-repo` already exempts `skills/**/README.md`.
+- **Fix:** either allow `README.md` as a folder index everywhere (a `map-repo` exemption plus a line in decision 43's successor ADR), or rename them. Allowing is the smaller change.
+- **Size:** S
+
+### Low: UPPERCASE seeds and names in `templates/docs/`, `docs/REFACTOR.md`, `notes/trials/_template.md`
+
+- **Where:** `templates/docs/HANDOFF.md`, `PLAN.md`, `STATUS.md`, `templates/docs/phases/P-NN.md`; `docs/REFACTOR.md`; `notes/trials/_template.md`.
+- **Problem:** the state-file seeds and `REFACTOR.md` are UPPERCASE by convention (like `LOG.md`); `_template.md` and `P-NN.md` are placeholders, not slugs.
+- **Fix:** add these conventions to the exemptions (`docs/*.md` state files, `_template.md`, `P-NN.md`), or rename when P4 refit reworks the templates.
+- **Size:** S
+
+### Low: folders off the layout: `docs/explainers/`, `examples/`, `presets/`
+
+- **Where:** `layout.tsv` (toolbox and project rows).
+- **Problem:** `docs/explainers/` is `/pr-explainer`'s output folder in every project, but no layout row names it; `examples/` isn't in decision 43 point 5's list; `presets/` goes in P4.
+- **Fix:** add a `docs/explainers` row (`all`, not loaded); move or drop `examples/`; leave `presets/` to P4.
+- **Size:** S
+
+Also seen on the run: `workspace/specs/p2-b-evidence/` is live and due for `workspace/archive/specs/`.
