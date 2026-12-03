@@ -1,0 +1,62 @@
+# Layout rules for map-repo.sh: kind	folder pattern	layer. Tab separated.
+# kind: toolbox, home, project, or all (applies to every kind). Source: roadmap decision 43,
+# points 1, 5, 7, 8 (layers: 0 AGENTS.md; 1 settings, LOG tail, workspace routing, active map,
+# session note; 2 stage skill or stage contract; 3 docs/agents, GLOSSARY.md, docs/adr; 4 working
+# files and code, only when named).
+# Pattern: a repo-relative folder path; `*` is one path segment; `.` is the root files. A tracked
+# folder matching no row (of its kind or `all`) is drift. The first matching row wins, rows of the
+# detected kind before `all` rows. Folders are listed two levels deep, deeper only where a row
+# matches. A row whose layer is exactly `not loaded` collapses the folder and everything under it
+# into one row, and nothing below it is checked.
+all	.	0 (`AGENTS.md`); 3 (`GLOSSARY.md`)
+all	.github	-
+all	.github/*	-
+all	.githooks	-
+all	.claude	-
+all	.claude/*	-
+all	docs	1 (`LOG.md` tail)
+all	docs/adr	3
+all	docs/agents	1 (`workflow-settings.md`); 3 (rest)
+all	workspace	1 (`CONTEXT.md`)
+all	workspace/research	4
+all	workspace/sessions	1 (this branch's session note)
+all	workspace/maps	1
+all	workspace/maps/*	1 (the active map)
+all	workspace/maps/*/decisions	4
+all	workspace/specs	4
+all	workspace/specs/*	1 (routing `CONTEXT.md`, active spec)
+all	workspace/specs/*/*	2 (stage contract)
+all	workspace/archive	not loaded
+toolbox	skills	toolbox-only (2 once installed)
+toolbox	skills/*	2
+toolbox	templates	toolbox-only
+toolbox	templates/*	toolbox-only
+toolbox	seeds	toolbox-only
+toolbox	seeds/*	toolbox-only
+toolbox	migrations	toolbox-only
+toolbox	guides	toolbox-only
+toolbox	beta	toolbox-only
+toolbox	beta/*	toolbox-only
+toolbox	platforms	toolbox-only
+toolbox	tools	toolbox-only
+toolbox	notes	toolbox-only
+toolbox	notes/trials	toolbox-only
+home	inbox	4
+home	markers	4
+home	machines	4
+home	scripts	4
+home	scripts/*	4
+home	agents	4
+home	agents/*	4
+home	workspace/reviews	4
+project	src	4 (code)
+project	src/*	4 (code)
+project	app	4 (code)
+project	app/*	4 (code)
+project	lib	4 (code)
+project	lib/*	4 (code)
+project	test	4 (code)
+project	tests	4 (code)
+project	tests/*	4 (code)
+project	scripts	4 (code)
+project	scripts/*	4 (code)
