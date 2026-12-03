@@ -3,6 +3,7 @@
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
 ## 2026-12-03
+- P1 closed: the bundle record gets P1-i's pass (every code PR from #79 on carries a run `## Verification`: here #79, #80, #86, #87, home #7, Fitness-App #36) and a P1 finish line. P1 roadmap refresh: P1 marked done; P2 order set (P2-j, then P2-b, the rest in any gap); new slice P2-j Refactor highs for the two High backlog entries; P2-b carries the session-facts fetch entry; `docs/REFACTOR.md` scheduling and `workspace/CONTEXT.md` updated. Why: P1's last two finish steps (P1-i judged at P1 finish, a refresh due at every phase end).
 - P1 finish: the four P1 spec folders (P1-e, P1-g, P1-h, P1-i) move to `workspace/archive/specs/`; every link to them and from them is repointed (no broken relative links). Why: P1 Move to home is finished, so its specs are history, and `workspace/specs/` holds only live work.
 - P1-k Home D, ideas, live: the bundle record and `workspace/CONTEXT.md` record the check: `/idea <short>: <text>` from a project session started in home landed in home's `inbox/` on `origin` with no model turn; `/idea` with no target goes to the session project, `/idea` alone prints the inbox count. Roadmap row P1-k `live`. Why: the last P1 finish condition (an idea captured in a project session is in home's inbox on `origin`).
 
