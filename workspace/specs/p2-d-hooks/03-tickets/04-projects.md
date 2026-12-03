@@ -1,6 +1,6 @@
 # 04 Projects
 
-Status: not started
+Status: in review (Fitness-App #37, knowledge #1, one private app #69; Fitness-App ruleset on)
 Blocked by: ticket 01
 Spec: [P2-d Hooks](../spec.md), decisions 6 and 8
 Repo: every other repo in home's `## Other repos`

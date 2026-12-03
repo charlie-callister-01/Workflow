@@ -1,6 +1,6 @@
 # 03 Home onto the template
 
-Status: not started
+Status: in progress
 Blocked by: ticket 01
 Spec: [P2-d Hooks](../spec.md), decisions 3 and 9
 Repo: home

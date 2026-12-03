@@ -1,6 +1,6 @@
 # 02 First runs
 
-Status: not started
+Status: in progress (toolbox done on the session branch; home next)
 Blocked by: ticket 01
 Spec: [P2-g Repo map](../spec.md), decisions 8 and 9
 Repo: Workflow, then home

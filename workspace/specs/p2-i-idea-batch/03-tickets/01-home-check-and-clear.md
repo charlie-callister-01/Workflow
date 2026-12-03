@@ -1,6 +1,6 @@
 # 01 Home check and clear
 
-Status: in review (fix-ups done)
+Status: done (home #15)
 Blocked by: none
 Spec: [P2-i Idea batch](../spec.md), decisions 9 and 10
 Repo: home

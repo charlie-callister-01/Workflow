@@ -1,6 +1,6 @@
 # 02 Toolbox batch
 
-Status: not started
+Status: in progress
 Blocked by: ticket 01
 Spec: [P2-i Idea batch](../spec.md), decisions 2 to 8 and 12
 Repo: Workflow
