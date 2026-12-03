@@ -64,7 +64,8 @@ It picks the first open ticket (or name one), works it with you, records the ans
    - Changed `skills/settings/` or `CUSTOMISING.md`: `sh skills/settings/test.sh` (CI runs it on PRs that touch either)
    - Changed `skills/repos-registry/`: `sh skills/repos-registry/test.sh`
    - Changed `skills/map-repo/`: `sh skills/map-repo/test.sh`
-   - Changed `tools/test-lib.sh`: every `skills/*/test.sh` and `sh tools/lint-skills-test.sh` (CI runs only the lint test and the settings test; the rest are by hand)
+   - Changed `templates/.githooks/` or `tools/githooks-test.sh`: `sh tools/githooks-test.sh` (CI runs it via `lint-skills.yml`)
+   - Changed `tools/test-lib.sh`: every `skills/*/test.sh` and `sh tools/lint-skills-test.sh` (CI runs only the lint, settings and githooks tests; the rest are by hand)
    - Changed any `SKILL.md` or `tools/lint-skills`: `sh tools/lint-skills` and `sh tools/lint-skills-test.sh` (CI runs both on PRs that touch `skills/**`, `beta/skills/**` or the lint)
    - Changed any skill in `skills/`: once the PR is merged, `sh scripts/copy-skills` in home (it copies from `origin/main`; add `--dry-run` to see the copy plan first)
    - Changed the install script: dry run into an empty temp folder with `-DryRun`.
