@@ -24,14 +24,6 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Fix:** keep one wording, the same in each skill (it must stay inline: the model applies it before reading anything). Check all three against one line in the session-facts README when any one changes. Don't add a shared file the skills must load.
 - **Size:** S
 
-### Low: settings module has repeated work and a special case
-
-- **Where:** `skills/settings/settings.sh` (`in-force`, argument parsing); `skills/repo-facts/repo-facts.sh` `setting()`.
-- **Problem:** `in-force` parses `defaults.md` a second time though `$all` already holds it, and pulls in settings-file keys only when they match `^pr\.`, a rule that is not in the README. Arguments go through `eval "p$n=\$a"`. repo-facts spawns `settings.sh` once per key (`track` up to four times), and each spawn re-runs `git rev-parse` and re-parses all three files.
-- **Why it matters:** the `pr.` rule is hidden policy in a shared module. The `eval` is the only one in the scripts.
-- **Fix:** take the defaults keys from `$all` (`$1 == "defaults"`); write the `pr.` rule in the README or turn it into a list in `defaults.md`; replace the `eval` with `set --` positional handling. Leave the per-key spawning until it is measured as slow.
-- **Size:** S
-
 ### Low: the five test.sh files each carry their own harness
 
 - **Where:** `skills/distribute/test.sh`, `repo-facts/test.sh`, `repos-registry/test.sh`, `session-facts/test.sh`, `settings/test.sh`.
