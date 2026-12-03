@@ -5,11 +5,11 @@ disable-model-invocation: true
 tier: optional
 ---
 
-`map-repo` is a script next to this file: `sh <this skill's folder>/map-repo.sh`. The session project is the repo named in the conversation, else the current folder; every git command is `git -C <path>`. Work on a session branch, never `main`: the regenerated map goes into the session's PR, so the diff shows layout changes.
+`map-repo` is a script next to this file: `sh <this skill's folder>/map-repo.sh`. The session project is the repo named in the conversation, else the current folder; every git command is `git -C <path>`. Work on a session branch, never `main`: the regenerated map goes into the session's PR, so the diff shows layout changes. Read the project's `docs/agents/workflow-settings.md` first (its branch and PR rules apply).
 
 1. **Run the script.** `sh <this skill's folder>/map-repo.sh <path>`. It rewrites `docs/agents/repo-map.md` whole (folders, layers, readers, `## Drift`, `## Audit`) and prints the drift list. Add `--kind toolbox|home|project` when the detected kind (the audit's Kind row) is wrong, and `--skills <dir>` when readers should come from another skills folder.
 2. **Describe each `?`.** For every table row whose "What it holds" is `?`: read the folder (`git -C <path> ls-files <folder>`, open a file or two) and write one short line on what it holds. Edit only that cell; the script owns every other cell. Done when the table has no `?`.
-3. **Re-run the script.** `git -C <path> diff` before and after shows no change: your descriptions are carried forward by folder.
+3. **Re-run the script.** Your descriptions are carried forward by folder; the "Stable" check below says what the re-run must show.
 4. **Show the drift list**, one line per item, as the script printed it. Report it; the fixes are the owner's call.
 
 The layout rules are `layout.tsv` next to the script; a change to what the layout allows is a change to that file.

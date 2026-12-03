@@ -3,6 +3,15 @@
 # Usage: sh skills/map-repo/test.sh    (prints one line per check, exit 1 if any fail)
 # MAP_REPO_SCRIPT=<path> runs the checks against a copy of the script (mutation checks); the
 # copy's folder must hold layout.tsv.
+#
+# Mutation checks (rerun by hand; each must print FAIL lines and "check(s) failed"):
+#   m=$(mktemp -d); cp skills/map-repo/layout.tsv "$m/"
+#   mut() { sed "$@" skills/map-repo/map-repo.sh > "$m/map-repo.sh"; MAP_REPO_SCRIPT="$m/map-repo.sh" sh skills/map-repo/test.sh | grep -c '^FAIL'; }
+#   mut 's,\*/test.sh | \*/map-repo.sh,*/map-repo.sh,'                      # test files read as readers
+#   mut 's,prev\[key\] != "" && prev\[key\] != "?",0,'                        # no carry-forward
+#   mut 's,== "not loaded") return 1,== "none") return 1,'                   # archive no longer collapsed
+#   mut -e '/^  \/^## \/ { exit }$/d' -e 's/n < 4) next/n < 2) next/'   # carry-forward reads the Audit table too
+#   mut 's,if cmp -s "\$tmp/result" "\$out"; then,if false; then,'          # header follows the newest commit
 
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -79,7 +88,7 @@ check "a new folder gets ?" 'mhas "| \`templates/\` | ? | toolbox-only | - |"'
 check "a deleted folder drops out" 'mhasnot "gone/" && mhasnot "Dropped text"'
 check "the run line counts carried, new and dropped rows" 'grep -qE "2 descriptions carried, [0-9]+ to describe, 1 dropped," "$tmp/out"'
 check "skill folders listed with layer 2" 'mhas "| \`skills/alpha/\` | ? | 2 | - |"'
-check "deeper rows where the layout defines structure" 'mhas "| \`workspace/specs/01-thing/03-tickets/\` | ? | 2 (stage contract) | - |" && grep -q "^| .workspace/specs/01-thing/. | ? | 4 " "$O"'
+check "deeper rows where the layout defines structure" 'mhas "| \`workspace/specs/01-thing/03-tickets/\` | ? | 2 (stage contract) | - |" && grep -q "^| .workspace/specs/01-thing/. | ? | 1 (routing .CONTEXT.md., active spec) " "$O"'
 check "an untracked folder is left out" 'mhasnot "scratch"'
 check "an ignored folder is left out" 'mhasnot "build/"'
 check "the archive collapses to one row, not loaded" 'mhas "| \`workspace/archive/\` | ? | not loaded | - |" && [ "$(grep -c "workspace/archive" "$O")" = 1 ]'
@@ -100,6 +109,7 @@ git_ -C "$tb" add docs/agents/repo-map.md; git_ -C "$tb" commit -qm "map written
 run "$tb" --out "$tmp/tb-map3.md"
 check "still identical after the map is committed" 'cmp -s "$O" "$tmp/tb-map3.md"'
 check "descriptions survive a re-run on its own output" 'grep -qxF "| \`docs/adr/\` | Decision records | 3 | alpha |" "$tmp/tb-map3.md"'
+check "re-run over a generated map (with its Audit table) drops nothing" 'grep -qE ", 0 dropped," "$tmp/out"'
 
 # --- Home: detected by its Other repos table; readers from its own .agents/skills.
 O="$tmp/home-map.md"
@@ -124,5 +134,49 @@ O="$tmp/lone-map.md"
 run "$tmp/lone/proj" --out "$O"
 check "no skills folder: readers are -" 'mhas "| \`src/\` | ? | 4 (code) | - |"'
 check "no skills folder: the audit says so" 'grep -qF "| Readers | no skills folder found" "$O"'
+
+# --- Readers: script-only folders, script types, path boundaries, deepest folder, source order.
+rs="$tmp/rd"; mkdir -p "$rs/sk/a" "$rs/sk/solo" "$rs/sk/b" "$rs/sk/c"
+printf 'Not .agents/skills/ nor webapp/ here; writes docs/agents/x.\n' > "$rs/sk/a/SKILL.md"
+printf 'Reads lib/ only in a test.\n' > "$rs/sk/a/test.sh"
+printf '# reads app/\n' > "$rs/sk/solo/solo.awk"
+printf 'src/ is read here\n' > "$rs/sk/b/tool.ps1"
+printf 'Lists skills/ and webapp/.\n' > "$rs/sk/c/SKILL.md"
+rp="$tmp/rdp"; mk "$rp" AGENTS.md app/x.js webapp/x.js src/x.js lib/x.js docs/agents/y.md skills/z.md; commit "$rp" first >/dev/null
+O="$tmp/rd-map.md"; run "$rp" --skills "$rs/sk" --out "$O"
+check "a script-only folder is a reader, credited by folder name (.awk, .ps1 too)" 'mhas "| \`app/\` | ? | 4 (code) | solo |" && mhas "| \`src/\` | ? | 4 (code) | b |"'
+check "readers: a test.sh is not read" 'mhas "| \`lib/\` | ? | 4 (code) | - |"'
+check "readers: webapp/ is not app/, .agents/skills/ is not skills/" 'mhas "| \`webapp/\` | ? | off layout | a, c |" && mhas "| \`skills/\` | ? | off layout | c |"'
+check "readers: docs/agents/x credits docs/agents/, not docs/" 'mhas "| \`docs/agents/\` | ? | 1 (\`workflow-settings.md\`); 3 (rest) | a |" && mhas "| \`docs/\` | ? | 1 (\`LOG.md\` tail) | - |"'
+check "audit counts script-only folders as readers" 'mhas "| Readers | 4 skills grepped in the \`--skills\` folder |"'
+ro="$tmp/ord"; mkdir -p "$ro/home/.agents/skills/h" "$ro/proj/.agents/skills/p"
+echo 'Uses src/.' > "$ro/home/.agents/skills/h/SKILL.md"; echo 'Uses src/.' > "$ro/proj/.agents/skills/p/SKILL.md"
+mk "$ro/proj" AGENTS.md src/x.js; echo '.agents/' > "$ro/proj/.gitignore"; commit "$ro/proj" first >/dev/null
+O="$tmp/ord-map.md"; run "$ro/proj" --out "$O"
+check "source order: home's copies before the repo's own .agents/skills" 'mhas "| \`src/\` | ? | 4 (code) | h |"'
+
+# --- Pipes in descriptions and a stable header.
+hd="$tmp/hd"; mk "$hd" AGENTS.md other.txt src/a.js lib/a.js
+cat > "$hd/docs-map.md" <<'MAP'
+MAP
+rm "$hd/docs-map.md"; mkdir -p "$hd/docs/agents"
+cat > "$hd/docs/agents/repo-map.md" <<'MAP'
+# Repo map
+
+| Folder | What it holds | Layer | Read or written by |
+|---|---|---|---|
+| `src/` | Reads a \| b | 4 (code) | - |
+| `lib/` | Plain p | q here | 4 (code) | - |
+MAP
+commit "$hd" first >/dev/null
+O="$tmp/hd-map.md"; run "$hd"; cat "$hd/docs/agents/repo-map.md" > "$O"
+check "a pipe in a description is written as \| and carried" 'mhas "| \`src/\` | Reads a \| b | 4 (code) | - |" && mhas "| \`lib/\` | Plain p \| q here | 4 (code) | - |"'
+cp "$O" "$tmp/hd-before.md"
+echo changed >> "$hd/other.txt"; git_ -C "$hd" add -A; git_ -C "$hd" commit -qm "map with other changes"
+run "$hd"
+check "map committed with other changes: a re-run leaves the file byte-identical" 'cmp -s "$tmp/hd-before.md" "$hd/docs/agents/repo-map.md"'
+mkdir -p "$hd/newdir"; echo n > "$hd/newdir/n.md"; git_ -C "$hd" add -A; git_ -C "$hd" commit -qm "new folder"
+run "$hd"; hc=$(git_ -C "$hd" log -1 --format=%h -- . ":(exclude)docs/agents/repo-map.md")
+check "a real change rewrites the header with the current commit" 'grep -qF "at \`$hc\`" "$hd/docs/agents/repo-map.md" && grep -qF "newdir" "$hd/docs/agents/repo-map.md"'
 
 finish

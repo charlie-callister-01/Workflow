@@ -3,13 +3,14 @@
 # Usage: sh map-repo.sh <path> [--kind toolbox|home|project] [--skills <dir>] [--out <file>]
 #   --kind    override the detected kind (skills/ + templates/ = toolbox; `## Other repos` in
 #             AGENTS.md = home; else project)
-#   --skills  skills folder to grep for readers (default: the toolbox's skills/, else the repo's
-#             .agents/skills, else a sibling ../home/.agents/skills; none found: readers are `-`)
+#   --skills  skills folder to grep for readers (default: the toolbox's skills/, else ../home/.agents/skills (home's copies, which
+#             sessions use), else the repo's .agents/skills; none found: readers are `-`)
 #   --out     write here instead of <path>/docs/agents/repo-map.md (that file is still the source
 #             of the carried-forward "What it holds" cells)
 # Output: the whole map file; stdout gets one "wrote" line and the drift list. Exit 0 (drift is
 # not a failure), 2 on bad usage. Deterministic: sorted, no timestamps; the header names the last
-# commit that did not touch the map file, so committing the map does not change the next run.
+# commit that did not touch the map file; if only that commit differs from the existing file,
+# the file is left as it is, so committing the map with other changes does not change the next run.
 # Rules: layout.tsv (next to this script) and decision 43 point 6 (names, in the awk below).
 # POSIX sh, awk and git only.
 
@@ -133,46 +134,93 @@ grep "^X$T" "$tmp/raw" | sort -t "$T" -k2,2 -u | awk -F'\t' '
   { printf "- `%s`: name breaks the naming rules (decision 43 point 6: lowercase kebab-case)\n", $2 }' > "$tmp/drift"
 ndrift=$(awk 'END { print NR }' "$tmp/drift")
 
-# Readers: skills source.
+# Readers: skills source, in the order sessions use them: `--skills`, the toolbox's own skills/,
+# home's copies, the repo's own copies.
 sk=; sklabel=
+homesk=$(cd "$root/../home/.agents/skills" 2>/dev/null && pwd)
+mysk=$(cd "$root/.agents/skills" 2>/dev/null && pwd)
 if [ -n "$skills" ]; then sk=$(cd "$skills" && pwd); sklabel='the `--skills` folder'
 elif [ "$kind" = toolbox ] && [ -d "$root/skills" ]; then sk=$root/skills; sklabel='`skills/`'
-elif [ -d "$root/.agents/skills" ]; then sk=$root/.agents/skills; sklabel='`.agents/skills`'
-elif [ -d "$root/../home/.agents/skills" ]; then sk=$(cd "$root/../home/.agents/skills" && pwd); sklabel='`../home/.agents/skills`'
+elif [ -n "$homesk" ]; then
+  sk=$homesk
+  if [ "$homesk" = "$mysk" ]; then sklabel='`.agents/skills`'; else sklabel='`../home/.agents/skills`'; fi
+elif [ -n "$mysk" ]; then sk=$mysk; sklabel='`.agents/skills`'
 fi
 : > "$tmp/rfiles"; nskills=0
 if [ -n "$sk" ]; then
-  # SKILL.md and the script files of each skill (not its test or this generator).
+  # SKILL.md and every script file (*.sh, *.awk, *.ps1) of each skill folder, script-only folders
+  # included (credited by folder name); not a test.sh nor this generator.
   ( cd "$sk" && for d in */; do
-      d=${d%/}; [ -f "$d/SKILL.md" ] || continue
-      echo "$d/SKILL.md"
-      for f in "$d"/*.sh; do
+      d=${d%/}
+      [ -f "$d/SKILL.md" ] && echo "$d/SKILL.md"
+      for f in "$d"/*.sh "$d"/*.awk "$d"/*.ps1; do
         [ -f "$f" ] || continue
         case $f in */test.sh | */map-repo.sh) continue ;; esac
         echo "$f"
       done
-    done ) > "$tmp/rfiles"
-  nskills=$(grep -c 'SKILL\.md$' "$tmp/rfiles")
+    done ) | sort > "$tmp/rfiles"
+  nskills=$(sed 's,/.*,,' "$tmp/rfiles" | sort -u | awk 'END { print NR }')
+fi
+
+# One awk pass over the reader files: each path-like token (a run of [A-Za-z0-9._/-], so `skills/`
+# is not found inside `.agents/skills/`) credits the deepest listed folder it falls under.
+: > "$tmp/readers"
+if [ -s "$tmp/rfiles" ]; then
+  cut -f1 "$tmp/dirs" > "$tmp/folders"
+  ( cd "$sk" && awk -v list="$tmp/rfiles" '
+    NR == FNR { isdir[$0] = 1; next }
+    END {
+      while ((getline f < list) > 0) {
+        who = f; sub(/\/.*/, "", who)
+        while ((getline line < f) > 0) {
+          nt = split(line, t, /[^A-Za-z0-9._\/-]+/)
+          for (i = 1; i <= nt; i++) {
+            tok = t[i]; sub(/^\.\//, "", tok)
+            ns = split(tok, s, "/")
+            for (j = ns - 1; j >= 1; j--) {
+              q = s[1]; for (m = 2; m <= j; m++) q = q "/" s[m]
+              if (q in isdir) { print q "\t" who; break }
+            }
+          }
+        }
+        close(f)
+      }
+    }' "$tmp/folders" ) | sort -u > "$tmp/readers"
 fi
 
 : > "$tmp/rows"
 while IFS="$T" read -r p lay; do
   r=-
-  if [ "$p" != . ] && [ -s "$tmp/rfiles" ]; then
-    r=$( cd "$sk" && grep -lF -- "$p/" $(cat "$tmp/rfiles") 2>/dev/null | sed 's,/.*,,' | sort -u \
-         | awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $0 }' )
+  if [ "$p" != . ]; then
+    r=$(awk -F'\t' -v p="$p" '$1 == p { printf "%s%s", (n++ ? ", " : ""), $2 }' "$tmp/readers")
     [ -n "$r" ] || r=-
   fi
   printf '%s\t%s\t%s\n' "$p" "$lay" "$r" >> "$tmp/rows"
 done < "$tmp/dirs"
 
-# Carry forward "What it holds" from the existing map, by folder.
+# Carry forward "What it holds" from the existing map, by folder. Only the folder table is read
+# (up to the first `## ` heading). The last two cells are the script's own (layer, readers), so the
+# description is everything between; a `|` in it is written back as `\|`.
 : > "$tmp/prev"
 [ -f "$root/$MAPFILE" ] && awk '
+# esc: every unescaped | becomes \| (an already escaped one stays).
+function esc(d,   o, i, c, p) {
+  o = ""; p = ""
+  for (i = 1; i <= length(d); i++) {
+    c = substr(d, i, 1)
+    if (c == "|" && p != "\\") o = o "\\"
+    o = o c; p = c
+  }
+  return o
+}
+  /^## / { exit }
   index($0, "| ") == 1 {
     s = substr($0, 3); sub(/ \|[ ]*$/, "", s)
     n = split(s, a, / \| /); k = a[1]; gsub(/`/, "", k); sub(/\/$/, "", k)
-    if (k != "Folder" && n >= 2) print k "\t" a[2]
+    if (k == "Folder" || n < 4) next
+    d = a[2]; for (i = 3; i <= n - 2; i++) d = d " | " a[i]
+    d = esc(d)
+    print k "\t" d
   }' "$root/$MAPFILE" > "$tmp/prev"
 
 awk -F'\t' -v counts="$tmp/counts" '
@@ -196,7 +244,9 @@ commit=$(git -C "$root" log -1 --format=%h -- . ":(exclude)$MAPFILE" 2>/dev/null
 [ -n "$commit" ] || commit=$(git -C "$root" rev-parse --short HEAD 2>/dev/null) || commit=none
 [ -n "$commit" ] || commit=none
 
-{
+render() {
+  commit=$1
+  {
   echo "# Repo map"
   echo
   echo "Generated by \`/map-repo\` at \`$commit\`; edit only the 'What it holds' column."
@@ -223,9 +273,21 @@ commit=$(git -C "$root" log -1 --format=%h -- . ":(exclude)$MAPFILE" 2>/dev/null
   else echo "| Readers | no skills folder found: \`Read or written by\` is \`-\` for every row |"; fi
   echo "| Drift | $ndrift items |"
   echo "| Generated by | \`/map-repo\` at \`$commit\` |"
-} > "$tmp/result"
+  } > "$tmp/result"
+}
 
+# Stable header: when the map differs from the existing file only in the commit it names (the map
+# was committed together with other changes), keep the existing file as it is.
 mkdir -p "$(dirname "$out")"
+render "$commit"
+if [ -f "$out" ]; then
+  old=$(sed -n '3s/^Generated by `\/map-repo` at `\([^`]*\)`.*/\1/p' "$out")
+  if [ -n "$old" ] && [ "$old" != "$commit" ]; then
+    cp "$tmp/result" "$tmp/result.new"
+    render "$old"
+    if cmp -s "$tmp/result" "$out"; then commit=$old; else cp "$tmp/result.new" "$tmp/result"; fi
+  fi
+fi
 cat "$tmp/result" > "$out"
 
 echo "map-repo: wrote $out ($kind, $(getc rows) rows, $(getc carried) descriptions carried, $(getc new) to describe, $(getc dropped) dropped, $ndrift drift)"

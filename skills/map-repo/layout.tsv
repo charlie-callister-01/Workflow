@@ -24,7 +24,7 @@ all	workspace/maps	1
 all	workspace/maps/*	1 (the active map)
 all	workspace/maps/*/decisions	4
 all	workspace/specs	4
-all	workspace/specs/*	4 (routing `CONTEXT.md`)
+all	workspace/specs/*	1 (routing `CONTEXT.md`, active spec)
 all	workspace/specs/*/*	2 (stage contract)
 all	workspace/archive	not loaded
 toolbox	skills	toolbox-only (2 once installed)
