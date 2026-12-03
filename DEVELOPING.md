@@ -54,7 +54,7 @@ It picks the first open ticket (or name one), works it with you, records the ans
 
 ## Making a change
 
-1. In home, `/start-session Workflow`, then a branch: `feature/<name>`, `fix/<name>` or `chore/<name>`. Once per clone, turn on the privacy check: `git config core.hooksPath .githooks` ([Working from home](guides/working-from-home.md#how-to-configure-it)).
+1. In home, `/start-session Workflow`, then a branch: `feature/<name>`, `fix/<name>` or `chore/<name>`. Once per clone, turn on the repo's git hooks (main guard and privacy check): `git config core.hooksPath .githooks` ([Working from home](guides/working-from-home.md#how-to-configure-it)).
 2. Edit in `skills/`, `templates/`, `presets/`, `platforms/` or `tools/`. `skills/` is the only copy of the skills in this repo; sessions use home's copies.
 3. Add a `CHANGELOG.md` line; a decision note if it was a real trade-off.
 4. Refresh what's installed:
