@@ -64,7 +64,7 @@ Each module is adopted, switched off or removed on its own. **Depends on** names
 | Module | What it does | Depends on | Phase | Decision |
 |---|---|---|---|---|
 | Home | home and knowledge repos, `## Other repos`, upkeep scripts | - | P1, P2 | [0009](../docs/adr/0009-toolbox-home-and-knowledge-repos.md) |
-| Distribution | one plan-then-apply core (dry run first, a policy per target) behind `copy-skills`, the install scripts and refit; `.agents/skills`, `--beta <branch>` | Toolbox CI and lint (optional: lint refusal only once it exists) | P1 | 06, 35 |
+| Distribution | one plan-then-apply core (dry run first, a policy per target) behind `copy-skills`, the install scripts and refit; `.agents/skills`, `--beta <branch>` | Toolbox CI and lint (lint refusal built into distribute) | P1 | 06, 35 |
 | Session project | session skills act on one chosen repo | Home, Distribution, Repo facts | P1 | 36 |
 | Repo facts | one deep module (`skills/repo-facts/`) answering what git and the platform know: branch, PRs, merged state, LOG tail; `session-facts`, `pr-facts`, `sync-main` and home `status` are views over it | Platform adapters | P1 | [0024](../docs/adr/0024-one-sh-body-shared-script-folders.md) |
 | Platform adapters | the github and azure adapters behind repo facts and PR opening, chosen by the `platform:` setting (`pr_command` an override) | Settings | P1 | [0010](../docs/adr/0010-repo-profile-is-a-seed.md) |
