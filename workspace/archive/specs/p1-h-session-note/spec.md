@@ -1,7 +1,7 @@
 # P1-h Session note
 
-Status: agreed 2026-12-01 (grilling, three rounds, plus an architecture review whose 8 candidates and 3 corrections were all adopted); live 2026-12-02 ([bundle record](../../../notes/trials/p1-move-to-home.md); pass judged over the first 5 sessions after go-live)
-Roadmap: [P1-h](../../roadmap.md). From decision ticket [39 Session bookends](../../archive/maps/toolbox-roadmap/decisions/39-session-bookends.md) (stage 1) and [decision 0018](../../../docs/adr/0018-session-note-per-branch.md); review candidate 7 for the `Check:` line ([research](../../research/2026-12-01-architecture-candidates-vs-decisions.md)); [decision 0024](../../../docs/adr/0024-one-sh-body-shared-script-folders.md) for script folders. Builds on P1-g's [repo-facts](../../../skills/repo-facts/README.md).
+Status: agreed 2026-12-01 (grilling, three rounds, plus an architecture review whose 8 candidates and 3 corrections were all adopted); live 2026-12-02 ([bundle record](../../../../notes/trials/p1-move-to-home.md); pass judged over the first 5 sessions after go-live)
+Roadmap: [P1-h](../../../roadmap.md). From decision ticket [39 Session bookends](../../maps/toolbox-roadmap/decisions/39-session-bookends.md) (stage 1) and [decision 0018](../../../../docs/adr/0018-session-note-per-branch.md); review candidate 7 for the `Check:` line ([research](../../../research/2026-12-01-architecture-candidates-vs-decisions.md)); [decision 0024](../../../../docs/adr/0024-one-sh-body-shared-script-folders.md) for script folders. Builds on P1-g's [repo-facts](../../../../skills/repo-facts/README.md).
 
 ## Why
 
@@ -53,7 +53,7 @@ A session's state lives only in the conversation: after a `/clear` the owner re-
 
 ## Tickets
 
-One file each in [`03-tickets/`](03-tickets/), numbered 01 to 06 (the list below is 0 to 5 in the same order). Built together on the integration branch `feature/p1-h-session-note`, one PR, merge commit.
+One file each in [`03-tickets/`](03-tickets), numbered 01 to 06 (the list below is 0 to 5 in the same order). Built together on the integration branch `feature/p1-h-session-note`, one PR, merge commit.
 
 0. **Baseline**: the new baseline section in the bundle record with the two rows above; the other three filled in as home sessions finish, before ticket 6. Home's `AGENTS.md` push line (decision 13), in a `chore/` branch in home. Check: the reader's rows match the table; home's line reads as decision 13.
 1. **repo-facts PR state**: `pr_state` in both adapters (decision 7), README row, fixture cases with a fake `gh` and `az`: open, merged, none, platform unavailable. Check: `test.sh` passes.

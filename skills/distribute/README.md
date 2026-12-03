@@ -1,6 +1,6 @@
 # distribute
 
-A shared script folder, not a skill: it has no `SKILL.md`, and callers run it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **distribution module**: it copies skills from a fixed ref of the toolbox into a target folder, planning first and then applying. Spec: [P1-e Install and copy-skills](../../workspace/specs/p1-e-install-and-copy-skills/spec.md).
+A shared script folder, not a skill: it has no `SKILL.md`, and callers run it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **distribution module**: it copies skills from a fixed ref of the toolbox into a target folder, planning first and then applying. Spec: [P1-e Install and copy-skills](../../workspace/archive/specs/p1-e-install-and-copy-skills/spec.md).
 
 Callers stay thin: home's `scripts/copy-skills` (`--target home`) and [`tools/Install-GlobalSkills.ps1`](../../tools/Install-GlobalSkills.ps1) (`--target global`). `Install-Workflow.ps1` and refit join in P4 with a `project` policy.
 
