@@ -1,0 +1,79 @@
+#!/bin/sh
+# Tier 1 skill lint (decision 09 point 12). Checks skills/*/SKILL.md and beta/skills/*/SKILL.md:
+#   - frontmatter opens and closes with ---, and has `name` and `description`
+#   - `name` equals the folder name
+#   - description about two lines: warns above WARN_LEN characters, fails above MAX_LEN
+#   - name is not a built-in Claude Code command
+#   - beta copies (beta/skills/<x>) are named <skill>-beta, folder and name
+# Folders without a SKILL.md (script-only folders) are skipped.
+# Usage: sh tools/lint-skills [repo-root]   (default .)
+# Output: one `path: message` line per problem (warnings say `warning:`). Exit 0 clean (warnings
+# allowed), 1 on any failure, 2 on a bad root.
+# POSIX sh and awk only.
+
+WARN_LEN=250   # about two lines of a skill listing; longer still works but costs tokens every session
+MAX_LEN=400    # clearly beyond two lines: fails
+BUILTINS="add-dir agents bug clear compact config context cost doctor export help hooks init login logout mcp memory model permissions pr-comments release-notes resume review security-review status terminal-setup upgrade vim"
+
+root=${1:-.}
+[ -d "$root" ] || { echo "lint-skills: not a folder: $root" >&2; exit 2; }
+fails=0
+warns=0
+
+problem() { echo "$1: $2"; fails=$((fails + 1)); }
+warn() { echo "$1: warning: $2"; warns=$((warns + 1)); }
+
+lint_one() { # lint_one <SKILL.md path> <folder name> <beta: 0|1> <display path>
+  f=$4; dir=$2; beta=$3
+  out=$(awk '
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
+    function unq(s) { s = trim(s); if (s ~ /^".*"$/ || s ~ /^\047.*\047$/) s = substr(s, 2, length(s) - 2); return s }
+    { sub(/\r$/, "") }
+    NR == 1 { if ($0 != "---") { print "OPEN=0"; exit } print "OPEN=1"; next }
+    /^---[ \t]*$/ { closed = 1; exit }
+    /^[A-Za-z_-]+:/ {
+      key = $0; sub(/:.*/, "", key); val = $0; sub(/^[^:]*:/, "", val); cur = key
+      if (key == "name") { have_name = 1; name = unq(val) }
+      if (key == "description") { have_desc = 1; desc = trim(val); if (desc ~ /^[>|][-+]?$/) desc = "" }
+      next
+    }
+    /^[ \t]+[^ \t]/ { if (cur == "description") desc = (desc == "" ? "" : desc " ") trim($0); next }
+    END {
+      if (!closed && NR >= 1) print "CLOSED=0"; else print "CLOSED=1"
+      print "HASNAME=" have_name + 0
+      print "HASDESC=" have_desc + 0
+      print "NAME=" name
+      d = unq(desc); print "DESCLEN=" length(d)
+    }' "$1")
+  get() { printf '%s\n' "$out" | sed -n "s/^$1=//p" | head -n 1; }
+  if [ "$(get OPEN)" != 1 ]; then problem "$f" "frontmatter missing: line 1 must be ---"; return; fi
+  if [ "$(get CLOSED)" != 1 ]; then problem "$f" "frontmatter not closed with ---"; return; fi
+  name=$(get NAME)
+  if [ "$(get HASNAME)" != 1 ] || [ -z "$name" ]; then problem "$f" "frontmatter has no name"; else
+    [ "$name" = "$dir" ] || problem "$f" "name '$name' does not match folder '$dir'"
+    for b in $BUILTINS; do
+      [ "$name" = "$b" ] && problem "$f" "name '$name' clashes with the built-in /$b command"
+    done
+    if [ "$beta" = 1 ]; then
+      case "$dir" in *-beta) ;; *) problem "$f" "beta folder '$dir' must be named <skill>-beta" ;; esac
+      case "$name" in *-beta) ;; *) problem "$f" "beta skill name '$name' must end in -beta" ;; esac
+    fi
+  fi
+  len=$(get DESCLEN)
+  if [ "$(get HASDESC)" != 1 ] || [ "${len:-0}" -eq 0 ]; then problem "$f" "frontmatter has no description"; else
+    if [ "$len" -gt "$MAX_LEN" ]; then problem "$f" "description is $len characters (limit $MAX_LEN, about two lines is $WARN_LEN)"
+    elif [ "$len" -gt "$WARN_LEN" ]; then warn "$f" "description is $len characters (about two lines is $WARN_LEN)"; fi
+  fi
+}
+
+for d in "$root"/skills/*/ "$root"/beta/skills/*/; do
+  [ -f "${d}SKILL.md" ] || continue
+  d=${d%/}
+  case "$d" in */beta/skills/*) beta=1 ;; *) beta=0 ;; esac
+  rel=${d#"$root"/}
+  lint_one "$d/SKILL.md" "$(basename "$d")" "$beta" "$rel/SKILL.md"
+done
+
+if [ "$fails" -gt 0 ]; then echo "lint-skills: $fails problem(s), $warns warning(s)" >&2; exit 1; fi
+[ "$warns" -gt 0 ] && echo "lint-skills: clean, $warns warning(s)" >&2
+exit 0
