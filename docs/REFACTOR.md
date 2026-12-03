@@ -24,14 +24,6 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Fix:** keep one wording, the same in each skill (it must stay inline: the model applies it before reading anything). Check all three against one line in the session-facts README when any one changes. Don't add a shared file the skills must load.
 - **Size:** S
 
-### Low: repos-registry filters `--only` twice
-
-- **Where:** `skills/repos-registry/repos-registry.sh`, the output section.
-- **Problem:** one awk pass checks that the name or short exists, then the output loop lowercases every row's name and short with `tr` and filters again.
-- **Why it matters:** two places hold the same match rule (case-insensitive name or short, `-` as no short), and the loop runs two `tr` subshells per row.
-- **Fix:** one awk pass writes the matching rows to `$tmp/rows` (or fails with the "no repo named" message when there are none); the loop prints whatever is left.
-- **Size:** S
-
 ### Low: settings module has repeated work and a special case
 
 - **Where:** `skills/settings/settings.sh` (`in-force`, argument parsing); `skills/repo-facts/repo-facts.sh` `setting()`.

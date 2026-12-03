@@ -226,13 +226,16 @@ status_cols() { # status_cols <path>: the eight status columns, tab-separated
 
 # --- Output --------------------------------------------------------------------------------
 own_url=$(git -C "$regdir" remote get-url origin 2>/dev/null) || own_url=
-printf '%s\t%s\t%s\tpersonal\thome repo (this registry)\t%s\n' "$own_name" "$regdir" "${own_url:--}" "${own_short:--}" > "$tmp/rows"
-cat "$tmp/table" >> "$tmp/rows"
+printf '%s\t%s\t%s\tpersonal\thome repo (this registry)\t%s\n' "$own_name" "$regdir" "${own_url:--}" "${own_short:--}" > "$tmp/all"
+cat "$tmp/table" >> "$tmp/all"
 
-onlyl=$(printf %s "$only" | tr 'A-Z' 'a-z')
+# One awk pass keeps the rows --only matches (case-insensitive name or short, - is no short).
 if [ -n "$have_only" ]; then
-  awk -F '\t' -v n="$onlyl" 'tolower($1) == n || ($6 != "-" && tolower($6) == n) { f = 1 } END { exit !f }' "$tmp/rows" ||
-    die "no repo named or shortened \"$only\" in $file (known: $(cut -f1 "$tmp/rows" | tr '\n' ' '))"
+  onlyl=$(printf %s "$only" | tr 'A-Z' 'a-z')
+  awk -F '\t' -v n="$onlyl" 'tolower($1) == n || ($6 != "-" && tolower($6) == n) { print; f = 1 } END { exit !f }' "$tmp/all" > "$tmp/rows" ||
+    die "no repo named or shortened \"$only\" in $file (known: $(cut -f1 "$tmp/all" | tr '\n' ' '))"
+else
+  mv "$tmp/all" "$tmp/rows"
 fi
 
 {
@@ -242,10 +245,6 @@ fi
     printf '\tshort\n'
   fi
   while IFS="$TAB" read -r n p u k w s; do
-    if [ -n "$have_only" ]; then
-      nl=$(printf %s "$n" | tr 'A-Z' 'a-z'); sl=$(printf %s "$s" | tr 'A-Z' 'a-z')
-      [ "$nl" = "$onlyl" ] || { [ "$sl" != - ] && [ "$sl" = "$onlyl" ]; } || continue
-    fi
     printf '%s\t%s\t%s\t%s\t%s' "$n" "$p" "$u" "$k" "$w"
     if [ "$cmd" = status ]; then printf '\t%s' "$(status_cols "$p" < /dev/null)"; fi
     printf '\t%s\n' "$s"
