@@ -1,6 +1,6 @@
 # repo-facts
 
-A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **repo-facts module**: one deep module that asks git and the platform about one repo, the **session project**. `/start-session`, `/open-pr` and `/end-session` call it, `repos-registry status` takes its default-branch rule from it, and P1-h's `session-facts` builds on its summary. Spec: [P1-g Session project](../../workspace/specs/p1-g-session-project/spec.md).
+A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **repo-facts module**: one deep module that asks git and the platform about one repo, the **session project**. `/start-session`, `/open-pr` and `/end-session` call it, `repos-registry status` takes its default-branch rule from it, and P1-h's `session-facts` builds on its summary. Spec: [P1-g Session project](../../workspace/archive/specs/p1-g-session-project/spec.md).
 
 It needs POSIX `sh`, `git`, `awk` and `sed`, all of which come with Git for Windows, plus `gh` (github) or `az` (azure) for the PR lines.
 

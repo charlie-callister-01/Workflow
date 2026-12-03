@@ -1,7 +1,7 @@
 # P1-g Session project
 
-Status: agreed 2026-12-01 (grilling, two rounds); live 2026-12-01 ([bundle record](../../../notes/trials/p1-move-to-home.md); azure adapter unproven on a real repo)
-Roadmap: [P1-g](../../roadmap.md). From decision ticket [36 Working from home](../../archive/maps/toolbox-roadmap/decisions/36-working-from-home.md) and [decision 0010](../../../docs/adr/0010-repo-profile-is-a-seed.md) (amended: the `platform:` setting); module shapes from the architecture review, candidates 1 and 2 ([research](../../research/2026-12-01-architecture-candidates-vs-decisions.md)); [decision 0024](../../../docs/adr/0024-one-sh-body-shared-script-folders.md) for script folders. Built before P1-f, so sessions keep their skills (P1-f removes this repo's copies only once home's skills can act on it).
+Status: agreed 2026-12-01 (grilling, two rounds); live 2026-12-01 ([bundle record](../../../../notes/trials/p1-move-to-home.md); azure adapter unproven on a real repo)
+Roadmap: [P1-g](../../../roadmap.md). From decision ticket [36 Working from home](../../maps/toolbox-roadmap/decisions/36-working-from-home.md) and [decision 0010](../../../../docs/adr/0010-repo-profile-is-a-seed.md) (amended: the `platform:` setting); module shapes from the architecture review, candidates 1 and 2 ([research](../../../research/2026-12-01-architecture-candidates-vs-decisions.md)); [decision 0024](../../../../docs/adr/0024-one-sh-body-shared-script-folders.md) for script folders. Built before P1-f, so sessions keep their skills (P1-f removes this repo's copies only once home's skills can act on it).
 
 ## Why
 
@@ -21,7 +21,7 @@ Two shared script folders (0024: one POSIX `sh` body each, a `README.md`, no `SK
   ```
 
   `pr-create` is the only command that writes; its README says so.
-- **`skills/repos-registry/`**: built to the interface its [README](../../../skills/repos-registry/README.md) already sets (`list`, `status`).
+- **`skills/repos-registry/`**: built to the interface its [README](../../../../skills/repos-registry/README.md) already sets (`list`, `status`).
 
 ## Decisions
 

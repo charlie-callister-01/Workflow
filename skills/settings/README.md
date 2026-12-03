@@ -1,6 +1,6 @@
 # settings
 
-A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **settings module**: one resolver that answers "what is this setting in this repo, and where does it come from". The files stay the single source of truth and stay readable by hand (a teammate without the toolbox reads the same lines); the module is an aid, never the only way to read them. Spec: [P1-i Checks and verified PRs](../../workspace/specs/p1-i-checks-and-verified-prs/spec.md).
+A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **settings module**: one resolver that answers "what is this setting in this repo, and where does it come from". The files stay the single source of truth and stay readable by hand (a teammate without the toolbox reads the same lines); the module is an aid, never the only way to read them. Spec: [P1-i Checks and verified PRs](../../workspace/archive/specs/p1-i-checks-and-verified-prs/spec.md).
 
 It needs POSIX `sh`, `git` and `awk`, all of which come with Git for Windows.
 

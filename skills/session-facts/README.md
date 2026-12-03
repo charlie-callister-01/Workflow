@@ -1,6 +1,6 @@
 # session-facts
 
-A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **session-state module**: the only script that reads or writes the **session note** and the LOG line. The model writes the words; the script does the mechanics. `/start-session`, `/save-session` and `/end-session` call it. Spec: [P1-h Session note](../../workspace/specs/p1-h-session-note/spec.md).
+A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **session-state module**: the only script that reads or writes the **session note** and the LOG line. The model writes the words; the script does the mechanics. `/start-session`, `/save-session` and `/end-session` call it. Spec: [P1-h Session note](../../workspace/archive/specs/p1-h-session-note/spec.md).
 
 It needs POSIX `sh`, `git`, `awk` and `sed`, all of which come with Git for Windows, and [`repo-facts`](../repo-facts/README.md) beside this folder (`../repo-facts/repo-facts.sh`). It reads the LOG path from the `log_file` setting through the [settings module](../settings/README.md) (a sibling folder; default `docs/LOG.md` in its `defaults.md`; missing module: exit `1`). Every `docs/LOG.md` below means that file.
 
