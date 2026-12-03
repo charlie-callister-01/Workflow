@@ -1,7 +1,8 @@
-# Tier 1 skill lint (P2-c, decision 09 points 10 and 12) and the settings drift check (P2-a:
-# CUSTOMISING.md lists every key in skills/settings/defaults.md), and the git hooks template test (P2-d). Runs only when a skill, the
-# settings module, CUSTOMISING.md or the lint itself changes; free on a public repo, and a
-# docs-only change costs nothing.
+# Tier 1 skill lint (P2-c, decision 09 points 10 and 12), the settings drift check (P2-a:
+# CUSTOMISING.md lists every key in skills/settings/defaults.md) and the git hooks template
+# test (P2-d). Runs only when a skill, the settings module, CUSTOMISING.md, the hooks
+# (templates/.githooks, tools/githooks-test.sh) or the lint itself changes; free on a public
+# repo, and a docs-only change costs nothing.
 name: lint-skills
 
 on:

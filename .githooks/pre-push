@@ -18,9 +18,12 @@
 # Turn on once per clone: git config core.hooksPath .githooks
 # Skip once, after checking the hit is harmless: git push --no-verify
 
-root=$(git rev-parse --show-toplevel) || exit 1
+# Not in a work tree (git could not say): nothing to guard, same as pre-commit.
+root=$(git rev-parse --show-toplevel) || exit 0
 settings="$root/docs/agents/workflow-settings.md"
-setting() { tr -d '\r' < "$settings" 2> /dev/null | sed -n "s/^- $1: *\([^ #]*\).*/\1/p" | head -n 1; }
+tab=$(printf '\t')
+# Value after the colon: spaces or a tab allowed, backticks stripped, cut at the first space or #.
+setting() { tr -d '\r' < "$settings" 2> /dev/null | sed -n "s/^- $1:[ $tab]*\([^ $tab#]*\).*/\1/p" | head -n 1 | tr -d '`'; }
 
 guard=$(git symbolic-ref --short -q refs/remotes/origin/HEAD 2> /dev/null)
 guard=${guard#origin/}
@@ -29,7 +32,7 @@ guard=${guard:-main}
 
 list=$(setting main_paths_file)
 allowed=
-[ -n "$list" ] && allowed=$(tr -d '\r' < "$root/$list" 2> /dev/null | sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//' | awk 'NF')
+[ -n "$list" ] && allowed=$(tr -d '\r' < "$root/$list" 2> /dev/null | sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//' | awk 'NF { if (substr($0, length($0)) != "/") $0 = $0 "/"; print }')
 
 terms_file=
 patterns=$(mktemp) || exit 1
@@ -46,6 +49,15 @@ fi
 
 while read -r local_ref local_sha remote_ref remote_sha; do
   case "$local_sha" in *[!0]*) ;; *) continue ;; esac   # branch deletion
+  # Guarded ref, unless this push creates it (remote sha all zeros: first push of main to a
+  # new or empty remote). Creating the branch doesn't change one that exists, so the guard
+  # has nothing to protect; the private-terms check below still runs.
+  guarded=
+  if [ "$remote_ref" = "refs/heads/$guard" ]; then
+    case "$remote_sha" in *[!0]*) guarded=1 ;; esac
+  fi
+  # Nothing to check for this ref: skip the commit walk.
+  [ -n "$guarded" ] || [ -s "$patterns" ] || continue
   # Known remote tip: commits since it. New branch, or a tip this clone
   # hasn't fetched: commits no remote-tracking branch has.
   if git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
@@ -55,7 +67,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   fi
   for c in $commits; do
     short=$(git rev-parse --short "$c")
-    if [ "$remote_ref" = "refs/heads/$guard" ]; then
+    if [ -n "$guarded" ]; then
       git diff-tree -r --root --no-commit-id --name-only --no-renames -z "$c" | tr '\0' '\n' | awk -v list="$allowed" -v s="$short" '
         BEGIN { n = split(list, a, "\n") }
         NF { for (i = 1; i <= n; i++) if (a[i] != "" && index($0, a[i]) == 1) next; print "  " s ": " $0 }' >> "$badmain"

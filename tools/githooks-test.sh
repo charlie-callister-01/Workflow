@@ -200,4 +200,56 @@ put o inbox/a.md "secretword"; slip o
 push o main
 check "both checks run: an allow-listed push to main with a private term is still refused" 'rc 1 && errhas "private terms found" && ! errhas "refusing to push"'
 
+# First push of the guarded branch to an empty remote creates it: not refused.
+fresh() {   # fresh <name> [settings line]: a repo with one commit on main, an empty bare remote, hooks on
+  d="$tmp/$1"; git_ init -q --bare "$d.git"; git_ init -q "$d"
+  git_ -C "$d" checkout -q -b main 2> /dev/null
+  git_ -C "$d" remote add origin "$d.git"
+  mkdir -p "$d/docs/agents"; [ $# -gt 1 ] && printf '%s\n' "$2" > "$d/docs/agents/workflow-settings.md"
+  printf 'x\n' > "$d/f.txt"; [ -n "${3:-}" ] && printf '%s\n' "$3" > "$d/notes.txt"
+  git_ -C "$d" add -A; git_ -C "$d" commit -q --no-verify -m init
+  git_ -C "$d" config core.hooksPath "$HOOKS"
+}
+fresh p "- main_branch: main"
+push p main
+check "first push of main to an empty remote (creates the branch) passes" 'rc 0'
+put p g.txt; slip p
+push p main
+check "...and a later push of a commit to that main is refused" 'rc 1 && errhas "refusing to push to main"'
+fresh p2 "- private_terms_check: on" "mentions secretword"
+push p2 main
+check "first push of main with a private term: created, but the terms check still refuses" 'rc 1 && errhas "private terms found" && ! errhas "refusing to push to main"'
+
+# Allow-list entries without a trailing slash still mean a folder.
+mk q "$ALLOW"
+printf 'inbox\nmachines\n' > "$tmp/q/scripts/main-paths"
+git_ -C "$tmp/q" add -A; slip q "no trailing slashes"
+put q inbox/a.md
+commit q
+check "allow-list entry 'inbox' (no slash) allows inbox/a.md" 'rc 0'
+put q inbox2/b.md
+commit q
+check "...but not inbox2/b.md" 'rc 1 && errhas "  inbox2/b.md"'
+put q inbox3/c.md; slip q "inbox3 slipped in"
+push q main
+check "pre-push: same normalisation, inbox3/ is refused on main" 'rc 1 && errhas ": inbox3/c.md"'
+
+# Setting values: backticks stripped, a tab after the colon.
+mk r
+printf '%s\n' "- main_paths_file: \`scripts/main-paths\`" > "$tmp/r/docs/agents/workflow-settings.md"
+git_ -C "$tmp/r" add -A; slip r "backticked setting"
+put r inbox/a.md
+commit r
+check "backticked main_paths_file value is read" 'rc 0'
+printf '%s\n' "- main_paths_file:	scripts/main-paths" > "$tmp/r/docs/agents/workflow-settings.md"
+git_ -C "$tmp/r" add -A; slip r "tab setting"
+put r inbox/b.md
+commit r
+check "a tab after the colon is accepted" 'rc 0'
+
+# The in-repo hooks are byte copies of the template.
+for h in pre-commit pre-push; do
+  check ".githooks/$h is byte-identical to templates/.githooks/$h" 'cmp -s "$here/../.githooks/'$h'" "$here/../templates/.githooks/'$h'"'
+done
+
 finish
