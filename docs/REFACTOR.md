@@ -41,3 +41,13 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Why it matters:** a default changed in one place and not the other is silent for every key outside the defaults file.
 - **Fix:** move the remaining `workflow-settings.md` keys and their defaults into `skills/settings/defaults.md` (a heading per group), let `setup-workflow` read them from there, then generate the `CUSTOMISING.md` table from the defaults file.
 - **Size:** M
+
+## P2 session lanes (2026-12-03)
+
+### Low: distribute installs each skill's `test.sh`
+
+- **Where:** `skills/distribute/distribute.sh` (copies each skill folder whole with `cp -R`).
+- **Problem:** the fixture tests (`skills/*/test.sh`) are installed into home and global skill folders. Since `chore/test-lib` they source `../../tools/test-lib.sh`, which no install has, so an installed copy can't run.
+- **Why it matters:** dead files in every install, and a reader of an installed skill folder may try to run one.
+- **Fix:** distribute skips `test.sh` (and any other test-only file a folder names), with a fixture case.
+- **Size:** S
