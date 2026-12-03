@@ -6,15 +6,7 @@ Entry shape: `### <severity>: <title>`, then Where, Problem, Why it matters, Fix
 
 ## P1 Move to home (review 2026-12-02)
 
-Three of the twelve findings were fixed with the backlog's first PR (the two `note:` lines, the hard-coded LOG and note paths, `main_branch` as two sources of truth). Scheduling (P1 roadmap refresh, 2026-12-03): the two High entries were fixed in P2-j Refactor highs and removed; the unneeded fetches as P2-k, after P2-j; the shared test harness with P2-c Toolbox CI; the rest when their module next changes.
-
-### Medium: session-facts fetches and lists PRs when it only needs the branch
-
-- **Where:** `skills/session-facts/session-facts.sh`, `write_facts()` and `read_facts()`; `skills/open-pr/SKILL.md` steps 1 and 2.
-- **Problem:** `save` and `fold` call `repo-facts summary` (a `git fetch`, a sign-in check and two platform PR listings) just to learn `branch` and `main_branch`. `/open-pr` fetches in step 1, then runs a full `session-facts` read in step 2 (a second fetch plus the same platform calls) only to get the `check:` line.
-- **Why it matters:** every save, fold and PR pays for network calls whose output is thrown away, and a slow or failed platform call delays a write that does not need it. Repeated work in the orchestration, not just slowness.
-- **Fix:** in `write_facts`, take the branch from `git symbolic-ref --short -q HEAD` and the main branch from `repo-facts <path> default-branch` (no fetch, no platform). Let `session-facts` pass `--no-fetch` through to repo-facts, and have `/open-pr` step 2 use it.
-- **Size:** S
+Three of the twelve findings were fixed with the backlog's first PR (the two `note:` lines, the hard-coded LOG and note paths, `main_branch` as two sources of truth). Scheduling (P1 roadmap refresh, 2026-12-03): the two High entries were fixed in P2-j Refactor highs and removed; the unneeded fetches in P2-k (fixed and removed); the shared test harness with P2-c Toolbox CI; the rest when their module next changes.
 
 ### Medium: distribute's target policy is scattered through one 200-line `main()`
 

@@ -3,7 +3,8 @@
 # session note and the LOG line. See README.md for the interface and the output lines.
 #
 # Usage:
-#   sh session-facts.sh <path> [--end]       read: repo-facts' summary plus the session lines
+#   sh session-facts.sh <path> [--end] [--no-fetch]
+#                                            read: repo-facts' summary plus the session lines (--no-fetch: no git fetch)
 #   sh session-facts.sh <path> save --note <file> --log <text>
 #                                            write the note and the LOG line, commit, push
 #   sh session-facts.sh <path> fold --log <text>
@@ -18,7 +19,7 @@
 set -u
 
 usage() {
-  echo "usage: sh session-facts.sh <path> [--end] | save --note <file> --log <text> | fold --log <text>" >&2
+  echo "usage: sh session-facts.sh <path> [--end] [--no-fetch] | save --note <file> --log <text> | fold --log <text>" >&2
   exit 2
 }
 
@@ -32,10 +33,11 @@ case "$1" in -*) usage ;; esac
 arg_path=$1; shift
 
 # The command defaults to read; save and fold are words.
-cmd= end= note_file= log_text= have_log=
+cmd= end= no_fetch= note_file= log_text= have_log=
 while [ $# -gt 0 ]; do
   case "$1" in
     --end) end=1 ;;
+    --no-fetch) no_fetch=1 ;;
     --note) [ $# -ge 2 ] || usage; note_file=$2; shift ;;
     --log) [ $# -ge 2 ] || usage; log_text=$2; have_log=1; shift ;;
     save|fold) [ -z "$cmd" ] || usage; cmd=$1 ;;
@@ -50,9 +52,9 @@ log_text=$(printf '%s' "$log_text" | tr '\r\n' '  ' | sed 's/^ *//; s/ *$//')
 case "$cmd" in
   read) [ -z "$note_file$have_log" ] || usage ;;
   save)
-    [ -z "$end" ] && [ -n "$note_file" ] && [ -n "$log_text" ] || usage
+    [ -z "$end$no_fetch" ] && [ -n "$note_file" ] && [ -n "$log_text" ] || usage
     [ -f "$note_file" ] || { echo "session-facts: note file not found: $note_file" >&2; exit 2; } ;;
-  fold) [ -z "$end$note_file" ] && [ -n "$log_text" ] || usage ;;
+  fold) [ -z "$end$no_fetch$note_file" ] && [ -n "$log_text" ] || usage ;;
 esac
 
 [ -d "$arg_path" ] || die "not a folder: $arg_path"
@@ -148,11 +150,11 @@ end_commits() {
 # One value from repo-facts' summary ("key: value" lines).
 summary_value() { printf '%s\n' "$summary" | awk -v k="$1" 'index($0, k ": ") == 1 { print substr($0, length(k) + 3); exit }'; }
 
-# The read call: repo-facts' summary (one call, one fetch), every line passed through,
+# The read call: repo-facts' summary (one call, one fetch unless --no-fetch), every line passed through,
 # then the session lines. With --end, the commit lines follow.
 read_facts() {
   [ -f "$facts" ] || die "repo-facts not found: $facts"
-  summary=$(sh "$facts" "$repo" summary) || die "repo-facts failed"
+  summary=$(sh "$facts" "$repo" summary ${no_fetch:+--no-fetch}) || die "repo-facts failed"
   printf '%s\n' "$summary"
   branch=$(summary_value branch) main=$(summary_value main_branch)
 
@@ -238,8 +240,9 @@ push_branch() {
 # save and fold: the only commands that write.
 write_facts() {
   [ -f "$facts" ] || die "repo-facts not found: $facts"
-  summary=$(sh "$facts" "$repo" summary) || die "repo-facts failed"
-  branch=$(summary_value branch) main=$(summary_value main_branch)
+  # Only the branch and the main branch are needed: git and repo-facts default-branch, no fetch, no platform.
+  branch=$(g symbolic-ref --short -q HEAD) || branch="(detached)"
+  main=$(sh "$facts" "$repo" default-branch 2>/dev/null) || main=-
   [ "$branch" != "(detached)" ] && [ -n "$branch" ] || die "HEAD is detached: check out a session branch first"
   [ "$branch" != "$main" ] || die "on $main: branch first (feature/<name>, chore/ or fix/)"
   today=${SESSION_FACTS_TODAY:-$(date +%F)}

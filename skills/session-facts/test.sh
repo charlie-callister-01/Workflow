@@ -280,6 +280,22 @@ mkfix w10; w=$tmp/w10
 run "$w" fold --log "never saved"
 check "fold with no note: fine, LOG line committed" 'rc 0 && [ "$(git_ -C "$w" log -1 --format=%s)" = "docs: end of session" ] && [ "$(entries "$w" | head -1)" = "## 2026-12-02: never saved" ]'
 
+# 7k2. No fetch for save and fold, and --no-fetch for the read call. A commit is pushed to
+#      origin's main from the seed; origin/main in the clone moves only when something fetches.
+mkfix w12; w=$tmp/w12
+commit "$tmp/w12-seed" "more" "b.txt=two"; git_ -C "$tmp/w12-seed" push -q origin main 2>/dev/null
+before=$(git_ -C "$w" rev-parse origin/main)
+run "$w" save --note "$tmp/note.md" --log "no fetch"
+check "save does not fetch" 'rc 0 && [ "$(git_ -C "$w" rev-parse origin/main)" = "$before" ]'
+run "$w" fold --log "no fetch either"
+check "fold does not fetch" 'rc 0 && [ "$(git_ -C "$w" rev-parse origin/main)" = "$before" ]'
+run "$w" --no-fetch
+check "read --no-fetch does not fetch" 'rc 0 && [ "$(git_ -C "$w" rev-parse origin/main)" = "$before" ]'
+run "$w"
+check "read without --no-fetch fetches" 'rc 0 && [ "$(git_ -C "$w" rev-parse origin/main)" != "$before" ]'
+run "$w" save --note "$tmp/note.md" --log "x" --no-fetch
+check "save with --no-fetch: exit 2" 'rc 2'
+
 # 7l. Usage errors.
 run "$w" save --log "x"
 check "save without --note: exit 2" 'rc 2'

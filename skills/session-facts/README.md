@@ -7,14 +7,15 @@ It needs POSIX `sh`, `git`, `awk` and `sed`, all of which come with Git for Wind
 ## Usage
 
 ```text
-sh skills/session-facts/session-facts.sh <path> [--end]                       # read
+sh skills/session-facts/session-facts.sh <path> [--end] [--no-fetch]         # read
 sh skills/session-facts/session-facts.sh <path> save --note <file> --log <text>   # write: see below
 sh skills/session-facts/session-facts.sh <path> fold --log <text>
 ```
 
 - `<path>`: any folder inside the repo; its top level is used.
+- `save` and `fold` never fetch and never ask the platform: they take the branch from `git symbolic-ref` and the main branch from `repo-facts <path> default-branch`.
 - Output lines pass `repo-facts`' `main_branch_note` through when the settings file's `main_branch` disagrees with git; `note:` is only ever the session note.
-- The read call runs `repo-facts <path> summary` once (one fetch of `origin`) and writes nothing. Run it once per session.
+- The read call runs `repo-facts <path> summary` once (one fetch of `origin`) and writes nothing. Run it once per session. `--no-fetch` is passed through to `repo-facts` and skips that fetch (use it when the branch was just fetched, as `/open-pr` has); read only, `save` and `fold` refuse it (exit `2`).
 - The read call's exit codes: `0` done; `1` not a git repo, or `repo-facts` missing or failing (stderr says why); `2` usage error. `save` and `fold` are below.
 
 ## Output
