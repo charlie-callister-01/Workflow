@@ -1,9 +1,9 @@
 # 02 Home commit helper and hook
 
-Status: open
-Blocked by: -
+Status: reuse (2026-12-03): P2-e Home upkeep builds it to this interface, in home's PR from `feature/p2-e-upkeep`. This ticket is done when that PR merges and its tests below pass; P2-b builds nothing here.
+Blocked by: P2-e's home PR
 Spec: [P2-b Evidence](../spec.md), decision 7
-Repo: home (its own branch and PR). Reused instead of built if P2-e Home upkeep builds it first.
+Repo: home
 
 ## What
 

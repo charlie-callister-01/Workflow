@@ -1,7 +1,7 @@
 # 03 Home markers sweep
 
 Status: open
-Blocked by: 02
+Blocked by: 02 (P2-e's home PR)
 Spec: [P2-b Evidence](../spec.md), decisions 3 to 6, 8 and 9
 Repo: home (its own branch and PR)
 

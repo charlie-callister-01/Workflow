@@ -36,7 +36,7 @@ Every later evaluation needs numbers from before it starts. Claude Code keeps tr
    - It prints one line: `pushed`, `queued: <reason>`, or `unchanged` (a `replace` with the same contents makes no commit). It exits 0 when the commit is written or nothing needed writing, and 1 when nothing could be written, with the reason on stderr.
    - `scripts/main-paths` lists the folders allowed on `main`, one per line (`#` comments): `inbox/`, `markers/`, `machines/`. The helper refuses any other path, and `.githooks/pre-commit` reads the same list instead of its hard-coded `inbox/`.
    - `scripts/idea` keeps its command line and output and calls `main-commit append` underneath. `idea --push` calls `main-commit push`.
-   - Whichever of P2-b and P2-e starts first builds it; the other reuses it.
+   - P2-e builds it (2026-12-03); P2-b reuses it.
 8. **The sweep commits once per run.** All new rows go in one `main-commit append` call per sweep, or one `replace` of the whole file. Ticket 3 picks whichever keeps the helper simpler, without changing the helper's interface.
 9. **When it runs.** By hand: `sh scripts/markers`, at least every few weeks (transcripts last 30 days). A reminder line goes in home's `workspace/CONTEXT.md`. No hook, and no `/start-session` step.
 10. **Trial template.** `notes/trials/_template.md` with these headings: Module; Project (named generically if private); Markers (one line each: baseline, target, drop if); Usage (always measured); Review by; Results; Opinion (optional, never a marker); Verdict (keep / tune / drop); What was learned. It absorbs `notes/trials/agent-trial-template.md`, which is deleted once its content is folded in.
@@ -55,7 +55,7 @@ Every later evaluation needs numbers from before it starts. Claude Code keeps tr
 One file each in [`03-tickets/`](03-tickets). Ticket 1 is in this repo; tickets 2 and 3 are in home, each on its own branch and PR.
 
 1. **Toolbox docs**: decisions 1, 2 and 10 to 12; the new ADR; the P2 bundle record `notes/trials/p2-module-kit-and-evidence.md`; `CHANGELOG.md` line.
-2. **Home commit helper and hook**: decision 7, in home. Reused instead if P2-e builds it first.
+2. **Home commit helper and hook**: decision 7, in home. Reuse: P2-e Home upkeep is building it to this interface (2026-12-03).
 3. **Home markers sweep**: decisions 3 to 6, 8 and 9, in home.
 
 ## Done when
