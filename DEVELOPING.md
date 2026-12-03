@@ -63,6 +63,7 @@ It picks the first open ticket (or name one), works it with you, records the ans
    - Changed `skills/repo-facts/`: `sh skills/repo-facts/test.sh`
    - Changed `skills/settings/`: `sh skills/settings/test.sh`
    - Changed `skills/repos-registry/`: `sh skills/repos-registry/test.sh`
+   - Changed any `SKILL.md` or `tools/lint-skills`: `sh tools/lint-skills` and `sh tools/lint-skills-test.sh` (CI runs both on PRs that touch `skills/**`, `beta/skills/**` or the lint)
    - Changed any skill in `skills/`: once the PR is merged, `sh scripts/copy-skills` in home (it copies from `origin/main`; add `--dry-run` to see the copy plan first)
    - Changed the install script: dry run into an empty temp folder with `-DryRun`.
 5. `/open-pr`. Merge with **squash** for notes and docs, **merge commit** for `skills/`, `tools/`, `templates/`.
@@ -77,3 +78,4 @@ Each project records the toolbox commit it was set up from (`workflow_version` i
 - Personal repo on GitHub: never add employer, customer or personal details.
 - PowerShell scripts must run on 5.1 and read and write UTF-8 explicitly.
 - Keep skills short: numbered steps, settings by name, facts from git and the platform.
+- `main` is protected by a repository ruleset (pull request required, no force-push, no deletion, no required checks; the repo admin role bypasses). The settings are in `tools/main-ruleset.json`; to recreate: `gh api repos/charlie-callister-01/Workflow/rulesets --method POST --input tools/main-ruleset.json` (check `gh api repos/charlie-callister-01/Workflow/rulesets` first so it is not duplicated).
