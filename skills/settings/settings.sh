@@ -57,22 +57,8 @@ checks_lines() {
   return 0
 }
 
-# Normalise "- key: value" lines (the key is up to the first colon, no space needed after it) to "source<TAB>key<TAB>value". A value in backticks is taken
-# between the first and last backtick; otherwise a trailing "  # comment" is dropped; a
-# template placeholder such as "<unset>" becomes empty (and counts as unset).
-parse() {
-  awk -v src="$1" -v tab="$tab" '
-    { line = $0; sub(/\r$/, "", line); sub(/^[-*][ \t]+/, "", line) }
-    line ~ /^[A-Za-z0-9_.-]+:/ {
-      k = line; sub(/:.*/, "", k)
-      v = substr(line, length(k) + 2); sub(/^[ \t]+/, "", v)
-      if (substr(v, 1, 1) == "`") { v = substr(v, 2); sub(/`[^`]*$/, "", v) }
-      else { sub(/[ \t]+#.*$/, "", v); sub(/[ \t]+$/, "", v) }
-      if (v ~ /^<.*>$/) v = ""
-      print src tab k tab v
-    }
-  '
-}
+# Normalise "- key: value" lines to "source<TAB>key<TAB>value" with the shared line rule in parse.awk.
+parse() { awk -v src="$1" -f "$here/parse.awk"; }
 
 all=$( { checks_lines | parse checks
          [ -f "$repo/docs/agents/workflow-settings.md" ] && parse settings < "$repo/docs/agents/workflow-settings.md"
