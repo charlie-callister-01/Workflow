@@ -19,16 +19,19 @@ usage() {
 die() { echo "settings: $*" >&2; exit 1; }
 
 source_on=
-n=0
-for a in "$@"; do
+# Walk the arguments once: options are consumed, every other word is re-queued as a positional.
+argc=$#
+while [ "$argc" -gt 0 ]; do
+  a=$1; shift; argc=$((argc - 1))
   case "$a" in
     --source) source_on=1 ;;
     -*) usage ;;
-    *) n=$((n + 1)); eval "p$n=\$a" ;;
+    *) set -- "$@" "$a" ;;
   esac
 done
+n=$#
 [ "$n" -ge 2 ] || usage
-arg_repo=$p1 cmd=$p2 key=${p3:-} flow=${p4:-}
+arg_repo=$1 cmd=$2 key=${3:-} flow=${4:-}
 case "$cmd" in
   get) [ "$n" -ge 3 ] && [ "$n" -le 4 ] && [ -n "$key" ] || usage ;;
   in-force) [ "$n" -eq 2 ] || usage ;;
@@ -91,7 +94,7 @@ case "$cmd" in
     ;;
   in-force)
     keys=$( {
-      [ -f "$defaults_file" ] && parse defaults < "$defaults_file"
+      printf '%s\n' "$all" | awk -F "$tab" '$1 == "defaults"'
       printf '%s\n' "$all" | awk -F "$tab" '$1 == "checks"'
       printf '%s\n' "$all" | awk -F "$tab" '$1 == "settings" && $2 ~ /^pr\./'
       true; } | awk -F "$tab" '!seen[$2]++ { print $2 }' )
