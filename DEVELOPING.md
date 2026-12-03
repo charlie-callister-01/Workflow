@@ -24,7 +24,7 @@ Bigger or foggy questions go through a **wayfinder map** instead of one grill: s
 
 Slow and tested, so the workflow never gets overwhelming. Agreed 2026-11-22; the mechanics are being decided in roadmap decision ticket 17, so parts of this aren't built yet.
 
-- **Trials board:** every change being tried is a row in [notes/trials.md](notes/trials.md): what it should improve (the success check), the trial project, notes, and a verdict (keep, tune, drop). It's there to see what's in flight and to prompt notes, not to cap how many.
+- **Trials index:** every trial is one line in [notes/trials.md](notes/trials.md), linking its own file (made from `notes/trials/_template.md`): module, markers with baseline and target, review by, verdict (keep, tune, drop). Trials start at P5; until then modules go live under a bundle record. It is there to see what is in flight and to prompt notes, not to cap how many.
 - **Two tracks:**
   - **Production:** everything on `main` outside `beta/`, tagged per release (`v1.0`, `v1.1`, ...). What projects get by default.
   - **Beta:** the `beta/` folder mirrors the repo and holds **full copies** of anything on trial (`beta/skills/open-pr/SKILL.md` next to `skills/open-pr/SKILL.md`), so wording changes are visible with a diff. A trial project installs production with `beta/` laid on top.

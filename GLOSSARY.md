@@ -43,7 +43,7 @@ Which copy of the toolbox's templates a project runs: **production** (everything
 _Avoid_: channel, test branch
 
 **Trial**:
-One module switched on in one project and evaluated before promotion, with its own trial file holding a pass condition, the results and a verdict (keep, tune, drop). A change to a skill is carried by a beta copy installed side by side as `<skill>-beta`; a change to templates puts the project on the beta track.
+One module switched on in one project and evaluated before promotion (from P5; before that, modules go live under a bundle record), with its own trial file holding a pass condition, the results and a verdict (keep, tune, drop). A change to a skill is carried by a beta copy installed side by side as `<skill>-beta`; a change to templates puts the project on the beta track.
 _Avoid_: experiment (that is a spike)
 
 **Pass condition**:
@@ -59,7 +59,7 @@ The single record for a set of slices that go live together without trial gates 
 _Avoid_: trial file (a bundle record has no gate)
 
 **Marker**:
-A number collected automatically about a session or a project (tokens, peak context, turns, CI minutes), used as a trial's evidence. The owner's opinion sits beside markers and is never one.
+A number collected automatically about a session or a project (tokens, peak context, turns, CI minutes), used as a trial's evidence. Rows come from a hand-run sweep of home's transcripts, not from `session-facts`. The owner's opinion sits beside markers and is never one.
 _Avoid_: metric, KPI, score
 
 **Removal trial**:

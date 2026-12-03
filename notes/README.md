@@ -5,8 +5,8 @@ For developing the workflow itself over time: guides, research, ideas and decisi
 ```
 workflow-guide.md   the map of the workflow as it stands (from the first project)
 ideas.md            backlog of things to try
-trials/             trial files and the P1 bundle record
-trials.md           changes on trial (beta track) and their verdicts
+trials/             trial template, trial files and the bundle records
+trials.md           index of trials and bundle records
 v1.md               the toolbox as tagged v1.0 and in use
 ```
 

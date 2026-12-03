@@ -1,9 +1,11 @@
 # Trials
 
-Changes to the toolbox being tried before they reach every project. One row per change. Beta copies live in `beta/` (full copies, mirroring the repo); production is everything else on `main`. How tracks work: `../DEVELOPING.md`, "Pace and release tracks".
+An index: one line per trial or bundle record. Each trial has its own file in `trials/`, made from [`trials/_template.md`](trials/_template.md): module, project, markers with baseline, target and drop-if, review by, results, verdict and what was learned. Trials start at P5; until then modules go live under a bundle record with no gate ([decision 0025](../docs/adr/0025-build-first-trial-from-p5-markers-from-a-sweep.md)). Beta copies live in `beta/`; how tracks work: `../DEVELOPING.md`, "Pace and release tracks".
 
-When a trial ends, set the verdict: **keep** (move the beta copy over production, tag a release, add a `CHANGELOG.md` line), **tune** (change it and keep trying) or **drop** (move the beta copy to `archive/`, say why).
+A trial ends with a verdict: **keep** (move the beta copy over production, tag a release, add a `CHANGELOG.md` line), **tune** (change it and keep trying) or **drop** (move the beta copy to `archive/`, say why).
 
-| Change | Should improve (success check) | Track | Trial project | Started | Rollback (if it creates or moves project files) | Notes | Verdict |
-|---|---|---|---|---|---|---|---|
-| **AGENTS.md as the main file** (decision 0006): instructions in `AGENTS.md`, `CLAUDE.md` only `@AGENTS.md`. Beta copies: `beta/templates/AGENTS.md`, `beta/templates/CLAUDE.md`, `beta/tools/Install-Workflow.ps1`, `beta/skills/setup-workflow/`, `beta/skills/refit-workflow/` | A second agent (Antigravity CLI) follows the same rules with no second instruction file, and Claude Code behaves as before; switching agents mid-work needs no re-explaining | beta | a personal GitHub project (switched by hand, guide: `notes/trials/agent-trial-template.md`); this repo | 2026-11-22 | `git rm CLAUDE.md`, `git mv AGENTS.md CLAUDE.md`, remove `workflow_track: beta`, delete local `.agents/` | First use of the beta track, built by hand: refit can't install `beta/` yet (ticket 17), and the global setup/refit stay production. Findings go in the project's `.scratch/<agent>-trial.md`, summary to `workspace/research/`. | **keep** (2026-11-23): promoted as the first v2 change; beta copies moved over production. First impressions (slow but solid; too many permission prompts, then a stalled session) in `workspace/research/2026-11-24-agents-instruction-files-and-skill-folders.md`; the full write-up is still open. Shim dropped by ticket 06 (2026-11-24). |
+| Module | Review by | Verdict | File |
+|---|---|---|---|
+| AGENTS.md as the main file (decision 0006) | 2026-11-23 | keep | [agents-md-main-file.md](trials/agents-md-main-file.md) |
+| P1 Move to home | - | bundle record, no gate | [p1-move-to-home.md](trials/p1-move-to-home.md) |
+| P2 Module kit and evidence | - | bundle record, no gate | [p2-module-kit-and-evidence.md](trials/p2-module-kit-and-evidence.md) |

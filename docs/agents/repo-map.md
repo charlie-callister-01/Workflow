@@ -16,7 +16,7 @@ Layers follow roadmap decision 43, point 7: 0 `AGENTS.md`; 1 settings, LOG tail,
 | `examples/poreader/` | One example project `README.md` | toolbox-only | - |
 | `notes/` | `ideas.md`, `trials.md`, `v1.md`, `README.md`, `workflow-guide.md` | toolbox-only | - (no skill names the path) |
 | `notes/research/` | Empty folder left after research moved | toolbox-only | - |
-| `notes/trials/` | `agent-trial-template.md` | toolbox-only | - |
+| `notes/trials/` | `_template.md`, `agents-md-main-file.md`, bundle records | toolbox-only | - |
 | `platforms/` | `github.md`, `azure.md` | toolbox-only | refit-workflow, setup-workflow |
 | `presets/` | `lite.md`, `full.md`, `team.md`, `fast-lane.md` | toolbox-only | refit-workflow, setup-workflow |
 | `skills/` | Toolbox skills, one folder each with `SKILL.md`: day-log, end-session, open-pr, pr-explainer, refit-workflow, save-session, setup-workflow, start-session, thermo-nuclear-code-quality-review, vault-note; plus shared script folders with no `SKILL.md` (decision 0024): `distribute`, `marker-reader`, `repo-facts`, `repos-registry`, `session-facts` | toolbox-only (2 once installed) | setup-workflow, refit-workflow (copy into projects) |
@@ -34,8 +34,8 @@ Layers follow roadmap decision 43, point 7: 0 `AGENTS.md`; 1 settings, LOG tail,
 Against 43's layout (point 5) and naming rules (point 6).
 
 - `presets/`: off the layout; deleted in P4.
-- `notes/trials.md`: board kept outside `trials/<slug>.md`; expected until 09's trials move.
-- `notes/trials/agent-trial-template.md`: a template, not a `<slug>.md` trial record.
+- `notes/trials.md`: the trials index (one line per trial or bundle record).
+- `notes/trials/_template.md`: a template, not a `<slug>.md` trial record.
 - `notes/v1.md`: allowed by point 5; listed because it is a fixed name, not a slug.
 - `notes/README.md`, `notes/workflow-guide.md`: not in 5's list for `notes/` (ideas, trials, v1).
 - `notes/research/`: empty leftover after research moved to `workspace/research/`; delete.
