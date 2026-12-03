@@ -16,22 +16,6 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Fix:** right after argument parsing, set the policy once as plain variables (`skills_dir`, `take_pocock`, `take_script_folders`, `make_junction`, `stamp_repo_file`, `adopt_legacy`) in one `case "$target"`. The steps then read the variables, not the target name. Pass the version and a `beta`/`main` mode to `stage_toolbox` as explicit arguments. Split `main()` along its numbered steps (stage, plan, apply, junction) while doing it.
 - **Size:** M
 
-### Low: the session-project paragraph is copied into three skills
-
-- **Where:** `skills/save-session/SKILL.md`, `skills/end-session/SKILL.md`, `skills/open-pr/SKILL.md` (opening paragraph); `skills/start-session/SKILL.md` step 0 (a variant).
-- **Problem:** "the repo named in the conversation; else the current folder if it has `docs/agents/workflow-settings.md`; else ask. Never guess... first line `Session project: ...`... `git -C <path>`", plus the "script folder next to this skill's folder" sentence, is restated word for word.
-- **Why it matters:** one rule in three copies. A change (for example, resolving a `short` from the registry, as `/start-session` already does) has to be made three times and will drift.
-- **Fix:** keep one wording, the same in each skill (it must stay inline: the model applies it before reading anything). Check all three against one line in the session-facts README when any one changes. Don't add a shared file the skills must load.
-- **Size:** S
-
-### Low: settings module has repeated work and a special case
-
-- **Where:** `skills/settings/settings.sh` (`in-force`, argument parsing); `skills/repo-facts/repo-facts.sh` `setting()`.
-- **Problem:** `in-force` parses `defaults.md` a second time though `$all` already holds it, and pulls in settings-file keys only when they match `^pr\.`, a rule that is not in the README. Arguments go through `eval "p$n=\$a"`. repo-facts spawns `settings.sh` once per key (`track` up to four times), and each spawn re-runs `git rev-parse` and re-parses all three files.
-- **Why it matters:** the `pr.` rule is hidden policy in a shared module. The `eval` is the only one in the scripts.
-- **Fix:** take the defaults keys from `$all` (`$1 == "defaults"`); write the `pr.` rule in the README or turn it into a list in `defaults.md`; replace the `eval` with `set --` positional handling. Leave the per-key spawning until it is measured as slow.
-- **Size:** S
-
 ### Low: the five test.sh files each carry their own harness
 
 - **Where:** `skills/distribute/test.sh`, `repo-facts/test.sh`, `repos-registry/test.sh`, `session-facts/test.sh`, `settings/test.sh`.

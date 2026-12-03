@@ -68,6 +68,11 @@ check "folded multi-line description is read" '[ $rc -eq 0 ] && [ -z "$out" ]'
 r=$tmp/crlf; mkdir -p "$r/skills/x"; printf -- '---\r\nname: x\r\ndescription: "d"\r\n---\r\nBody\r\n' > "$r/skills/x/SKILL.md"; run "$r"
 check "Windows line endings tolerated" '[ $rc -eq 0 ] && [ -z "$out" ]'
 
+r=$tmp/para; for s in save-session end-session open-pr; do skill "$r" skills $s $s "$good"; printf '**Session project:** same. Every git command is `git -C <path>`. Tail %s.\n' "$s" >> "$r/skills/$s/SKILL.md"; done; run "$r"
+check "identical session-project paragraphs pass" '[ $rc -eq 0 ] && [ -z "$out" ]'
+printf '**Session project:** drift. Every git command is `git -C <path>`.\n' >> "$r/skills/open-pr/SKILL.md"; sed -i 's/same\./drift./' "$r/skills/open-pr/SKILL.md"; run "$r"
+check "a differing session-project paragraph fails" '[ $rc -eq 1 ] && echo "$out" | grep -q "open-pr/SKILL.md: session-project paragraph differs"'
+
 sh "$lint" "$tmp/nonexistent" >/dev/null 2>&1; rc=$?
 check "bad root exits 2" '[ $rc -eq 2 ]'
 

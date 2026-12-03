@@ -5,6 +5,7 @@
 #   - description about two lines: warns above WARN_LEN characters, fails above MAX_LEN
 #   - name is not a built-in Claude Code command
 #   - beta copies (beta/skills/<x>) are named <skill>-beta, folder and name
+#   - the session-project paragraph is identical in save-session, end-session and open-pr
 # Folders without a SKILL.md (script-only folders) are skipped.
 # Usage: sh tools/lint-skills [repo-root]   (default .)
 # Output: one `path: message` line per problem (warnings say `warning:`). Exit 0 clean (warnings
@@ -72,6 +73,16 @@ for d in "$root"/skills/*/ "$root"/beta/skills/*/; do
   case "$d" in */beta/skills/*) beta=1 ;; *) beta=0 ;; esac
   rel=${d#"$root"/}
   lint_one "$d/SKILL.md" "$(basename "$d")" "$beta" "$rel/SKILL.md"
+done
+
+# The session-project paragraph is inline in three skills and must stay identical: compare the text
+# from "**Session project:**" up to its first "`git -C <path>`." (see skills/session-facts/README.md).
+first=
+for s in save-session end-session open-pr; do
+  [ -f "$root/skills/$s/SKILL.md" ] || continue
+  p=$(grep -m 1 '^\*\*Session project:\*\*' "$root/skills/$s/SKILL.md" | sed 's/`git -C <path>`\..*/`git -C <path>`./')
+  if [ -z "$first" ]; then first=$p; firstname=$s
+  elif [ "$p" != "$first" ]; then problem "skills/$s/SKILL.md" "session-project paragraph differs from skills/$firstname/SKILL.md"; fi
 done
 
 if [ "$fails" -gt 0 ]; then echo "lint-skills: $fails problem(s), $warns warning(s)" >&2; exit 1; fi

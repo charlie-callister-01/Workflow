@@ -13,7 +13,7 @@ sh skills/settings/settings.sh <repo> in-force [--source]
 
 - `<repo>`: any folder inside the repo; its top level is used. `--source` may come anywhere after it.
 - `get` prints the resolved value, or nothing (exit 0) when the key is unset everywhere. With a `flow`, `key.flow` is tried before `key` (for example `get . review small-change` tries `review.small-change`, then `review`).
-- `in-force` prints one `key: value` line for every key with a resolved value: the keys in the defaults file (in its order), then every other key found in the Checks section (in its order), then every other `pr.*` key found in `workflow-settings.md`. A key unset everywhere is not listed.
+- `in-force` prints one `key: value` line for every key with a resolved value: the keys in the defaults file (in its order), then every other key found in the Checks section (in its order), then every other `pr.*` key found in `workflow-settings.md`. A key unset everywhere is not listed. The `pr.` rule is deliberate: only keys starting `pr.` are listed from `workflow-settings.md` (matched as `^pr\.`), because that file also holds other knobs (preset, platform and the like) that are not settings in force. `get` is not limited this way and reads any key from any source.
 - `--source` appends the source in parentheses after two spaces: `review: code-review  (checks)`, and for `get` just `code-review  (checks)`. The source is `checks`, `settings` or `defaults`.
 - Exit codes: `0` done; `1` not a git repo or not a folder (stderr says why); `2` usage error.
 
