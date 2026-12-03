@@ -56,6 +56,22 @@ expect "get: template value counts as unset" "" "$tmp/a" get tpl
 expect "get: lines outside ## Checks are ignored" "" "$tmp/a" get nothing
 expect "get: --source names checks" "self  (checks)" "$tmp/a" get review small-change --source
 
+# --- A value that is only a comment is unset; a # with no space before it stays
+newrepo c
+cat > "$tmp/c/AGENTS.md" <<'Y'
+## Checks
+- verify.evidence: # only a comment here
+- vault: # empty = off
+- note: x  # c
+- frag: a#b
+- url: http://h/p#frag  # c
+Y
+expect "get: a value that is only a comment is unset" "" "$tmp/c" get vault
+expect "get: only-a-comment value falls through to the next source" "required  (defaults)" "$tmp/c" get verify.evidence --source
+expect "get: a value then a comment keeps the value" "x" "$tmp/c" get note
+expect "get: a # with no space before it stays" "a#b" "$tmp/c" get frag
+expect "get: a URL fragment stays, trailing comment dropped" "http://h/p#frag" "$tmp/c" get url
+
 # --- Each source wins over the next
 newrepo b
 cat > "$tmp/b/AGENTS.md" <<'X'
