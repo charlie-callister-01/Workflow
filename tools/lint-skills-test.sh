@@ -5,13 +5,7 @@
 
 set -u
 lint="$(cd "$(dirname "$0")" && pwd)/lint-skills"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT INT TERM
-fails=0
-
-ok() { echo "ok   $1"; }
-bad() { echo "FAIL $1"; fails=$((fails + 1)); }
-check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+. "$(cd "$(dirname "$0")" && pwd)/test-lib.sh"
 
 # skill <root> <subdir> <folder> <name> <description>   (name empty = omit the line)
 skill() {
@@ -22,8 +16,7 @@ skill() {
     printf 'tier: core\n---\n\nBody.\n'; } > "$1/$2/$3/SKILL.md"
 }
 # run <root>: sets rc and out
-run() { out=$(sh "$lint" "$1" 2>/dev/null); rc=$?; }
-
+run() { out=$(sh "$lint" "$1" 2>"$tmp/err"); rc=$?; echo "$out" > "$tmp/out"; }
 good="a short description of the skill"
 
 r=$tmp/good; skill "$r" skills alpha alpha "$good"; skill "$r" beta/skills alpha-beta alpha-beta "$good"
@@ -76,5 +69,4 @@ check "a differing session-project paragraph fails" '[ $rc -eq 1 ] && echo "$out
 sh "$lint" "$tmp/nonexistent" >/dev/null 2>&1; rc=$?
 check "bad root exits 2" '[ $rc -eq 2 ]'
 
-echo
-if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi
+finish

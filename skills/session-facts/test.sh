@@ -8,20 +8,11 @@ set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 script="$here/session-facts.sh"
 facts="$here/../repo-facts/repo-facts.sh"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT INT TERM
-fails=0
+. "$(cd "$(dirname "$0")/../../tools" && pwd)/test-lib.sh"
 
-ok() { echo "ok   $1"; }
-bad() { echo "FAIL $1"; fails=$((fails + 1)); }
-check() { if eval "$2"; then ok "$1"; else bad "$1"; sed 's/^/     out: /' "$tmp/out"; sed 's/^/     err: /' "$tmp/err"; fi; }
-
-git_() { git -c core.autocrlf=false -c user.name=test -c user.email=test@example.invalid -c init.defaultBranch=main "$@"; }
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 
-run() { sh "$script" "$@" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"; }
-rc() { [ "$(cat "$tmp/rc")" = "$1" ]; }
-has() { grep -qxF -- "$1" "$tmp/out"; }
+run() { capture sh "$script" "$@"; }
 lacks() { ! grep -q -- "^$1:" "$tmp/out"; }
 commit() { # commit <repo> <message> <file=text>...
   r=$1 m=$2; shift 2
@@ -313,4 +304,4 @@ run "$w" --note "$tmp/note.md"
 check "read with --note: exit 2" 'rc 2'
 unset SESSION_FACTS_TODAY
 
-[ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
+finish

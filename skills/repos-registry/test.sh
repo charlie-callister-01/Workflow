@@ -5,19 +5,9 @@
 
 set -u
 script="$(cd "$(dirname "$0")" && pwd)/repos-registry.sh"
-tmp=$(cd "$(mktemp -d)" && pwd)
-trap 'rm -rf "$tmp"' EXIT INT TERM
-fails=0
+. "$(cd "$(dirname "$0")/../../tools" && pwd)/test-lib.sh"
 T=$(printf '\t')
-
-ok() { echo "ok   $1"; }
-bad() { echo "FAIL $1"; fails=$((fails + 1)); }
-check() { if eval "$2"; then ok "$1"; else bad "$1"; sed 's/^/     out: /' "$tmp/out"; sed 's/^/     err: /' "$tmp/err"; fi; }
-
-git_() { git -c core.autocrlf=false -c user.name=test -c user.email=test@example.invalid -c init.defaultBranch=main "$@"; }
-
-run() { sh "$script" "$@" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"; }
-rc() { [ "$(cat "$tmp/rc")" = "$1" ]; }
+run() { capture sh "$script" "$@"; }
 want() { grep -Fxq -- "$1" "$tmp/out"; }
 lines() { [ "$(awk 'END { print NR }' "$tmp/out")" = "$1" ]; }
 errhas() { grep -Fq -- "$1" "$tmp/err"; }
@@ -288,4 +278,4 @@ run status "$reg"
 after=$(git_ -C "$tmp/seeded" for-each-ref; git_ -C "$tmp/seeded" status --porcelain)
 check "reads only: refs and worktree unchanged" '[ "$before" = "$after" ]'
 
-[ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
+finish

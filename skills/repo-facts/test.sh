@@ -6,15 +6,7 @@
 
 set -u
 script="$(cd "$(dirname "$0")" && pwd)/repo-facts.sh"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT INT TERM
-fails=0
-
-ok() { echo "ok   $1"; }
-bad() { echo "FAIL $1"; fails=$((fails + 1)); }
-check() { if eval "$2"; then ok "$1"; else bad "$1"; sed 's/^/     out: /' "$tmp/out"; sed 's/^/     err: /' "$tmp/err"; fi; }
-
-git_() { git -c core.autocrlf=false -c user.name=test -c user.email=test@example.invalid -c init.defaultBranch=main "$@"; }
+. "$(cd "$(dirname "$0")/../../tools" && pwd)/test-lib.sh"
 
 # A PATH with git, sh and the core tools but not the real gh or az.
 base=
@@ -52,10 +44,8 @@ EOF
 chmod +x "$fake/gh" "$fake/az"
 export FAKE_LOG="$log"
 
-run() { : > "$log"; PATH="$fake:$base" sh "$script" "$@" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"; }
-run_nobin() { : > "$log"; PATH="$nobin:$base" sh "$script" "$@" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"; }
-rc() { [ "$(cat "$tmp/rc")" = "$1" ]; }
-has() { grep -qx -- "$1" "$tmp/out"; }
+run() { : > "$log"; ( PATH="$fake:$base"; capture sh "$script" "$@" ); }
+run_nobin() { : > "$log"; ( PATH="$nobin:$base"; capture sh "$script" "$@" ); }
 logged() { grep -qF -- "$1" "$log"; }
 
 settings() { # settings <repo> <lines...>
@@ -290,4 +280,4 @@ check "pr-create needs --body-file" 'rc 2'
 run
 check "no path: exit 2" 'rc 2'
 
-[ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
+finish
