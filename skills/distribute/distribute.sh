@@ -10,7 +10,7 @@
 #   --pocock <path>    clone of mattpocock/skills (default: <toolbox>/../mattpocock-skills)
 #   --beta <branch>    also install that branch's changed skills as <skill>-beta; never removes
 #   --dry-run          print the copy plan and change nothing
-# Exit codes: 0 done; 1 refused or failed (stderr says why); 2 usage error.
+# Exit codes: 0 done; 1 refused (a skill failed lint) or failed (stderr says why); 2 usage error.
 # Needs POSIX sh, git, tar, awk and sed (Git for Windows ships all of them).
 
 set -eu
@@ -129,6 +129,25 @@ extract() {
   done
 }
 
+# Lint one extracted tree with its own tools/lint-skills; failures (not warnings) go to $work/refused
+# as `source<TAB>folder<TAB>first message`. $1 tree, $2 source label, $3 1 if its skills install as -beta
+# (a branch tree), $4 name for the notice.
+lint_tree() {
+  if [ ! -f "$1/tools/lint-skills" ]; then
+    echo "lint: skipped for $4 (no tools/lint-skills there)" >> "$work/notices"
+    return 0
+  fi
+  sh "$1/tools/lint-skills" "$1" 2>/dev/null | awk -v src="$2" -v br="$3" '
+    index($0, ": warning: ") { next }
+    match($0, /^(beta\/)?skills\/[^\/]+\/SKILL\.md: /) {
+      path = substr($0, 1, RLENGTH - 2); msg = substr($0, RLENGTH + 1)
+      n = split(path, p, "/")
+      folder = p[n - 1]
+      if (p[1] == "beta" || br == 1) folder = folder "-beta"
+      if (!(src SUBSEP folder in seen)) { seen[src SUBSEP folder] = 1; printf "%s\t%s\t%s\n", src, folder, msg }
+    }' >> "$work/refused"
+}
+
 main() {
   target=""; to=""; toolbox=""; pocock=""; beta=""; dry=0
   while [ "$#" -gt 0 ]; do
@@ -171,7 +190,7 @@ main() {
   ref=origin/main
   sha=$(git -C "$toolbox" rev-parse --short "$ref")
   version=$(git -C "$toolbox" describe --tags --always "$ref")
-  extract "$toolbox" "$ref" "$work/main" skills beta/skills notes/upstream.md tools/lint-skills.sh
+  extract "$toolbox" "$ref" "$work/main" skills beta/skills notes/upstream.md tools/lint-skills
   stage_toolbox "$work/main" "toolbox" all
   refs="$sha"
 
@@ -207,7 +226,7 @@ main() {
     git -C "$toolbox" diff --name-only "$base" "origin/$beta" -- skills beta/skills |
       awk -F/ '$1 == "skills" { print "skills/" $2 } $1 == "beta" { print "beta/skills/" $3 }' | sort -u > "$work/changed"
     # A changed beta/skills/<x> and a changed skills/<x> both become <x>-beta: the beta/skills/ one wins.
-    extract "$toolbox" "origin/$beta" "$work/branch" skills beta/skills
+    extract "$toolbox" "origin/$beta" "$work/branch" skills beta/skills tools/lint-skills
     main_version=$version
     version=$(git -C "$toolbox" describe --tags --always "origin/$beta")
     stage_toolbox "$work/branch" "branch:$beta" "$work/changed"
@@ -215,16 +234,11 @@ main() {
     refs="$refs $beta@$(git -C "$toolbox" rev-parse --short "origin/$beta")"
   fi
 
-  # 4. Lint, once lint-skills exists (P2-c).
-  lint="$work/main/tools/lint-skills.sh"
-  touch "$work/candidates" "$work/refused" "$work/lint-kept"
-  if [ -f "$lint" ]; then
-    while IFS="$(printf '\t')" read -r folder source dir; do
-      if [ -f "$dir/SKILL.md" ] && ! sh "$lint" "$dir" >/dev/null 2>&1; then
-        echo "$folder" >> "$work/refused"
-      fi
-    done < "$work/candidates"
-  fi
+  # 4. Lint the toolbox skills with the lint script of the tree they come from (Tier 1, decision 09 point 12).
+  # A failing skill is refused; Pocock's skills are never linted. A source with no lint script is skipped with a notice.
+  touch "$work/candidates" "$work/refused" "$work/lint-kept" "$work/notices"
+  lint_tree "$work/main" toolbox 0 "$ref"
+  [ -z "$beta" ] || lint_tree "$work/branch" "branch:$beta" 1 "origin/$beta"
 
   # 5. The junction must be replaceable before anything changes.
   if [ "$target" = home ]; then
@@ -242,9 +256,10 @@ main() {
   if [ -f "$manifest" ]; then cp "$manifest" "$work/old-manifest" || die "could not read $manifest"; else : > "$work/old-manifest"; fi
   : > "$work/plan"
   while IFS="$(printf '\t')" read -r folder source dir; do
-    if grep -qxF "$folder" "$work/refused"; then
-      printf 'skip\t%s\tfails lint-skills\n' "$folder" >> "$work/plan"
-      # An installed copy that now fails lint stays, and stays in the manifest.
+    why=$(awk -F'\t' -v sf="$source" -v f="$folder" '$1 == sf && $2 == f { print $3; exit }' "$work/refused")
+    if [ -n "$why" ]; then
+      printf 'refuse\t%s\t%s\n' "$folder" "$why" >> "$work/plan"
+      # An installed copy of a refused skill stays as it was, and stays in the manifest.
       awk -v f="$folder" '$1 == f' "$work/old-manifest" >> "$work/lint-kept"
     elif awk -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/old-manifest"; then
       printf 'replace\t%s\t%s\n' "$folder" "$source" >> "$work/plan"
@@ -268,15 +283,27 @@ main() {
     fi
   done < "$work/old-manifest"
 
+  cat "$work/notices"
   awk -F'\t' '
     $1 == "keep" { next }
     { printf "%s: %s (%s)\n", $1, $2, $3; n[$1]++ }
-    END { printf "plan: %d copy, %d replace, %d remove, %d skip\n", n["copy"], n["replace"], n["remove"], n["skip"] }
+    END {
+      printf "plan: %d copy, %d replace, %d remove, %d skip", n["copy"], n["replace"], n["remove"], n["skip"]
+      if (n["refuse"] > 0) printf ", %d refuse", n["refuse"]
+      printf "\n"
+    }
   ' "$work/plan"
   echo "into: $skills_dir (from $refs)"
+  # A refused skill ends the run with exit 1, after everything else is done.
+  rc=0
+  refused_n=$(awk -F'\t' '$1 == "refuse"' "$work/plan" | wc -l | tr -d ' ')
+  if [ "$refused_n" -gt 0 ]; then
+    echo "distribute: $refused_n skill(s) refused: they fail lint-skills; fix them in the toolbox" >&2
+    rc=1
+  fi
   if [ "$dry" -eq 1 ]; then
     echo "dry run: nothing changed"
-    return 0
+    return "$rc"
   fi
 
   # 7. Apply: removes first, then copies; the manifest last.
@@ -331,6 +358,7 @@ main() {
     echo "junction: $link -> $skills_dir"
   fi
   echo "done"
+  return "$rc"
 }
 
 # Parsed whole before it runs, so replacing this file mid-run is safe.

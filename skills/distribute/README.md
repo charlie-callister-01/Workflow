@@ -17,7 +17,7 @@ sh skills/distribute/distribute.sh --target global [--to <dir>]      [options]
 - `--pocock <path>`: a clone of `mattpocock/skills`. Default: `<toolbox>/../mattpocock-skills`. Home only.
 - `--beta <branch>`: also install the skills `origin/<branch>` changes as `<skill>-beta`. Nothing is removed on such a run; the next normal run removes the branch's copies again.
 - `--dry-run`: print the copy plan and change nothing.
-- Exit codes: `0` done; `1` refused or failed (stderr says why and what to do); `2` usage error.
+- Exit codes: `0` done; `1` a skill refused by lint, or failed (stderr says why and what to do); `2` usage error.
 
 ## What it copies
 
@@ -37,18 +37,19 @@ The source is always `origin/main` after a `git fetch`, read with `git archive`,
   | `code-review` | `pocock-code-review` |
   | `research` | `pocock-research` |
 
-- **Lint**: once `tools/lint-skills.sh` exists (P2-c), a skill failing it is skipped with `fails lint-skills`.
+- **Lint refusal** (toolbox skills only, home and global alike; Pocock's are never linted): each source tree (`origin/main`, and the `--beta` branch) is checked with the `tools/lint-skills` read from that same tree, so a stale working tree cannot change the verdict. A skill with a lint failure is refused: not copied, an installed copy stays as it was (and in the manifest), the plan shows `refuse: <skill> (<first lint message>)`, and the run does everything else, then exits 1. Warnings never refuse. `--dry-run` shows the refuse lines and exits 1 too. A source with no `tools/lint-skills` (an older commit) prints one `lint: skipped for <ref> ...` line and is not checked.
 
 ## Copy plan and manifest
 
-Each run prints its **copy plan** before it changes anything:
+Each run prints its **copy plan** before it changes anything (the `refuse` line and count appear only when a skill is refused):
 
 ```text
 copy: grilling (pocock)
 replace: start-session (toolbox)
 remove: old-skill (source gone)
 skip: alpha (not installed by distribute; left alone)
-plan: 1 copy, 1 replace, 1 remove, 1 skip
+refuse: broken-skill (name 'other' does not match folder 'broken-skill')
+plan: 1 copy, 1 replace, 1 remove, 1 skip, 1 refuse
 into: /c/.../home/.agents/skills (from 415354e pocock@49dd158)
 ```
 
