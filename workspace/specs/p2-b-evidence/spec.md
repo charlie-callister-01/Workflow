@@ -63,7 +63,7 @@ One file each in [`03-tickets/`](03-tickets). Ticket 1 is in this repo; tickets 
 ## Done when
 
 - [x] Ticket 1 merged: template, index, roadmap and ADR read as decisions 1 and 10 to 12.
-- [ ] `scripts/main-commit-test.sh`, `scripts/idea-test.sh`, `scripts/pre-commit-test.sh` and `scripts/markers-test.sh` pass in home, mutation-checked.
+- [x] `scripts/main-commit-test.sh`, `scripts/idea-test.sh`, `scripts/pre-commit-test.sh` and `scripts/markers-test.sh` pass in home, mutation-checked.
 - [x] A real sweep on this machine wrote a row for every finished home session in the last 30 days, in one commit on home's `origin/main`. A second sweep straight after adds nothing.
 - [x] P2 bundle record line; roadmap row P2-b `live`.
 
