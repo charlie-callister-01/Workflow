@@ -31,10 +31,10 @@ An optional skill, `map-repo`: a script writes the map, drift report and audit t
 
 ## Done when
 
-- [ ] Ticket 1 merged; `sh skills/map-repo/test.sh` passes, mutation-checked; `sh tools/lint-skills` passes.
-- [ ] Check: after `copy-skills`, `/map-repo` on the toolbox replaces the one-off map (header names the commit, no `?` left, the drift list printed) and a second run changes nothing; `/map-repo` on home writes its map on a home branch with one PR.
-- [ ] The first runs' drift is in `docs/REFACTOR.md` as Lows.
-- [ ] P2 bundle record line; roadmap row P2-g `live`.
+- [x] Ticket 1 merged; `sh skills/map-repo/test.sh` passes, mutation-checked; `sh tools/lint-skills` passes.
+- [x] Check: after `copy-skills`, `/map-repo` on the toolbox replaces the one-off map (header names the commit, no `?` left, the drift list printed) and a second run changes nothing; `/map-repo` on home writes its map on a home branch with one PR.
+- [x] The first runs' drift is in `docs/REFACTOR.md` as Lows.
+- [x] P2 bundle record line; roadmap row P2-g `live`.
 
 ## Not doing
 
