@@ -14,7 +14,7 @@ Every session starts and ends the same way, and `/clear` is safe at any point be
 | LOG line | `docs/LOG.md`, one `## YYYY-MM-DD: words` line per session | The permanent record of a session; the note is the temporary one |
 | Home | the starting folder (`AGENTS.md` with an `## Other repos` table) | `/start-session <name>` picks the session project from it. All git commands use that project's path |
 
-Not built yet: home `status` (P3); a markers row and lesson at `/end-session` (the systems map shows them, the skill does not do them yet).
+Not built yet: home `status`, and the lesson question and idea offer at `/end-session` (P3 Session bookends). Markers rows do not come from `/end-session`: home's markers sweep writes them (P2-b, [ADR 0025](../docs/adr/0025-build-first-trial-from-p5-markers-from-a-sweep.md)).
 
 ## Why
 
@@ -57,4 +57,4 @@ Only `log_file` is in the defaults file today; the rest are read from the projec
 - After a save: `workspace/sessions/<branch>.md` exists, a `docs: save session` commit is pushed, and `docs/LOG.md` has a `## <today>:` line at the top.
 - After `/end-session` on an open or merged PR: the note is gone and the LOG line names the PR.
 - `sh skills/session-facts/session-facts.sh .` prints the facts in about 3 seconds. `missed_save: yes` means commits landed after the last save: the last session may have ended without one.
-- Fixture test: `sh skills/session-facts/test.sh` (62 checks, about 70 s on Windows); every line must start `ok`.
+- Fixture test: `sh skills/session-facts/test.sh` (a few minutes on Windows); every line must start `ok`.
