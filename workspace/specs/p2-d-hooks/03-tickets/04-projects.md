@@ -7,7 +7,7 @@ Repo: every other repo in home's `## Other repos`
 
 ## What
 
-- Per repo, a `chore/githooks` branch: `.githooks/` copied from `templates/.githooks/`, `core.hooksPath` set in the local clone, and for a public repo `private_terms_check: on` in its `workflow-settings.md` (a repo without that file runs on the defaults). One fast-track PR per repo; the owner merges.
+- Per repo, a `chore/githooks` branch: `.githooks/` copied from `templates/.githooks/` and staged executable (`git add --chmod=+x .githooks/*`; Git for Windows otherwise adds them as 100644 and Linux or macOS clones skip them), `core.hooksPath` set in the local clone, and for a public repo `private_terms_check: on` in its `workflow-settings.md` (a repo without that file runs on the defaults). One fast-track PR per repo; the owner merges.
 - Fitness-App (public): P2-c's main ruleset applied by the main session with `gh api` after the owner's yes.
 
 ## Check

@@ -9,6 +9,7 @@ Repo: home
 
 - Home's `.githooks/` becomes a copy of the toolbox's `templates/.githooks/` (`pre-commit` and `pre-push`); its `docs/agents/workflow-settings.md` sets `main_paths_file: scripts/main-paths` and leaves `private_terms_check` off.
 - `scripts/pre-commit-test.sh` is retired (the toolbox's `tools/githooks-test.sh` covers the hooks); home's `AGENTS.md` repo map updated.
+- Home worktrees branched before this merges carry the old settings file, and the hook reads `main_paths_file` from the checked-out tree: rebase or remove them, or `/idea` from them is refused.
 
 ## Check
 
