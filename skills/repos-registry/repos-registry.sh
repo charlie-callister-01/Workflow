@@ -46,23 +46,13 @@ TAB=$(printf '\t')
 tmp=$(mktemp -d) || die "cannot make a temp folder" 2
 trap 'rm -rf "$tmp"' EXIT INT TERM
 
-# One value from settings text on stdin: a "- key: value" line (a backticked value is taken
-# between the first and last backtick; otherwise a trailing "  # comment" is dropped; a
-# <placeholder> counts as unset). With a section name, only lines under that "## " heading count.
-# Mirrors repo-facts' setting() parsing until the P1-i settings resolver replaces both.
+# One value from settings text on stdin (a "- key: value" line, first match wins), read with the
+# settings module's line rule (../settings/parse.awk). With a section name, only lines under that
+# "## " heading count.
+parse_awk="$here/../settings/parse.awk"
+[ -f "$parse_awk" ] || die "settings parser not found: $parse_awk (install skills/settings next to skills/repos-registry)" 2
 kv() { # kv <key> [section]
-  awk -v key="$1" -v sect="${2:-}" '
-    { line = $0; sub(/\r$/, "", line) }
-    line ~ /^## / { insec = (sect != "" && line ~ ("^## " sect "[ \t]*$")); next }
-    { sub(/^[-*] +/, "", line) }
-    (sect == "" || insec) && index(line, key ":") == 1 {
-      v = substr(line, length(key) + 2); sub(/^[ \t]+/, "", v)
-      if (substr(v, 1, 1) == "`") { v = substr(v, 2); sub(/`[^`]*$/, "", v) }
-      else { sub(/[ \t]+#.*$/, "", v); sub(/[ \t]+$/, "", v) }
-      if (v ~ /^<.*>$/) v = ""
-      print v; exit
-    }
-  '
+  awk -v sect="${2:-}" -f "$parse_awk" | awk -F "$TAB" -v key="$1" '$1 == key { print $2; exit }'
 }
 
 # The registry repo's own short: registry_short: in its settings file.

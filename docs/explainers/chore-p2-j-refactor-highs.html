@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P2-j Refactor highs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Bricolage+Grotesque:wght@600;700&display=swap">
+<style>
+/* Layout: one reading column; a module diagram and a sequence of one prs call */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #1b2030; --muted: #586078;
+  --line: #d6dae4; --accent: #3b5bcc; --accent-soft: #e4e9fa; --hot: #b4572a; --hot-soft: #f8e6dc;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151d; --surface: #1a1f2b; --fg: #e3e6ef; --muted: #9aa2b8;
+  --line: #2e3546; --accent: #8ea6ff; --accent-soft: #232c48; --hot: #f0a27a; --hot-soft: #3a2519; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151d; --surface: #1a1f2b; --fg: #e3e6ef; --muted: #9aa2b8;
+  --line: #2e3546; --accent: #8ea6ff; --accent-soft: #232c48; --hot: #f0a27a; --hot-soft: #3a2519; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 17px/1.6 var(--body); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2 { font-family: var(--display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2.2rem; margin: 0 0 .4rem; }
+h2 { font-size: 1.4rem; margin: 2.6rem 0 .6rem; }
+.eyebrow { font: 600 .78rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.lede { color: var(--muted); font-size: 1.08rem; }
+code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft); padding: .05em .3em; border-radius: 4px; }
+pre { font: .85rem/1.5 var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+.ba { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.ba > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; min-width: 0; }
+.ba h3 { margin: 0 0 .3rem; font: 600 .8rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ba .after h3 { color: var(--accent); }
+figure { margin: 1.4rem 0; }
+.diagram { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .6rem; }
+.diagram svg { display: block; min-width: 560px; width: 100%; height: auto; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: .4rem; }
+ul { padding-left: 1.2rem; } li { margin: .25rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+.tbl { overflow-x: auto; }
+th, td { text-align: left; border-bottom: 1px solid var(--line); padding: .4rem .5rem; vertical-align: top; }
+th { font: 600 .78rem/1.2 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+svg text { font-family: var(--body); fill: var(--fg); }
+svg .mono { font-family: var(--mono); }
+svg .muted { fill: var(--muted); }
+svg .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+svg .changed { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .hot { fill: var(--hot-soft); stroke: var(--hot); stroke-width: 2; }
+svg .edge { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 4; }
+svg .arrowhead { fill: var(--muted); }
+</style>
+<main class="wrap">
+<p class="eyebrow">Workflow toolbox · P2-j Refactor highs</p>
+<h1>One settings parser, one place to choose a platform</h1>
+<p class="lede">Two clean-ups from the P1 code review. Nothing a user types or reads changes: every script prints exactly what it printed before.</p>
+
+<h2>The short version</h2>
+<p>The rule for reading a <code>- key: value</code> settings line used to exist twice, in the settings module and in the repos registry, and the two copies had already drifted apart. Now both use one small awk file, <code>skills/settings/parse.awk</code>. Separately, <code>repo-facts</code> used to choose between GitHub and Azure inside three different functions. Now it chooses once, and each platform's commands sit in their own short functions, so the next platform features (P3 Shipping) mean adding functions rather than more branches.</p>
+
+<h2>What changed, in plain terms</h2>
+<div class="ba">
+<div><h3>Before</h3><ul>
+<li>Two readers of settings lines, written separately and drifting apart: one accepted a tab after the dash, the other didn't.</li>
+<li>Every PR question ("what's open?", "what's this branch's PR?", "open a PR") made its own GitHub-or-Azure choice and ran its own sign-in check.</li>
+</ul></div>
+<div class="after"><h3>After</h3><ul>
+<li>One reader, used by both, so a fix to the settings line format is made once.</li>
+<li>The platform is chosen once, and each operation is one function per platform that holds only its command.</li>
+<li>Output is the same byte for byte: the existing fixture tests pass unchanged, and there is one new test.</li>
+</ul></div>
+</div>
+
+<h2>Why it was done this way</h2>
+<ul>
+<li><strong>One home per fact</strong> (decision 0020): the settings module was meant to be the only reader of settings lines. The repos registry kept its own copy because it reads other repos' files at a git ref (<code>git show &lt;ref&gt;:&lt;file&gt;</code>), which <code>settings get</code> can't do. The fix keeps that reading path and shares only the line rule. <code>parse.awk</code> reads text on stdin, so either caller can feed it. An optional <code>sect</code> variable limits it to one <code>## </code> heading, which the registry needs for <code>## Seeded from</code>.</li>
+<li><strong>The drift is resolved toward the settings module</strong>: the registry now accepts a tab after the bullet and matches keys exactly. No key it reads today is affected.</li>
+<li><strong>Adapters</strong> (platform-specific pieces behind one common interface): <code>resolve_platform</code> picks <code>github</code> or <code>azure</code> once. It also sets the CLI name and the two labels used in failure messages, so messages such as <code>gh pr list failed</code> stay identical. Callers then run <code>${platform}_open_prs</code>, <code>${platform}_branch_prs</code> or <code>${platform}_create</code>. One shared <code>run_listing</code> replaces the old <code>list_with</code> and the copy of it inside <code>pr_state</code>.</li>
+<li><strong>One deliberate gap</strong>: the sign-in check runs for the two listings only. <code>pr-create</code> doesn't check first, so a signed-out user still gets the CLI's own failure, <code>pr-create: gh pr create failed</code>, as before. Adding the check would have changed that output.</li>
+<li><strong>Rejected</strong>: a separate adapter file per platform. The toolbox keeps one <code>sh</code> body per script folder (decision 0024), and each platform's adapters are four one-line functions.</li>
+</ul>
+
+<h2>How it fits the wider system</h2>
+<figure>
+<div class="diagram">
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="d1t d1d">
+<title id="d1t">Who reads settings lines and who calls the platform adapters</title>
+<desc id="d1d">settings.sh and repos-registry.sh both use parse.awk. repo-facts reads settings through settings.sh, chooses its platform once in resolve_platform, then calls the github or azure adapter functions. session-facts and the session skills call repo-facts.</desc>
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect class="changed" x="20" y="30" width="170" height="44" rx="8"/><text class="mono" x="105" y="57" text-anchor="middle">parse.awk (new)</text>
+<rect class="box" x="20" y="120" width="170" height="44" rx="8"/><text class="mono" x="105" y="147" text-anchor="middle">settings.sh</text>
+<rect class="changed" x="20" y="200" width="170" height="44" rx="8"/><text class="mono" x="105" y="227" text-anchor="middle">repos-registry kv()</text>
+<path class="edge" d="M105,120 L105,76" marker-end="url(#a1)"/>
+<path class="edge" d="M190,222 C240,222 240,52 192,52" marker-end="url(#a1)"/>
+<rect class="box" x="270" y="120" width="160" height="44" rx="8"/><text class="mono" x="350" y="147" text-anchor="middle">repo-facts.sh</text>
+<path class="edge" d="M270,142 L192,142" marker-end="url(#a1)"/>
+<text class="muted" x="231" y="134" text-anchor="middle" font-size="12">reads settings</text>
+<rect class="changed" x="470" y="120" width="160" height="44" rx="8"/><text class="mono" x="550" y="147" text-anchor="middle">resolve_platform</text>
+<path class="edge" d="M430,142 L468,142" marker-end="url(#a1)"/>
+<rect class="changed" x="470" y="30" width="230" height="44" rx="8"/><text class="mono" x="585" y="57" text-anchor="middle">github_* (4 functions)</text>
+<rect class="changed" x="470" y="200" width="230" height="44" rx="8"/><text class="mono" x="585" y="227" text-anchor="middle">azure_* (4 functions)</text>
+<path class="edge" d="M550,120 L550,76" marker-end="url(#a1)"/>
+<path class="edge" d="M550,164 L550,198" marker-end="url(#a1)"/>
+<text class="muted" x="350" y="40" text-anchor="middle" font-size="12">callers: session-facts,</text>
+<text class="muted" x="350" y="56" text-anchor="middle" font-size="12">/start-session, /open-pr</text>
+<path class="edge" d="M350,64 L350,118" marker-end="url(#a1)"/>
+</svg>
+</div>
+<figcaption>The highlighted boxes changed. Callers of <code>repo-facts</code> and <code>settings</code> see no difference.</figcaption>
+</figure>
+
+<figure>
+<div class="diagram">
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="d2t d2d">
+<title id="d2t">Sequence of one prs call after the change</title>
+<desc id="d2d">prs asks resolve_platform with signed-in. resolve_platform reads the platform setting, checks the CLI is installed and signed in, and sets the labels. prs then calls run_listing with the adapter function name. run_listing runs it in the project folder and formats the rows, or prints the first error line.</desc>
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="mono" x="90" y="24" text-anchor="middle">prs</text>
+<text class="mono" x="270" y="24" text-anchor="middle">resolve_platform</text>
+<text class="mono" x="450" y="24" text-anchor="middle">run_listing</text>
+<text class="mono" x="630" y="24" text-anchor="middle">github_open_prs</text>
+<line class="life" x1="90" y1="34" x2="90" y2="290"/><line class="life" x1="270" y1="34" x2="270" y2="290"/>
+<line class="life" x1="450" y1="34" x2="450" y2="290"/><line class="life" x1="630" y1="34" x2="630" y2="290"/>
+<path class="edge" d="M90,60 L268,60" marker-end="url(#a2)"/><text x="180" y="54" text-anchor="middle" font-size="13">signed-in</text>
+<rect class="changed" x="200" y="74" width="140" height="62" rx="6"/>
+<text x="270" y="94" text-anchor="middle" font-size="12">platform setting</text>
+<text x="270" y="110" text-anchor="middle" font-size="12">CLI installed?</text>
+<text x="270" y="126" text-anchor="middle" font-size="12">signed in? labels</text>
+<path class="edge" d="M268,150 L92,150" marker-end="url(#a2)"/><text x="180" y="144" text-anchor="middle" font-size="13">ok (or $why)</text>
+<path class="edge" d="M90,180 L448,180" marker-end="url(#a2)"/><text x="270" y="174" text-anchor="middle" font-size="13">prs, "gh pr list", format_prs, github_open_prs</text>
+<path class="edge" d="M450,210 L628,210" marker-end="url(#a2)"/><text x="540" y="204" text-anchor="middle" font-size="13">in_repo</text>
+<path class="edge" d="M628,240 L452,240" marker-end="url(#a2)"/><text x="540" y="234" text-anchor="middle" font-size="13">rows / error</text>
+<path class="edge" d="M448,270 L92,270" marker-end="url(#a2)"/><text x="270" y="264" text-anchor="middle" font-size="13">"prs: 2" + pr lines, or "prs: ? (gh pr list failed: …)"</text>
+</svg>
+</div>
+<figcaption>One <code>prs</code> call. <code>pr_state</code> works the same way, with <code>branch_prs</code> and <code>format_pr_state</code>.</figcaption>
+</figure>
+
+<h2>How to test and use it</h2>
+<p>There's no build. The fixture tests make throwaway repos and fake <code>gh</code> and <code>az</code> commands in a temp folder. Each takes a few minutes on Windows:</p>
+<pre><code>sh skills/settings/test.sh        # parse.awk through settings.sh
+sh skills/repos-registry/test.sh  # parse.awk through kv(), incl. a version: line outside ## Seeded from
+sh skills/repo-facts/test.sh      # both adapters: open PRs, branch PR state, pr-create, signed out
+sh skills/session-facts/test.sh   # passes repo-facts' lines through
+sh skills/distribute/test.sh      # parse.awk is copied with the settings folder</code></pre>
+<p>Expected: every line is <code>ok</code> and the exit code is 0. A failure prints <code>FAIL</code> with the check's name. On a real repo, <code>sh skills/repo-facts/repo-facts.sh .</code> still prints <code>prs:</code> and <code>pr_state:</code> lines. A <code>?</code> with a reason means the platform couldn't be asked.</p>
+<p>After merge, run <code>sh scripts/copy-skills</code> in home so sessions use the new copies. <code>repos-registry</code> now needs <code>../settings/parse.awk</code> next to it. Distribute copies both folders together, and if the file is missing the registry stops with exit 2 and a clear message.</p>
+
+<h2>Next steps</h2>
+<ul>
+<li><strong>P2-k Session-facts fetch</strong>: the Medium backlog entry, now unblocked.</li>
+<li><strong>Known caveat, before and after this change</strong>: a setting whose value is only a comment (<code>- vault_folder:     # empty = …</code>) is read as the comment text. The leading space is trimmed before the comment rule looks for a space before <code>#</code>. This PR keeps output unchanged, so the bug is still there and needs its own fix.</li>
+<li>P3 Shipping adds <code>pr-facts</code>, <code>sync-main</code> and <code>ci-watch</code> as new adapter functions.</li>
+</ul>
+</main>

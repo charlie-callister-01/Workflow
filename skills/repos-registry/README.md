@@ -4,7 +4,7 @@ A shared script folder, not a skill: it has no `SKILL.md`, and other skills call
 
 **Status: built** by **P1-g Session project** ticket 2 (`repos-registry.sh` and `test.sh`; [roadmap](../../workspace/roadmap.md)). Its first caller is `/start-session`'s repo list (decision ticket [36 Working from home](../../workspace/archive/maps/toolbox-roadmap/decisions/36-working-from-home.md), point 2); P2-e Home E, upkeep (home's sweep) reuses it. **This README is the one home of the interface**: the script is built to it, and a home repo's own notes point here rather than restating it. The table's contents live only in the home repo, never here.
 
-The default-branch lookup below goes through [`skills/repo-facts/`](../repo-facts/README.md) (`default-branch`), so the rule lives in one place; reading `workflow-settings.md` moves to the settings resolver when P1-i Checks and verified PRs builds it.
+The default-branch lookup below goes through [`skills/repo-facts/`](../repo-facts/README.md) (`default-branch`), so the rule lives in one place. Settings lines (read from other repos at a ref with `git show`, which `settings get` cannot do) are parsed by the settings module's [`parse.awk`](../settings/README.md), a sibling folder: if it is missing, the script stops with exit `2`.
 
 It needs only POSIX `sh`, `awk` and `git`. It reads files and git, and never writes, clones or fetches: callers fetch first if they want fresh numbers.
 

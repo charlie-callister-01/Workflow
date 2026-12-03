@@ -147,6 +147,11 @@ run status --only seeded "$nh/AGENTS.md"
 check "no toolbox found (no workflow_repo): behind ?" 'rc 0 && want "$(row seeded "$tmp/seeded" - personal s)$(st yes AGENTS.md main origin/main "$c1" production "?" -)"'
 run status --only seeded --toolbox "$tbr" "$nh/AGENTS.md"
 check "--toolbox gives the clone to compare against" 'rc 0 && want "$(row seeded "$tmp/seeded" - personal s)$(st yes AGENTS.md main origin/main "$c1" production 2 -)"'
+mk "$tmp/stray" main '# Workflow settings' '' "- workflow_version: $c1" '- version: deadbee'
+nh2="$tmp/nohome2"; mkdir -p "$nh2"
+printf '%s\n' '## Other repos' '| name | path | clone URL | kind | what it is |' '|---|---|---|---|---|' '| stray | ../stray | - | personal | s |' > "$nh2/AGENTS.md"
+run status --only stray --toolbox "$tbr" "$nh2/AGENTS.md"
+check "a version: line outside ## Seeded from is ignored" 'rc 0 && want "$(row stray "$tmp/stray" - personal s)$(st yes - main origin/main "$c1" production 2 -)"'
 run status --only nohome "$nh/AGENTS.md"
 check "registry repo that is not a git repo: no url, missing" 'rc 0 && want "$(row nohome "$nh" - personal "home repo (this registry)")$(st missing - - - - - - -)"'
 

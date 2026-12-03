@@ -34,6 +34,8 @@ The first source with a value wins. Within each source, `key.flow` is tried befo
 - a value that is a `<...>` placeholder counts as unset;
 - Windows line endings are tolerated.
 
+The rule is written once, in [`parse.awk`](parse.awk) (optional `src` and `sect` variables); `settings.sh` and `repos-registry` both read settings lines through it, so a change to the line form is made there only.
+
 ## The defaults file
 
 [`defaults.md`](defaults.md) holds the toolbox's defaults in the same `- key: value  # reason` form, grouped under headings: the four seeded Checks settings plus `review.small-change` (the flow line for review), and the PR track settings (`pr.track` is written as `<unset>`, so it parses as unset). Defaults are changed only in the toolbox, in one place.
