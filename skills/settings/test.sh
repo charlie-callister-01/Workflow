@@ -5,26 +5,22 @@
 
 set -u
 script="$(cd "$(dirname "$0")" && pwd)/settings.sh"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT INT TERM
-fails=0
+. "$(cd "$(dirname "$0")/../../tools" && pwd)/test-lib.sh"
 cr=$(printf '\015')
 
-ok() { echo "ok   $1"; }
-bad() { echo "FAIL $1"; fails=$((fails + 1)); }
-# run <args...>: output in $out, exit code in $rc.
-run() { sh "$script" "$@" >"$tmp/raw" 2>"$tmp/err"; rc=$?; out=$(cat "$tmp/raw"); }
+# run <args...>: output in $out (also $tmp/out), exit code in $tmp/rc (see `rc`).
+run() { capture sh "$script" "$@"; out=$(cat "$tmp/out"); }
 # expect <name> <expected-output> <args...>: exit 0 and exactly that output.
 expect() {
   name=$1 want=$2; shift 2
   run "$@"
-  if [ "$rc" -eq 0 ] && [ "$out" = "$want" ]; then ok "$name"
-  else bad "$name"; echo "     want: [$want]"; echo "     got:  [$out] rc=$rc"; sed 's/^/     err: /' "$tmp/err"; fi
+  check "$name" 'rc 0 && [ "$out" = "$want" ]' || { echo "     want: [$want]"; echo "     got:  [$out] rc=$(cat "$tmp/rc")"; }
 }
+# expect_rc <name> <exit-code> <args...>
 expect_rc() {
   name=$1 want=$2; shift 2
   run "$@"
-  if [ "$rc" -eq "$want" ]; then ok "$name"; else bad "$name (rc=$rc, want $want)"; fi
+  check "$name" 'rc "$want"' || echo "     rc=$(cat "$tmp/rc"), want $want"
 }
 
 newrepo() { mkdir -p "$tmp/$1/docs/agents"; git -C "$tmp/$1" init -q; }
@@ -125,7 +121,7 @@ expect "crlf: backticked value" "tick" "$tmp/d" get autonomy
 expect "crlf: settings file value" "main" "$tmp/d" get main_branch
 expect "crlf: template value in settings is unset" "" "$tmp/d" get platform
 run "$tmp/d" get main_branch
-if ! grep -q "$cr" "$tmp/raw"; then ok "crlf: no carriage return in the raw output"; else bad "crlf: no carriage return in the raw output"; fi
+check "crlf: no carriage return in the raw output" '! grep -q "$cr" "$tmp/out"'
 
 # --- in-force
 expect "in-force: defaults only, defaults order, no source" "verify.check_line: required
@@ -146,20 +142,20 @@ pr.track: from-settings  (settings)
 pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  (defaults)
 pr.fast_code_max_lines: 100  (defaults)
 log_file: docs/LOG.md  (defaults)"
-if [ "$rc" -eq 0 ] && [ "$out" = "$want" ]; then ok "in-force --source: each line names its source"; else bad "in-force --source: each line names its source"; echo "$out"; fi
+check "in-force --source: each line names its source" 'rc 0 && [ "$out" = "$want" ]'
 run "$tmp/c" in-force --source
-if printf '%s\n' "$out" | grep -qx 'extra.knob: 1  (checks)'; then ok "in-force: extra Checks keys are listed"; else bad "in-force: extra Checks keys are listed"; echo "$out"; fi
-if [ "$(printf '%s\n' "$out" | tail -1)" = "extra.knob: 1  (checks)" ]; then ok "in-force: extra Checks keys come after the defaults keys"; else bad "in-force: extra Checks keys come after defaults"; fi
-if [ "$(printf '%s\n' "$out" | grep -c '^review:')" -eq 1 ]; then ok "in-force: a key is listed once"; else bad "in-force: a key is listed once"; fi
+check "in-force: extra Checks keys are listed" 'has "extra.knob: 1  (checks)"'
+check "in-force: extra Checks keys come after the defaults keys" '[ "$(tail -1 "$tmp/out")" = "extra.knob: 1  (checks)" ]'
+check "in-force: a key is listed once" '[ "$(grep -c "^review:" "$tmp/out")" -eq 1 ]'
 newrepo e
 printf -- '- pr.custom: 5\n- unrelated: x\n' > "$tmp/e/docs/agents/workflow-settings.md"
 run "$tmp/e" in-force
-if printf '%s\n' "$out" | grep -qx 'pr.custom: 5' && ! printf '%s\n' "$out" | grep -q unrelated; then ok "in-force: lists pr.* from settings, not other settings keys"; else bad "in-force: pr.* from settings"; echo "$out"; fi
+check "in-force: lists pr.* from settings, not other settings keys" 'has "pr.custom: 5" && ! grep -q unrelated "$tmp/out"'
 
 run "$tmp/c3" in-force
-if ! printf '%s\n' "$out" | grep -q '^pr.track:'; then ok "in-force: an unset pr.track is not listed"; else bad "in-force: an unset pr.track is not listed"; fi
+check "in-force: an unset pr.track is not listed" '! grep -q "^pr.track:" "$tmp/out"'
 run "$tmp/c3" in-force --source
-if ! printf '%s\n' "$out" | grep -q '^pr.track:'; then ok "in-force --source: an unset pr.track is not listed"; else bad "in-force --source: an unset pr.track is not listed"; fi
+check "in-force --source: an unset pr.track is not listed" '! grep -q "^pr.track:" "$tmp/out"'
 
 # --- Line matching as repo-facts had it: no space needed after the colon, first line decides, key case as written
 newrepo f
@@ -178,7 +174,7 @@ expect "repo: any folder inside the repo" "code-review" "$tmp/a/sub dir" get rev
 # --- Exit codes
 mkdir -p "$tmp/plain"
 run "$tmp/plain" get review
-if [ "$rc" -eq 1 ] && grep -q "not a git repo" "$tmp/err"; then ok "exit 1: not a git repo, stderr says why"; else bad "exit 1: not a git repo"; fi
+check "exit 1: not a git repo, stderr says why" 'rc 1 && grep -q "not a git repo" "$tmp/err"'
 expect_rc "exit 1: not a folder" 1 "$tmp/nope" get review
 expect_rc "exit 2: no command" 2 "$tmp/a"
 expect_rc "exit 2: unknown command" 2 "$tmp/a" frobnicate
@@ -200,5 +196,4 @@ done
 if [ "$n" -gt 0 ] && [ -z "$missing" ]; then ok "drift: all $n keys in defaults.md are rows in CUSTOMISING.md"
 else bad "drift: keys in defaults.md missing from CUSTOMISING.md:${missing:- (none read from defaults.md)}"; fi
 
-echo
-if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails check(s) failed"; exit 1; fi
+finish

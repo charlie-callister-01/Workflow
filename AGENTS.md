@@ -9,7 +9,7 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 
 ## Repo map
 - `skills/`: the toolbox's skills (core, optional, global), the one source. After a skill change is merged, run `sh scripts/copy-skills` in home to refresh the copies sessions use.
-- `templates/`, `presets/`, `platforms/`, `tools/`: what `/setup-workflow` copies into projects.
+- `templates/`, `presets/`, `platforms/`, `tools/`: what `/setup-workflow` copies into projects (not `tools/test-lib.sh`, which only the toolbox tests use).
 - `beta/`: full copies of files on trial, laid over production (`notes/trials.md`). Edit the beta copy, not production, while a trial runs.
 - `notes/`: research, ideas, decisions for developing the workflow. `CHANGELOG.md`: one line per change.
 
