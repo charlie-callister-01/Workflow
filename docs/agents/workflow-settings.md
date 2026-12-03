@@ -19,6 +19,7 @@ This repo is the toolbox itself, primed with its own workflow (preset `lite`).
 - test_command: none (smoke test: `powershell -File tools/Install-Workflow.ps1 -Project <empty temp folder> -Preset full -Platform azure -Skills core,pr-explainer -DryRun`)
 - format_command: none
 - code_pattern: ^(beta/)?(skills|tools|templates)/
+- private_terms_check: on
 
 ## State files (preset lite)
 
