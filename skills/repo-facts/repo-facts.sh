@@ -78,19 +78,38 @@ default_branch() {
   return 1
 }
 
-# Choose the platform adapter: sets $platform (github or azure), or $why and returns 1.
-resolve_platform() {
-  why= platform=
+# Choose the platform adapter once. Sets $platform (github or azure), $cli and the two labels, or
+# $why and returns 1. With "signed-in" it also checks the CLI is signed in (the read commands
+# do; pr-create lets the CLI report its own failure). Adapter operations are then the functions
+# <platform>_open_prs, <platform>_branch_prs and <platform>_create, called as "${platform}_...".
+resolve_platform() { # resolve_platform [signed-in]
+  why= platform= cli= list_label= create_label=
   [ -f "$settings_file" ] || { why="no docs/agents/workflow-settings.md"; return 1; }
   platform=$(setting platform)
   case "$platform" in
     "") why="no platform: line in workflow-settings.md" ;;
-    github) cli=gh ;;
-    azure) cli=az ;;
+    github) cli=gh list_label="gh pr list" create_label="gh pr create" ;;
+    azure) cli=az list_label="az repos pr list" create_label="az repos pr create" ;;
     *) why="unknown platform: $platform" ;;
   esac
   [ -z "$why" ] || return 1
   command -v "$cli" >/dev/null 2>&1 || { why="$cli not installed"; return 1; }
+  [ "${1:-}" = signed-in ] || return 0
+  "${platform}_signed_in" || { why="$cli not signed in"; return 1; }
+}
+
+# The adapters: each holds only the CLI call. They run in the project folder.
+github_signed_in() { in_repo gh auth status >/dev/null 2>&1; }
+github_open_prs() { gh pr list --state open --json number,title,headRefName --jq '.[] | [.number,.title,.headRefName] | @tsv'; }
+github_branch_prs() { gh pr list --head "$branch" --state all --json number,state --jq '.[] | [.number,.state] | @tsv'; }
+github_create() { gh pr create --base "$base" --head "$head" --title "$title" --body-file "$body"; }
+
+azure_signed_in() { in_repo az account show >/dev/null 2>&1; }
+azure_open_prs() { az repos pr list --status active --query '[].[pullRequestId,title,sourceRefName]' --output tsv; }
+azure_branch_prs() { az repos pr list --source-branch "$branch" --status all --query '[].[pullRequestId,status]' --output tsv; }
+azure_create() {
+  az repos pr create --source-branch "$head" --target-branch "$base" --title "$title" \
+    --description "$(cat "$body")" --query pullRequestId --output tsv
 }
 
 # PRs as "prs: <n>" plus one "pr: #<n> <title> (<branch>)" line each, or "prs: ? (<why>)".
@@ -107,27 +126,21 @@ format_prs() {
 
 first_line() { awk 'NF { sub(/\r$/, ""); print; exit }' "$1"; }
 
-# Run one PR-listing command in the project folder and print its lines, or the reason it failed.
-list_with() { # list_with <label> <command...>
-  label=$1; shift
+# Run one listing command in the project folder and print the lines <formatter> makes of its
+# output, or "<name>: ? (<label> failed: <first error line>)".
+run_listing() { # run_listing <name> <label> <formatter> <command...>
+  name=$1 label=$2 formatter=$3; shift 3
   out=$(mktemp) err=$(mktemp)
-  if in_repo "$@" > "$out" 2> "$err"; then format_prs < "$out"
-  else echo "prs: ? ($label failed: $(first_line "$err"))"; fi
+  if in_repo "$@" > "$out" 2> "$err"; then "$formatter" < "$out"
+  else echo "$name: ? ($label failed: $(first_line "$err"))"; fi
   rm -f "$out" "$err"
 }
 
 prs() {
   override=$(setting pr_list_command)
-  if [ -n "$override" ]; then list_with pr_list_command sh -c "$override"; return; fi
-  resolve_platform || { echo "prs: ? ($why)"; return; }
-  case "$platform" in
-    github)
-      if ! in_repo gh auth status >/dev/null 2>&1; then echo "prs: ? (gh not signed in)"
-      else list_with "gh pr list" gh pr list --state open --json number,title,headRefName --jq '.[] | [.number,.title,.headRefName] | @tsv'; fi ;;
-    azure)
-      if ! in_repo az account show >/dev/null 2>&1; then echo "prs: ? (az not signed in)"
-      else list_with "az repos pr list" az repos pr list --status active --query '[].[pullRequestId,title,sourceRefName]' --output tsv; fi ;;
-  esac
+  if [ -n "$override" ]; then run_listing prs pr_list_command format_prs sh -c "$override"; return; fi
+  resolve_platform signed-in || { echo "prs: ? ($why)"; return; }
+  run_listing prs "$list_label" format_prs "${platform}_open_prs"
 }
 
 # The current branch's PR from "number<TAB>state" rows, newest first: the first open one,
@@ -149,21 +162,8 @@ format_pr_state() {
 # pr_list_command overrides prs only.
 pr_state() {
   [ "$branch" != "(detached)" ] || { echo "pr_state: ? (HEAD is detached)"; return; }
-  resolve_platform || { echo "pr_state: ? ($why)"; return; }
-  case "$platform" in
-    github)
-      in_repo gh auth status >/dev/null 2>&1 || { echo "pr_state: ? (gh not signed in)"; return; }
-      label="gh pr list"
-      set -- gh pr list --head "$branch" --state all --json number,state --jq '.[] | [.number,.state] | @tsv' ;;
-    azure)
-      in_repo az account show >/dev/null 2>&1 || { echo "pr_state: ? (az not signed in)"; return; }
-      label="az repos pr list"
-      set -- az repos pr list --source-branch "$branch" --status all --query '[].[pullRequestId,status]' --output tsv ;;
-  esac
-  out=$(mktemp) err=$(mktemp)
-  if in_repo "$@" > "$out" 2> "$err"; then format_pr_state < "$out"
-  else echo "pr_state: ? ($label failed: $(first_line "$err"))"; fi
-  rm -f "$out" "$err"
+  resolve_platform signed-in || { echo "pr_state: ? ($why)"; return; }
+  run_listing pr_state "$list_label" format_pr_state "${platform}_branch_prs"
 }
 
 pr_create() {
@@ -180,14 +180,7 @@ pr_create() {
     return 0
   fi
   resolve_platform || die "pr-create: $why"
-  case "$platform" in
-    github)
-      in_repo gh pr create --base "$base" --head "$head" --title "$title" --body-file "$body" ||
-        die "pr-create: gh pr create failed" ;;
-    azure)
-      in_repo az repos pr create --source-branch "$head" --target-branch "$base" --title "$title" \
-        --description "$(cat "$body")" --query pullRequestId --output tsv || die "pr-create: az repos pr create failed" ;;
-  esac
+  in_repo "${platform}_create" || die "pr-create: $create_label failed"
 }
 
 # Print the two track lines: "track: <track>" and "why: <why>".
