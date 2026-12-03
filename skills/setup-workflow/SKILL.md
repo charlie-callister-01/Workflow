@@ -31,3 +31,16 @@ The project's instructions live in `AGENTS.md`. `CLAUDE.md` is the single line `
    - **No, it is foggy:** print this line for the owner to type (wayfinder can only be started by the user):
      `/wayfinder Destination: docs/PLAN.md with phases, Phase 1 sliced into a Specs list in docs/phases/P-01.md, and the first ADRs and GLOSSARY terms. Idea: <one line from the owner>`
    - **Yes:** print `/grill-with-docs Write docs/PLAN.md and slice Phase 1 into a Specs list. Idea: <one line>`.
+
+## Verification
+
+Run before reporting done; fix a failure, don't report past it.
+
+| Check | Pass condition |
+|---|---|
+| Branch | the current branch is `chore/workflow-setup` |
+| Install run | `Install-Workflow.ps1` ran and its `skipped:` list and `workflow_version:` line were kept |
+| Settings | `docs/agents/workflow-settings.md` holds every step 2 answer plus `workflow_version` and `workflow_repo` (when the script copied it this run) |
+| Instruction files | `CLAUDE.md` is the single line `@AGENTS.md` and `AGENTS.md` is under ~120 lines (when copied this run) |
+| Commit | n/a until the owner said yes; then the commit is `chore: set up the workflow (<preset>, <platform>)` and nothing was pushed |
+| Refit offer | when anything was skipped because a workflow already existed: `/refit-workflow` was offered |

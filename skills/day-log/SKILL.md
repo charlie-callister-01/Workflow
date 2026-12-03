@@ -19,3 +19,15 @@ Read `docs/agents/workflow-settings.md` first; names in `backticks` below are it
    If the file exists (a second run today), update it rather than add a new one.
 4. **Tracker sources (only if `vault_workspace_note` / `vault_plan_note` are set).** In the workspace note add (or refresh) a `#### YYYY-MM-DD` heading with short numbered entries for today and replace the bullets under `## NEXT STEP` with the STATUS next action; in the plan note tick the phase's `- [ ]` only when a phase closed today. Hours go only in the day note. Never change the layout or any dataview blocks.
 5. Report the note path in one line.
+
+## Verification
+
+Run before reporting done; fix a failure, don't report past it.
+
+| Check | Pass condition |
+|---|---|
+| Vault set | `vault_folder` is set (else the skill stopped after saying so) |
+| Day note | `V\Logs\YYYY-MM-DD.md` exists, with `note-type: log` frontmatter and the Done, Decisions, Learned, Next and Hours sections |
+| Hours | the Hours section holds what `owner` said in the step 2 answer |
+| Tracker notes | n/a when `vault_workspace_note` and `vault_plan_note` are unset; otherwise today's `#### YYYY-MM-DD` heading is in the workspace note |
+| Report | the note path was reported in one line |

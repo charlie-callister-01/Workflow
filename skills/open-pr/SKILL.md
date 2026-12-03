@@ -25,3 +25,16 @@ tier: core
    When `settings <path> get verify.evidence` is `required` and there is no evidence (the check failed or can't run), refuse: report why and open nothing.
 7. **Open it.** `repo-facts <path> pr-create --title <title> --body-file <file>`, the title in `commit_format`.
 8. **Report** the PR link and the merge type (the platform file says which for this PR). Do not complete or merge the PR; `owner` approves and completes it.
+
+## Verification
+
+Run before reporting done; fix a failure, don't report past it.
+
+| Check | Pass condition |
+|---|---|
+| First line | the first output line is `Session project: <name> (<path>)` |
+| Rebase | the rebase and `push --force-with-lease` ran with no conflict (on a conflict: `rebase --abort` ran and the skill stopped) |
+| Track | `track:` and `why:` were printed before the body was written |
+| PR body | `## Verification` holds the `Check:` line, the real command output tail and the `settings in-force` output (code tracks only; `fast` and `notes` have none) |
+| PR created | `repo-facts pr-create` printed a PR link |
+| Report | the PR link and the merge type were reported; the PR was not merged |

@@ -22,3 +22,16 @@ Produce an explainer for the diff `<main_branch>...HEAD`. Facts come from the di
 4. If your agent can publish a page (Claude Code: an Artifact), publish the file; re-running with the same file path updates the same link. Otherwise skip publishing: the committed file is the explainer. Keep the file committed either way, so it outlives the page.
 5. **Vault copy (only if `vault_folder` is set).** `./tools/Export-StandaloneHtml.ps1 -Source <explainer_dir>/<branch-slug>.html -Destination "<vault_folder>\Artifacts\PR Explainers\<YYYY-MM-DD> <branch-slug>.html"`. Keep the full path under ~200 characters (shorten the slug if needed). Then add one row at the top of `<vault_folder>\Artifacts\Artifacts Index.md` (date, artifact link, one-line "what it is", vault file). Overwrite the same dated file on a re-run the same day. If the vault cannot be reached, say so and do not fail the explainer.
 6. Report the file path and the page link, if there is one; `/open-pr` puts the link (or the file path) in the PR body under "Explainer".
+
+## Verification
+
+Run before reporting done; fix a failure, don't report past it.
+
+| Check | Pass condition |
+|---|---|
+| File | `<explainer_dir>/<branch-slug>.html` exists |
+| Sections | the file has The short version, What changed, Why it was done this way, How it fits the wider system, How to test and use it, Next steps and Diagrams |
+| Diagrams | the file holds at least two inline SVG diagrams (flow or architecture, and sequence or data flow) |
+| Page link | when the agent can publish a page: a page link was returned; otherwise n/a |
+| Vault copy | n/a when `vault_folder` is unset; otherwise the `.html` exists under `V\Artifacts\PR Explainers\` and has a row in `Artifacts Index.md` |
+| Report | the file path (and the page link, if any) was reported |

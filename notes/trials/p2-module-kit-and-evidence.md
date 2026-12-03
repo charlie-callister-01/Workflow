@@ -4,4 +4,4 @@ The single record for P2's slices, which go live as they are built with no trial
 
 ## Slices
 
-No lines yet.
+- 2026-12-03 · P2-f Verification tidy · live: `## Verification` audit tables (Check | Pass condition) end the eight toolbox skills that write or ship; the risk-level draft is gone from `platforms/*.md` and `docs/agents/platform.md`, and `presets/team.md` points at `high_risk`. Check: all eight `SKILL.md` files end in the table (5 or 6 rows each), and the case-sensitive grep for the draft's heading words outside archives and `CHANGELOG.md` finds only two history lines (`notes/ideas.md`, a 2026-12-01 research note). Problem: none yet; whether agents run the tables shows in the markers sweep.

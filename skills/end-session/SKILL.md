@@ -14,3 +14,16 @@ tier: core
 5. **Fold.** `session-facts <path> fold --log "<words>"`. It deletes the note, commits `docs: end of session` and pushes; show its `commit:` and `push:` lines (a failed push: the commit is kept, not pushed). If `pr_state` is `merged`, that commit goes in a small docs-only PR via `/open-pr`; if `open`, the push already updates the PR.
 6. **Reminders, one line each, only when they apply:** platform extras (see `docs/agents/platform.md`, e.g. mirror a spec to Boards); phase finished -> run `/thermo-nuclear-code-quality-review` over the phase diff, archive the phase's spec folders and do the branch sweep (step 7); something worth keeping -> offer `/vault-note`; end of day -> `/day-log` (both only if `vault_folder` is set).
 7. **Branch sweep (phase end only).** `git -C <path> fetch --prune`, then list every remote and local branch except `<main>`. A branch counts as **merged** if `git -C <path> branch -r --merged origin/<main>` / `git -C <path> branch --merged origin/<main>` lists it, or its PR completed on the platform (squash merges hide it from git). Merged: delete it (`git -C <path> push origin --delete <branch>`; locally `git -C <path> branch -D` when it was squashed). Not merged: `git -C <path> tag archive/<name> <branch>` and `git -C <path> push origin archive/<name>` first, then delete. `throwaway/` branches are deleted without a tag (the abandoned PR is the record). `research/` branches (wayfinder findings, never merged) are tagged `archive/research-<name>` and deleted once their ticket has an `## Answer`. Show the list with the action for each; delete only after a yes.
+
+## Verification
+
+Run before reporting done; fix a failure, don't report past it.
+
+| Check | Pass condition |
+|---|---|
+| First line | the first output line is `Session project: <name> (<path>)` |
+| Facts | `session-facts <path> --end` output was read (`pr_state`, `dirty`, `commit:` lines) |
+| Not open or merged | when `pr_state` is not `open` or `merged`: `/save-session` ran and the skill stopped at step 2 |
+| Fold | when `pr_state` is `open` or `merged`: the `fold` output showed a `commit:` line and a `push:` line |
+| LOG line | the words name the PR (`PR #n`) and any ADRs |
+| Branch sweep | n/a unless a phase ended; otherwise the list with an action per branch was shown before any delete |
