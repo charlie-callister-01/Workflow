@@ -8,20 +8,11 @@ set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 script="$here/session-facts.sh"
 facts="$here/../repo-facts/repo-facts.sh"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT INT TERM
-fails=0
+. "$(cd "$(dirname "$0")/../../tools" && pwd)/test-lib.sh"
 
-ok() { echo "ok   $1"; }
-bad() { echo "FAIL $1"; fails=$((fails + 1)); }
-check() { if eval "$2"; then ok "$1"; else bad "$1"; sed 's/^/     out: /' "$tmp/out"; sed 's/^/     err: /' "$tmp/err"; fi; }
-
-git_() { git -c core.autocrlf=false -c user.name=test -c user.email=test@example.invalid -c init.defaultBranch=main "$@"; }
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 
-run() { sh "$script" "$@" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"; }
-rc() { [ "$(cat "$tmp/rc")" = "$1" ]; }
-has() { grep -qxF -- "$1" "$tmp/out"; }
+run() { capture sh "$script" "$@"; }
 lacks() { ! grep -q -- "^$1:" "$tmp/out"; }
 commit() { # commit <repo> <message> <file=text>...
   r=$1 m=$2; shift 2
@@ -74,6 +65,19 @@ check "other_note with the branch's Next: line" 'has "other_note: feature/y: fin
 check "other_note without a Next: line reads -" 'has "other_note: chore/z: -"'
 check "a newer branch with no note gives no line" '! grep -q "^other_note: feature/w" "$tmp/out"'
 check "other_note lines newest first, right after note: none" '[ "$(grep -A2 -x "note: none" "$tmp/out" | tail -n 2 | cut -d: -f2 | tr -d " " | tr "\n" ,)" = "feature/y,chore/z," ]'
+
+# 1c. hooks: off passes through from repo-facts.
+hk="$tmp/hooks-project"
+git_ clone -q "$tmp/origin.git" "$hk" 2>/dev/null
+git_ -C "$hk" checkout -q -b feature/h
+run "$hk" --no-fetch
+check "no .githooks/: no hooks line" 'rc 0 && lacks hooks'
+mkdir -p "$hk/.githooks"
+run "$hk" --no-fetch
+check ".githooks/ and hooksPath unset: hooks: off passes through" 'rc 0 && has "hooks: off"'
+git_ -C "$hk" config core.hooksPath .githooks
+run "$hk" --no-fetch
+check ".githooks/ and hooksPath set: no hooks line" 'rc 0 && lacks hooks'
 
 # 2. A note with Next: and Check: lines, saved with a LOG line that is only on the branch.
 mkdir -p "$proj/workspace/sessions"
@@ -313,4 +317,4 @@ run "$w" --note "$tmp/note.md"
 check "read with --note: exit 2" 'rc 2'
 unset SESSION_FACTS_TODAY
 
-[ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
+finish

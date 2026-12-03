@@ -266,6 +266,8 @@ summary() {
   if [ -n "$settings_main" ] && [ "$settings_main" != "$main" ]; then
     echo "main_branch_note: workflow-settings.md says main_branch: $settings_main; git says $main (git wins)"
   fi
+  # core.hooksPath does not travel with a clone: say so when the repo has hooks it is not using.
+  if [ -d "$repo/.githooks" ] && [ "$(g config core.hooksPath)" != .githooks ]; then echo "hooks: off"; fi
   pr_state
   prs
 }

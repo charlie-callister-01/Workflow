@@ -5,20 +5,9 @@
 
 set -u
 script="$(cd "$(dirname "$0")" && pwd)/repos-registry.sh"
-tmp=$(cd "$(mktemp -d)" && pwd)
-trap 'rm -rf "$tmp"' EXIT INT TERM
-fails=0
+. "$(cd "$(dirname "$0")/../../tools" && pwd)/test-lib.sh"
 T=$(printf '\t')
-
-ok() { echo "ok   $1"; }
-bad() { echo "FAIL $1"; fails=$((fails + 1)); }
-check() { if eval "$2"; then ok "$1"; else bad "$1"; sed 's/^/     out: /' "$tmp/out"; sed 's/^/     err: /' "$tmp/err"; fi; }
-
-git_() { git -c core.autocrlf=false -c user.name=test -c user.email=test@example.invalid -c init.defaultBranch=main "$@"; }
-
-run() { sh "$script" "$@" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"; }
-rc() { [ "$(cat "$tmp/rc")" = "$1" ]; }
-want() { grep -Fxq -- "$1" "$tmp/out"; }
+run() { capture sh "$script" "$@"; }
 lines() { [ "$(awk 'END { print NR }' "$tmp/out")" = "$1" ]; }
 errhas() { grep -Fq -- "$1" "$tmp/err"; }
 noout() { [ ! -s "$tmp/out" ]; }
@@ -111,8 +100,8 @@ st() { printf '\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' "$1" "$2" "$3" "$4" "$5" "$
 run list --header "$reg"
 check "list exits 0, header plus 11 rows" 'rc 0 && lines 12 && [ "$(head -1 "$tmp/out")" = "$h6" ]'
 check "list: own row first, derived" '[ "$(sed -n 2p "$tmp/out")" = "$(row home "$home" https://example.invalid/home.git personal "home repo (this registry)")${T}-" ]'
-check "list: path collapsed, backticks removed" 'want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")${T}-" && want "$(row betarepo "$tmp/betarepo" https://example.invalid/beta.git personal "on the beta track")${T}-"'
-check "list: spaces in a path, - for no url, empty url becomes -" 'want "$(row spaced "$tmp/repo with space" https://example.invalid/s.git personal "path with spaces")${T}-" && want "$(row gone "$tmp/gone" - shared missing)${T}-"'
+check "list: path collapsed, backticks removed" 'has "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")${T}-" && has "$(row betarepo "$tmp/betarepo" https://example.invalid/beta.git personal "on the beta track")${T}-"'
+check "list: spaces in a path, - for no url, empty url becomes -" 'has "$(row spaced "$tmp/repo with space" https://example.invalid/s.git personal "path with spaces")${T}-" && has "$(row gone "$tmp/gone" - shared missing)${T}-"'
 check "list: next section not read" '! grep -q "^ignored" "$tmp/out"'
 run list "$reg"
 check "list without --header has no header" 'rc 0 && lines 11'
@@ -120,46 +109,46 @@ check "list without --header has no header" 'rc 0 && lines 11'
 # 2. status rows.
 run status --header "$reg"
 check "status exits 0, header plus 11 rows" 'rc 0 && lines 12 && [ "$(head -1 "$tmp/out")" = "$h13" ]'
-check "own row: local main, version from workflow_repo with a (comment)" 'want "$(row home "$home" https://example.invalid/home.git personal "home repo (this registry)")$(st yes AGENTS.md main main "$c1" production 2 -)"'
-check "seeded: origin/HEAD, origin/main settings, Seeded from beats v1, AGENTS.md over CLAUDE.md, worktree ignored" 'want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production 2 -)"'
-check "v1: master, no origin/HEAD, CLAUDE.md, comment ignored, main_branch mismatch noted" 'want "$(row v1 "$tmp/v1" https://example.invalid/v1.git shared "v1 repo")$(st yes CLAUDE.md master origin/master "$c1" production 2 main_branch=main)"'
-check "beta track counts beta/templates" 'want "$(row betarepo "$tmp/betarepo" https://example.invalid/beta.git personal "on the beta track")$(st yes - main origin/main "$c1" beta 3 -)"'
-check "unprimed: no version, no instructions" 'want "$(row unprimed "$tmp/unprimed" https://example.invalid/u.git personal "not primed")$(st yes - main origin/main - production - -)"'
-check "unresolvable version: ? and ?" 'want "$(row badver "$tmp/badver" https://example.invalid/b.git personal "unknown version")$(st yes - main origin/main "?" production "?" -)"'
-check "origin/HEAD names the branch (dev, not main)" 'want "$(row headdev "$tmp/headdev" https://example.invalid/h.git personal "origin/HEAD is dev")$(st yes - dev origin/dev "$c1" production 2 -)"'
-check "path with spaces works" 'want "$(row spaced "$tmp/repo with space" https://example.invalid/s.git personal "path with spaces")$(st yes - main origin/main "$c1" production 2 -)"'
-check "no remote: local branch settings" 'want "$(row local "$tmp/local" - personal "no remote")$(st yes - main main "$c1" production 2 -)"'
-check "no main or master: branch -, settings from worktree" 'want "$(row trunk "$tmp/trunk" - personal "no main or master")$(st yes - - worktree "$c1" production 2 -)"'
-check "missing path: dashes after present" 'want "$(row gone "$tmp/gone" - shared missing)$(st missing - - - - - - -)"'
+check "own row: local main, version from workflow_repo with a (comment)" 'has "$(row home "$home" https://example.invalid/home.git personal "home repo (this registry)")$(st yes AGENTS.md main main "$c1" production 2 -)"'
+check "seeded: origin/HEAD, origin/main settings, Seeded from beats v1, AGENTS.md over CLAUDE.md, worktree ignored" 'has "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production 2 -)"'
+check "v1: master, no origin/HEAD, CLAUDE.md, comment ignored, main_branch mismatch noted" 'has "$(row v1 "$tmp/v1" https://example.invalid/v1.git shared "v1 repo")$(st yes CLAUDE.md master origin/master "$c1" production 2 main_branch=main)"'
+check "beta track counts beta/templates" 'has "$(row betarepo "$tmp/betarepo" https://example.invalid/beta.git personal "on the beta track")$(st yes - main origin/main "$c1" beta 3 -)"'
+check "unprimed: no version, no instructions" 'has "$(row unprimed "$tmp/unprimed" https://example.invalid/u.git personal "not primed")$(st yes - main origin/main - production - -)"'
+check "unresolvable version: ? and ?" 'has "$(row badver "$tmp/badver" https://example.invalid/b.git personal "unknown version")$(st yes - main origin/main "?" production "?" -)"'
+check "origin/HEAD names the branch (dev, not main)" 'has "$(row headdev "$tmp/headdev" https://example.invalid/h.git personal "origin/HEAD is dev")$(st yes - dev origin/dev "$c1" production 2 -)"'
+check "path with spaces works" 'has "$(row spaced "$tmp/repo with space" https://example.invalid/s.git personal "path with spaces")$(st yes - main origin/main "$c1" production 2 -)"'
+check "no remote: local branch settings" 'has "$(row local "$tmp/local" - personal "no remote")$(st yes - main main "$c1" production 2 -)"'
+check "no main or master: branch -, settings from worktree" 'has "$(row trunk "$tmp/trunk" - personal "no main or master")$(st yes - - worktree "$c1" production 2 -)"'
+check "missing path: dashes after present" 'has "$(row gone "$tmp/gone" - shared missing)$(st missing - - - - - - -)"'
 
 # 3. --only, --toolbox.
 run status --only v1 "$reg"
-check "--only prints just that row" 'rc 0 && lines 1 && want "$(row v1 "$tmp/v1" https://example.invalid/v1.git shared "v1 repo")$(st yes CLAUDE.md master origin/master "$c1" production 2 main_branch=main)"'
+check "--only prints just that row" 'rc 0 && lines 1 && has "$(row v1 "$tmp/v1" https://example.invalid/v1.git shared "v1 repo")$(st yes CLAUDE.md master origin/master "$c1" production 2 main_branch=main)"'
 run status --header --only home "$reg"
 check "--only works for the registry's own repo, with --header" 'rc 0 && lines 2 && [ "$(sed -n 2p "$tmp/out")" = "$(row home "$home" https://example.invalid/home.git personal "home repo (this registry)")$(st yes AGENTS.md main main "$c1" production 2 -)" ]'
 run list --only nope "$reg"
 check "--only unknown name: exit 1, empty stdout" 'rc 1 && noout && errhas "nope"'
 run status --only seeded --toolbox "$tmp/nowhere" "$reg"
-check "--toolbox not a repo: version kept, behind ?" 'rc 0 && want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production "?" -)"'
+check "--toolbox not a repo: version kept, behind ?" 'rc 0 && has "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production "?" -)"'
 nh="$tmp/nohome"; mkdir -p "$nh"
 printf '%s\n' '## Other repos' '| name | path | clone URL | kind | what it is |' '|---|---|---|---|---|' '| seeded | ../seeded | - | personal | s |' > "$nh/AGENTS.md"
 run status --only seeded "$nh/AGENTS.md"
-check "no toolbox found (no workflow_repo): behind ?" 'rc 0 && want "$(row seeded "$tmp/seeded" - personal s)$(st yes AGENTS.md main origin/main "$c1" production "?" -)"'
+check "no toolbox found (no workflow_repo): behind ?" 'rc 0 && has "$(row seeded "$tmp/seeded" - personal s)$(st yes AGENTS.md main origin/main "$c1" production "?" -)"'
 run status --only seeded --toolbox "$tbr" "$nh/AGENTS.md"
-check "--toolbox gives the clone to compare against" 'rc 0 && want "$(row seeded "$tmp/seeded" - personal s)$(st yes AGENTS.md main origin/main "$c1" production 2 -)"'
+check "--toolbox gives the clone to compare against" 'rc 0 && has "$(row seeded "$tmp/seeded" - personal s)$(st yes AGENTS.md main origin/main "$c1" production 2 -)"'
 mk "$tmp/stray" main '# Workflow settings' '' "- workflow_version: $c1" '- version: deadbee'
 nh2="$tmp/nohome2"; mkdir -p "$nh2"
 printf '%s\n' '## Other repos' '| name | path | clone URL | kind | what it is |' '|---|---|---|---|---|' '| stray | ../stray | - | personal | s |' > "$nh2/AGENTS.md"
 run status --only stray --toolbox "$tbr" "$nh2/AGENTS.md"
-check "a version: line outside ## Seeded from is ignored" 'rc 0 && want "$(row stray "$tmp/stray" - personal s)$(st yes - main origin/main "$c1" production 2 -)"'
+check "a version: line outside ## Seeded from is ignored" 'rc 0 && has "$(row stray "$tmp/stray" - personal s)$(st yes - main origin/main "$c1" production 2 -)"'
 run status --only nohome "$nh/AGENTS.md"
-check "registry repo that is not a git repo: no url, missing" 'rc 0 && want "$(row nohome "$nh" - personal "home repo (this registry)")$(st missing - - - - - - -)"'
+check "registry repo that is not a git repo: no url, missing" 'rc 0 && has "$(row nohome "$nh" - personal "home repo (this registry)")$(st missing - - - - - - -)"'
 
 # 4. A toolbox with migrations/: added files count too.
 mkdir -p "$tbr/migrations"; echo m > "$tbr/migrations/001.md"
 git_ -C "$tbr" add -A; git_ -C "$tbr" commit -qm c3; git_ -C "$tbr" push -q origin main 2>/dev/null
 run status --only seeded "$reg"
-check "migrations added since version are added to behind" 'rc 0 && want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production 3 -)"'
+check "migrations added since version are added to behind" 'rc 0 && has "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production 3 -)"'
 
 # 5. Table errors: exit 1, empty stdout, one stderr line naming the line number.
 HDR='| name | path | clone URL | kind | what it is |'
@@ -220,22 +209,22 @@ printf '%s\n' '## Other repos' '' "$H6" "$S6" \
   '| gone | ../gone | - | shared | missing | gn-1 |' > "$six/AGENTS.md"
 s6="$six/AGENTS.md"
 run list --header "$s6"
-check "six columns, list: short last, empty cell is -, own short from registry_short (comment ignored)" 'rc 0 && lines 5 && [ "$(head -1 "$tmp/out")" = "$h6" ] && want "$(row six "$six" - personal "home repo (this registry)")${T}sx" && want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")${T}sd" && want "$(row v1 "$tmp/v1" - shared "v1 repo")${T}-" && want "$(row gone "$tmp/gone" - shared missing)${T}gn-1"'
+check "six columns, list: short last, empty cell is -, own short from registry_short (comment ignored)" 'rc 0 && lines 5 && [ "$(head -1 "$tmp/out")" = "$h6" ] && has "$(row six "$six" - personal "home repo (this registry)")${T}sx" && has "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")${T}sd" && has "$(row v1 "$tmp/v1" - shared "v1 repo")${T}-" && has "$(row gone "$tmp/gone" - shared missing)${T}gn-1"'
 run status --header --toolbox "$tbr" "$s6"
-check "six columns, status: short after the note column" 'rc 0 && lines 5 && [ "$(head -1 "$tmp/out")" = "$h13" ] && want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production 3 - sd)" && want "$(row gone "$tmp/gone" - shared missing)$(st missing - - - - - - - gn-1)"'
+check "six columns, status: short after the note column" 'rc 0 && lines 5 && [ "$(head -1 "$tmp/out")" = "$h13" ] && has "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production 3 - sd)" && has "$(row gone "$tmp/gone" - shared missing)$(st missing - - - - - - - gn-1)"'
 run list --only SD "$s6"
-check "--only by short, upper case" 'rc 0 && lines 1 && want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")${T}sd"'
+check "--only by short, upper case" 'rc 0 && lines 1 && has "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")${T}sd"'
 run list --only SiX "$s6"
-check "--only by name in mixed case; the own short works too" 'rc 0 && lines 1 && want "$(row six "$six" - personal "home repo (this registry)")${T}sx"'
+check "--only by name in mixed case; the own short works too" 'rc 0 && lines 1 && has "$(row six "$six" - personal "home repo (this registry)")${T}sx"'
 run list --only sx "$s6"
-check "--only by the registry's own short" 'rc 0 && lines 1 && want "$(row six "$six" - personal "home repo (this registry)")${T}sx"'
+check "--only by the registry's own short" 'rc 0 && lines 1 && has "$(row six "$six" - personal "home repo (this registry)")${T}sx"'
 run list --only - "$s6"
 check "--only - does not match the empty shorts" 'rc 1 && noout'
 run list --only zz "$s6"
 check "--only unknown short: exit 1" 'rc 1 && noout && errhas "zz"'
 etable six2 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | ab |'
 run list "$ereg"
-check "six columns, registry_short absent: own short is -" 'rc 0 && want "$(row six2 "$tmp/regs/six2" - personal "home repo (this registry)")${T}-" && want "$(row a "$tmp/regs/a" - personal x)${T}ab"'
+check "six columns, registry_short absent: own short is -" 'rc 0 && has "$(row six2 "$tmp/regs/six2" - personal "home repo (this registry)")${T}-" && has "$(row a "$tmp/regs/a" - personal x)${T}ab"'
 etable e20 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | Up |'
 etest "error: short with upper case" "line 4: short \"Up\" must be lowercase"
 etable e21 '## Other repos' "$H6" "$S6" '| a | ../a | - | personal | x | a_b |'
@@ -288,4 +277,4 @@ run status "$reg"
 after=$(git_ -C "$tmp/seeded" for-each-ref; git_ -C "$tmp/seeded" status --porcelain)
 check "reads only: refs and worktree unchanged" '[ "$before" = "$after" ]'
 
-[ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
+finish

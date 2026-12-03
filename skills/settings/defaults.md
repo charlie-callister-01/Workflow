@@ -25,3 +25,10 @@ Read by `/open-pr` and `repo-facts track` to pick the PR track.
 Read by `session-facts` for the LOG file it reads and writes.
 
 - log_file: docs/LOG.md  # the session LOG, one line per session
+
+## Git hooks
+
+Read by the hooks in `templates/.githooks/` (seeded into `.githooks/`), not by the settings script.
+
+- main_paths_file: <unset>  # unset: no exceptions on the guarded branch; else a file of folder prefixes (one per line) that may change there
+- private_terms_check: off  # on: pre-push refuses commits that mention a term in the private deny-list

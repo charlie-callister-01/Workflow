@@ -5,15 +5,7 @@
 
 set -u
 script="$(cd "$(dirname "$0")" && pwd)/distribute.sh"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT INT TERM
-fails=0
-
-ok() { echo "ok   $1"; }
-bad() { echo "FAIL $1"; fails=$((fails + 1)); }
-check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
-
-git_() { git -c core.autocrlf=false -c user.name=test -c user.email=test@example.invalid -c init.defaultBranch=main "$@"; }
+. "$(cd "$(dirname "$0")/../../tools" && pwd)/test-lib.sh"
 
 skill() { # skill <dir> <name> <tier> [body]
   mkdir -p "$1"
@@ -58,14 +50,14 @@ git_ -C "$tb" add -A && git_ -C "$tb" commit -qm toolbox && git_ -C "$tb" push -
 echo "uncommitted" > "$tb/skills/alpha/WORKTREE-ONLY"
 
 home="$tmp/home"; mkdir -p "$home"
-run() { sh "$script" --toolbox "$tb" --pocock "$pk" "$@" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"; }
-has() { grep -q "$1" "$tmp/out"; }
+run() { capture sh "$script" --toolbox "$tb" --pocock "$pk" "$@"; }
+hasre() { grep -q "$1" "$tmp/out"; }   # a regex, unlike the lib's has
 skills="$home/.agents/skills"
 
 # 1. Dry run prints the plan and changes nothing.
 run --target home --to "$home" --dry-run
 check "dry run exits 0" '[ "$(cat "$tmp/rc")" = 0 ]'
-check "dry run plans copy of alpha" 'has "^copy: alpha (toolbox)"'
+check "dry run plans copy of alpha" 'hasre "^copy: alpha (toolbox)"'
 check "dry run changes nothing" '[ ! -e "$skills" ] && [ ! -e "$home/.claude" ]'
 
 # 2. First home run.
@@ -88,20 +80,20 @@ check "junction resolves" '[ -L "$home/.claude/skills" ] && [ -f "$home/.claude/
 
 # 3. Second run: only replaces.
 run --target home --to "$home"
-check "second run only replaces" 'has "plan: 0 copy, [0-9]* replace, 0 remove, 0 skip"'
+check "second run only replaces" 'hasre "plan: 0 copy, [0-9]* replace, 0 remove, 0 skip"'
 check "junction recreated and resolves" '[ -L "$home/.claude/skills" ] && [ -f "$home/.claude/skills/alpha/SKILL.md" ] && [ -f "$skills/alpha/SKILL.md" ]'
 
 # 4. A skill removed from the toolbox is removed; a hand-installed one is left alone.
 mkdir -p "$skills/mine"; echo hand > "$skills/mine/SKILL.md"
 git_ -C "$tb" rm -rq skills/bravo && git_ -C "$tb" commit -qm "drop bravo" && git_ -C "$tb" push -q origin main 2>/dev/null
 run --target home --to "$home"
-check "removed when source gone" 'has "^remove: bravo (source gone)" && [ ! -e "$skills/bravo" ]'
+check "removed when source gone" 'hasre "^remove: bravo (source gone)" && [ ! -e "$skills/bravo" ]'
 check "hand-installed skill left alone" '[ -f "$skills/mine/SKILL.md" ]'
 
 # 5. A clash with a folder distribute didn't install is skipped.
 home2="$tmp/home2"; mkdir -p "$home2/.agents/skills/alpha"; echo hand > "$home2/.agents/skills/alpha/SKILL.md"
 run --target home --to "$home2"
-check "clash skipped" 'has "^skip: alpha (not installed by distribute; left alone)" && grep -q hand "$home2/.agents/skills/alpha/SKILL.md"'
+check "clash skipped" 'hasre "^skip: alpha (not installed by distribute; left alone)" && grep -q hand "$home2/.agents/skills/alpha/SKILL.md"'
 
 # 6. --beta <branch>: the branch's changed skills as -beta, and nothing removed.
 git_ -C "$tb" checkout -q -b try
@@ -126,15 +118,15 @@ check "real folder refused" '[ "$(cat "$tmp/rc")" = 1 ] && grep -q "real folder"
 
 # 8. Missing Pocock clone: clone command printed, nothing changed.
 home4="$tmp/home4"; mkdir -p "$home4"
-sh "$script" --toolbox "$tb" --pocock "$tmp/nope" --target home --to "$home4" > "$tmp/out" 2> "$tmp/err"; rc=$?
-check "missing clone refused with command" '[ "$rc" = 1 ] && grep -q "git clone https://github.com/mattpocock/skills.git" "$tmp/err" && [ ! -e "$home4/.agents" ]'
+capture sh "$script" --toolbox "$tb" --pocock "$tmp/nope" --target home --to "$home4"
+check "missing clone refused with command" 'rc 1 && grep -q "git clone https://github.com/mattpocock/skills.git" "$tmp/err" && [ ! -e "$home4/.agents" ]'
 
 # 9. Global target: global tier only, workflow-repo.txt, old installs adopted.
 g="$tmp/global"; mkdir -p "$g/glob"; echo old > "$g/glob/workflow-repo.txt"
 run --target global --to "$g"
 check "global exits 0" '[ "$(cat "$tmp/rc")" = 0 ] || { cat "$tmp/err"; false; }'
 check "global takes global tier only" '[ -f "$g/glob/SKILL.md" ] && [ ! -e "$g/alpha" ] && [ ! -e "$g/grilling" ] && [ ! -e "$g/shared" ]'
-check "old install adopted" 'has "^replace: glob (toolbox, adopted)"'
+check "old install adopted" 'hasre "^replace: glob (toolbox, adopted)"'
 check "workflow-repo.txt written" '[ -s "$g/glob/workflow-repo.txt" ] && ! grep -q old "$g/glob/workflow-repo.txt"'
 check "global needs no Pocock clone" '! grep -q pocock "$g/.distribute-manifest"'
 
@@ -146,30 +138,29 @@ long=$(printf 'x%.0s' $(seq 1 300))
 printf -- '---\nname: warny\ndescription: "%s"\ntier: core\n---\n\nBody.\n' "$long" > "$tb/skills/warny/SKILL.md"
 git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "badone and warny" && git_ -C "$tb" push -q origin main 2>/dev/null
 run --target home --to "$home"
-check "no lint script: notice, no refusal" 'has "^lint: skipped for origin/main (no tools/lint-skills there)" && [ "$(grep -c "^lint: skipped" "$tmp/out")" = 1 ] && [ "$(cat "$tmp/rc")" = 0 ] && [ -f "$skills/badone/SKILL.md" ]'
+check "no lint script: notice, no refusal" 'hasre "^lint: skipped for origin/main (no tools/lint-skills there)" && [ "$(grep -c "^lint: skipped" "$tmp/out")" = 1 ] && [ "$(cat "$tmp/rc")" = 0 ] && [ -f "$skills/badone/SKILL.md" ]'
 
 # Now the lint script arrives; badone changes and now fails (name does not match its folder).
 mkdir -p "$tb/tools"; cp "$(dirname "$script")/../../tools/lint-skills" "$tb/tools/lint-skills"
 skill "$tb/skills/badone" other core "New body."
 git_ -C "$tb" add -A && git_ -C "$tb" commit -qm lint && git_ -C "$tb" push -q origin main 2>/dev/null
 run --target home --to "$home" --dry-run
-check "dry run shows the refuse line, exits 1" 'has "^refuse: badone (name .other. does not match folder .badone.)" && has "^plan: .*, 1 refuse$" && [ "$(cat "$tmp/rc")" = 1 ]'
+check "dry run shows the refuse line, exits 1" 'hasre "^refuse: badone (name .other. does not match folder .badone.)" && hasre "^plan: .*, 1 refuse$" && [ "$(cat "$tmp/rc")" = 1 ]'
 run --target home --to "$home"
-check "lint failure refused, run exits 1" 'has "^refuse: badone (" && [ "$(cat "$tmp/rc")" = 1 ] && grep -q "refused" "$tmp/err" && ! has "^lint: skipped"'
+check "lint failure refused, run exits 1" 'hasre "^refuse: badone (" && [ "$(cat "$tmp/rc")" = 1 ] && grep -q "refused" "$tmp/err" && ! hasre "^lint: skipped"'
 check "installed copy of a refused skill untouched" 'grep -q "Old body." "$skills/badone/SKILL.md" && grep -q "^badone toolbox " "$skills/.distribute-manifest"'
 check "others still installed after a refusal" 'grep -q "^done" "$tmp/out" && [ -f "$skills/alpha/SKILL.md" ] && [ -L "$home/.claude/skills" ]'
-check "warning-only skill installed" '[ -f "$skills/warny/SKILL.md" ] && ! has "^refuse: warny"'
+check "warning-only skill installed" '[ -f "$skills/warny/SKILL.md" ] && ! hasre "^refuse: warny"'
 home5="$tmp/home5"; mkdir -p "$home5"
 run --target home --to "$home5"
 check "refused skill not copied on a fresh home" '[ ! -e "$home5/.agents/skills/badone" ] && [ -f "$home5/.agents/skills/alpha/SKILL.md" ] && ! grep -q "^badone " "$home5/.agents/skills/.distribute-manifest"'
 check "pocock skills are not linted" '[ -f "$home5/.agents/skills/grilling/SKILL.md" ]'
 git_ -C "$tb" rm -rq skills/badone && git_ -C "$tb" commit -qm "drop badone" && git_ -C "$tb" push -q origin main 2>/dev/null
 run --target home --to "$home"
-check "clean toolbox: exit 0, no refuse count" '[ "$(cat "$tmp/rc")" = 0 ] && has "^plan: [0-9]* copy, [0-9]* replace, [0-9]* remove, [0-9]* skip$"'
+check "clean toolbox: exit 0, no refuse count" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^plan: [0-9]* copy, [0-9]* replace, [0-9]* remove, [0-9]* skip$"'
 
 # 11. Usage errors.
-sh "$script" --target nowhere > /dev/null 2>&1; rc=$?
-check "bad target is a usage error" '[ "$rc" = 2 ]'
+capture sh "$script" --target nowhere
+check "bad target is a usage error" 'rc 2'
 
-echo
-if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails check(s) failed"; exit 1; fi
+finish

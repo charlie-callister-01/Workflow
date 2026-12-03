@@ -9,15 +9,15 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 
 ## Repo map
 - `skills/`: the toolbox's skills (core, optional, global), the one source. After a skill change is merged, run `sh scripts/copy-skills` in home to refresh the copies sessions use.
-- `templates/`, `presets/`, `platforms/`, `tools/`: what `/setup-workflow` copies into projects.
+- `templates/`, `presets/`, `platforms/`, `tools/`: what `/setup-workflow` copies into projects (not `tools/test-lib.sh`, which only the toolbox tests use).
 - `beta/`: full copies of files on trial, laid over production (`notes/trials.md`). Edit the beta copy, not production, while a trial runs.
 - `notes/`: research, ideas, decisions for developing the workflow. `CHANGELOG.md`: one line per change.
 
 ## Commands
-- No build. Fixture tests for the shared script folders: `sh skills/<folder>/test.sh` (distribute, repo-facts, repos-registry, session-facts, settings). Smoke test for the install script: `-DryRun` into an empty temp folder (see `workflow-settings.md`).
+- No build. Fixture tests for the shared script folders: `sh skills/<folder>/test.sh` (distribute, map-repo, repo-facts, repos-registry, session-facts, settings). Smoke test for the install script: `-DryRun` into an empty temp folder (see `workflow-settings.md`).
 - Skill lint: `sh tools/lint-skills` (frontmatter, name = folder, description length, built-in clashes, `-beta` names; `sh tools/lint-skills-test.sh` tests it). CI runs both when `skills/**` or `beta/skills/**` change.
 - After a change to `skills/setup-workflow` or `skills/refit-workflow` is merged: `powershell -File tools/Install-GlobalSkills.ps1` (it installs from `origin/main`, never the working tree).
-- Once per clone: `git config core.hooksPath .githooks`. The pre-push hook refuses commits that mention a term in `../home/private-terms.txt` (no file: no check); gitleaks scans every PR in CI.
+- Once per clone: `git config core.hooksPath .githooks`. The hooks come from `templates/.githooks/`: pre-commit and pre-push refuse work on `main` (`main_paths_file` lists exceptions), and pre-push refuses commits that mention a term in `../home/private-terms.txt` (`private_terms_check: on`; no file: no check); gitleaks scans every PR in CI.
 - PowerShell 5.1: read and write text as UTF-8 explicitly; scripts must run on 5.1 (no `&&`, `??`, ternaries).
 
 ## Workflow (preset: lite, see presets/lite.md)

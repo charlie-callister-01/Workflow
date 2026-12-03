@@ -1,0 +1,255 @@
+#!/bin/sh
+# Fixture test for templates/.githooks (pre-commit, pre-push): throwaway repos with a bare
+# remote, real `git commit` and `git push` with core.hooksPath on the template, so the hooks
+# run as they do in a project.
+# Usage: sh tools/githooks-test.sh    (one line per check, exit 1 if any fail)
+# HOOKS_DIR=<folder> tests another copy of the hooks (a mutation check points it at a damaged copy).
+
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+. "$here/test-lib.sh"
+HOOKS=${HOOKS_DIR:-"$here/../templates/.githooks"}
+HOOKS=$(cd "$HOOKS" && pwd)
+errhas() { grep -Fq -- "$1" "$tmp/err"; }
+
+printf 'secretword\n# a comment\n' > "$tmp/terms.txt"
+PRIVATE_TERMS="$tmp/terms.txt"; export PRIVATE_TERMS
+
+# mk <name> [settings lines...]: <name> is a clone of <name>.git, main pushed with one commit that
+# holds the settings file (when lines are given) and scripts/main-paths (inbox/, machines/), origin/HEAD
+# set to main, hooks on. Commits that must slip past the hooks use --no-verify (see slip).
+mk() {
+  d="$tmp/$1"; shift
+  mkdir -p "$(dirname "$d")"
+  git_ init -q --bare "$d.git"
+  git_ clone -q "$d.git" "$d" 2> /dev/null
+  git_ -C "$d" checkout -q -b main 2> /dev/null
+  mkdir -p "$d/scripts" "$d/docs/agents"
+  printf '# folders that may change on main\ninbox/\n\nmachines/  # per machine\n' > "$d/scripts/main-paths"
+  [ $# -gt 0 ] && printf '%s\n' "$@" > "$d/docs/agents/workflow-settings.md"
+  git_ -C "$d" add -A
+  git_ -C "$d" commit -qm init
+  git_ -C "$d" push -q origin main 2> /dev/null
+  git_ -C "$d" remote set-head origin main
+  git_ -C "$d" config core.hooksPath "$HOOKS"
+}
+# put <repo> <path> [text]: write and stage a file.
+put() { mkdir -p "$(dirname "$tmp/$1/$2")"; printf '%s\n' "${3:-x}" > "$tmp/$1/$2"; git_ -C "$tmp/$1" add -A; }
+commit() { capture git_ -C "$tmp/$1" commit -qm "${2:-change}"; }
+slip() { git_ -C "$tmp/$1" commit -q --no-verify -m "${2:-slip}"; }   # a commit the hooks never saw
+push() { capture git_ -C "$tmp/$1" push -q origin "$2"; }
+ALLOW='- main_paths_file: scripts/main-paths'
+
+# --- pre-commit
+mk a "- main_branch: main"
+put a f.txt
+commit a
+check "commit on the guarded branch is refused, naming the fix" 'rc 1 && errhas "refusing to commit to main" && errhas "feature/, fix/ or chore/ branch"'
+check "the refusal lists the staged path" 'errhas "  f.txt"'
+git_ -C "$tmp/a" checkout -q -b feature/x
+commit a
+check "commit on a feature branch passes" 'rc 0'
+
+mk b "$ALLOW"
+put b inbox/idea.md
+commit b
+check "allow-listed path on the guarded branch passes" 'rc 0'
+put b machines/m.md
+put b scripts/other.sh
+commit b
+check "mixed commit (allow-listed and not) is refused" 'rc 1 && errhas "  scripts/other.sh" && ! errhas "  machines/m.md"'
+check "the refusal names the allowed folders" 'errhas "only inbox/, machines/ may change"'
+
+mk c
+put c inbox/idea.md
+commit c
+check "no main_paths_file setting: even inbox/ is refused (no exceptions)" 'rc 1 && errhas "refusing to commit to main"'
+
+mk c2 "- main_paths_file: scripts/missing-file"
+put c2 inbox/idea.md
+commit c2
+check "main_paths_file naming a missing file: no exceptions" 'rc 1'
+
+mk d "$ALLOW"
+git_ -C "$tmp/d" checkout -q --detach
+put d scripts/other.sh
+commit d
+check "detached HEAD is not checked" 'rc 0'
+
+mk e "- main_branch: main"
+git_ -C "$tmp/e" checkout -q -b trunk
+git_ -C "$tmp/e" push -q origin trunk 2> /dev/null
+git_ -C "$tmp/e" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/trunk
+put e f.txt
+commit e
+check "guarded branch comes from origin/HEAD over main_branch (trunk refused)" 'rc 1 && errhas "refusing to commit to trunk"'
+git_ -C "$tmp/e" checkout -q main
+put e g.txt
+commit e
+check "...and main, named by the setting, is then not guarded" 'rc 0'
+
+mk f "- main_branch: develop"
+git_ -C "$tmp/f" remote set-head origin -d > /dev/null
+git_ -C "$tmp/f" checkout -q -b develop
+put f f.txt
+commit f
+check "no origin/HEAD: guarded branch is main_branch (develop refused)" 'rc 1 && errhas "refusing to commit to develop"'
+git_ -C "$tmp/f" checkout -q main
+put f g.txt
+commit f
+check "...and main is then not guarded" 'rc 0'
+
+mkdir "$tmp/g"
+git_ init -q "$tmp/g"; git_ -C "$tmp/g" checkout -q -b main 2> /dev/null
+git_ -C "$tmp/g" config core.hooksPath "$HOOKS"
+put g f.txt
+commit g
+check "no settings file, no origin: main is guarded" 'rc 1 && errhas "refusing to commit to main"'
+
+mk g2 "- main_branch: main"
+printf '%s\r\n' "- main_branch: main  # the trunk" "- main_paths_file: scripts/main-paths  # allow-list" > "$tmp/g2/docs/agents/workflow-settings.md"
+printf 'inbox/\r\n' > "$tmp/g2/scripts/main-paths"
+git_ -C "$tmp/g2" add -A; slip g2 "crlf files"
+put g2 inbox/a.md
+commit g2
+check "CRLF settings and allow-list files, with trailing comments, are read" 'rc 0'
+
+# --- pre-push
+mk h "- main_branch: main"
+put h f.txt; slip h
+push h main
+check "push to the guarded branch is refused, naming the fix" 'rc 1 && errhas "refusing to push to main" && errhas "feature/, fix/ or chore/ branch"'
+check "the push refusal lists the commit's path" 'errhas ": f.txt"'
+git_ -C "$tmp/h" checkout -q -b feature/y
+push h feature/y
+check "push of a feature branch passes" 'rc 0'
+push h feature/y:main
+check "push of a feature branch onto main is refused (the remote ref counts)" 'rc 1 && errhas "refusing to push to main"'
+
+mk i "$ALLOW"
+put i inbox/a.md; slip i
+put i machines/b.md; slip i
+push i main
+check "push of allow-listed-only commits to the guarded branch passes" 'rc 0'
+put i inbox/c.md; slip i
+put i scripts/other.sh; slip i
+push i main
+check "push with one commit outside the allow-list is refused" 'rc 1 && errhas "only inbox/, machines/ may change" && errhas ": scripts/other.sh"'
+git_ -C "$tmp/i" checkout -q -b feature/z
+push i feature/z
+check "the same commits pushed on a feature branch pass" 'rc 0'
+
+mk j "- main_branch: main"
+git_ -C "$tmp/j" checkout -q -b trunk
+git_ -C "$tmp/j" push -q origin trunk 2> /dev/null
+git_ -C "$tmp/j" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/trunk
+put j f.txt; slip j
+push j trunk
+check "push guard takes the branch from origin/HEAD over the setting" 'rc 1 && errhas "refusing to push to trunk"'
+git_ -C "$tmp/j" checkout -q main
+put j g.txt; slip j
+push j main
+check "...and a push to main, not guarded there, passes" 'rc 0'
+
+# Private terms: a feature branch push, so only the terms check can refuse.
+mk k "- private_terms_check: on"
+git_ -C "$tmp/k" checkout -q -b feature/k
+put k notes.txt "mentions SecretWord here"; slip k
+push k feature/k
+check "private-terms check on: a hit in added lines is refused" 'rc 1 && errhas "private terms found" && errhas "SecretWord"'
+git_ -C "$tmp/k" reset -q --hard HEAD~1
+put k clean.txt; slip k "the secretWORD in a message"
+push k feature/k
+check "private-terms check on: a hit in a commit message is refused, ignoring case" 'rc 1 && errhas "private terms found"'
+git_ -C "$tmp/k" reset -q --hard HEAD~1
+put k clean.txt; slip k
+push k feature/k
+check "private-terms check on: a clean push passes" 'rc 0'
+
+mk l "- private_terms_check: off"
+git_ -C "$tmp/l" checkout -q -b feature/l
+put l notes.txt "mentions secretword"; slip l
+push l feature/l
+check "private-terms check off: the same hit passes" 'rc 0'
+
+mk l2 "- main_branch: main"
+git_ -C "$tmp/l2" checkout -q -b feature/l
+put l2 notes.txt "mentions secretword"; slip l2
+push l2 feature/l
+check "private-terms check unset (default off): the hit passes" 'rc 0'
+
+mk m "- private_terms_check: on"
+git_ -C "$tmp/m" checkout -q -b feature/m
+put m notes.txt "mentions secretword"; slip m
+PRIVATE_TERMS="$tmp/no-such-file.txt"
+push m feature/m
+check "private-terms check on, no deny-list file: passes" 'rc 0'
+PRIVATE_TERMS="$tmp/terms.txt"
+
+mk n/repo "- private_terms_check: on"
+mkdir -p "$tmp/n/home"; printf 'secretword\n' > "$tmp/n/home/private-terms.txt"
+git_ -C "$tmp/n/repo" checkout -q -b feature/n
+put n/repo notes.txt "mentions secretword"; slip n/repo
+unset PRIVATE_TERMS
+push n/repo feature/n
+check "no \$PRIVATE_TERMS: the deny-list is ../home/private-terms.txt" 'rc 1 && errhas "private terms found"'
+PRIVATE_TERMS="$tmp/terms.txt"; export PRIVATE_TERMS
+
+mk o "- private_terms_check: on" "$ALLOW"
+put o inbox/a.md "secretword"; slip o
+push o main
+check "both checks run: an allow-listed push to main with a private term is still refused" 'rc 1 && errhas "private terms found" && ! errhas "refusing to push"'
+
+# First push of the guarded branch to an empty remote creates it: not refused.
+fresh() {   # fresh <name> [settings line]: a repo with one commit on main, an empty bare remote, hooks on
+  d="$tmp/$1"; git_ init -q --bare "$d.git"; git_ init -q "$d"
+  git_ -C "$d" checkout -q -b main 2> /dev/null
+  git_ -C "$d" remote add origin "$d.git"
+  mkdir -p "$d/docs/agents"; [ $# -gt 1 ] && printf '%s\n' "$2" > "$d/docs/agents/workflow-settings.md"
+  printf 'x\n' > "$d/f.txt"; [ -n "${3:-}" ] && printf '%s\n' "$3" > "$d/notes.txt"
+  git_ -C "$d" add -A; git_ -C "$d" commit -q --no-verify -m init
+  git_ -C "$d" config core.hooksPath "$HOOKS"
+}
+fresh p "- main_branch: main"
+push p main
+check "first push of main to an empty remote (creates the branch) passes" 'rc 0'
+put p g.txt; slip p
+push p main
+check "...and a later push of a commit to that main is refused" 'rc 1 && errhas "refusing to push to main"'
+fresh p2 "- private_terms_check: on" "mentions secretword"
+push p2 main
+check "first push of main with a private term: created, but the terms check still refuses" 'rc 1 && errhas "private terms found" && ! errhas "refusing to push to main"'
+
+# Allow-list entries without a trailing slash still mean a folder.
+mk q "$ALLOW"
+printf 'inbox\nmachines\n' > "$tmp/q/scripts/main-paths"
+git_ -C "$tmp/q" add -A; slip q "no trailing slashes"
+put q inbox/a.md
+commit q
+check "allow-list entry 'inbox' (no slash) allows inbox/a.md" 'rc 0'
+put q inbox2/b.md
+commit q
+check "...but not inbox2/b.md" 'rc 1 && errhas "  inbox2/b.md"'
+put q inbox3/c.md; slip q "inbox3 slipped in"
+push q main
+check "pre-push: same normalisation, inbox3/ is refused on main" 'rc 1 && errhas ": inbox3/c.md"'
+
+# Setting values: backticks stripped, a tab after the colon.
+mk r
+printf '%s\n' "- main_paths_file: \`scripts/main-paths\`" > "$tmp/r/docs/agents/workflow-settings.md"
+git_ -C "$tmp/r" add -A; slip r "backticked setting"
+put r inbox/a.md
+commit r
+check "backticked main_paths_file value is read" 'rc 0'
+printf '%s\n' "- main_paths_file:	scripts/main-paths" > "$tmp/r/docs/agents/workflow-settings.md"
+git_ -C "$tmp/r" add -A; slip r "tab setting"
+put r inbox/b.md
+commit r
+check "a tab after the colon is accepted" 'rc 0'
+
+# The in-repo hooks are byte copies of the template.
+for h in pre-commit pre-push; do
+  check ".githooks/$h is byte-identical to templates/.githooks/$h" 'cmp -s "$here/../.githooks/'$h'" "$here/../templates/.githooks/'$h'"'
+done
+
+finish
