@@ -30,12 +30,14 @@ Every later evaluation needs numbers from before it starts. Claude Code keeps tr
    sh scripts/main-commit append  <path> <line> -m <message>   # append one line to <path> (created if missing)
    sh scripts/main-commit replace <path> <file> -m <message>   # set <path> to <file>'s contents
    sh scripts/main-commit push                                  # push queued commits
+   sh scripts/main-commit sync                                  # fetch and bring local main level with origin (no output)
    ```
 
    - It commits straight to local `main` with the plumbing now in `scripts/idea`: sync with `origin`, compare-and-swap, 3 tries. It never touches the working tree, except to fast-forward a worktree that has `main` checked out. Then it pushes; a failed push leaves the commit queued on local `main`.
    - It prints one line: `pushed`, `queued: <reason>`, or `unchanged` (a `replace` with the same contents makes no commit). It exits 0 when the commit is written or nothing needed writing, and 1 when nothing could be written, with the reason on stderr.
    - `scripts/main-paths` lists the folders allowed on `main`, one per line (`#` comments): `inbox/`, `markers/`, `machines/`. The helper refuses any other path, and `.githooks/pre-commit` reads the same list instead of its hard-coded `inbox/`.
    - `scripts/idea` keeps its command line and output and calls `main-commit append` underneath. `idea --push` calls `main-commit push`.
+   - `replace` commits carry a `main-commit: replace` trailer in their message, and `..` is refused only as a whole path part.
    - P2-e builds it (2026-12-03); P2-b reuses it.
 8. **The sweep commits once per run.** All new rows go in one `main-commit append` call per sweep, or one `replace` of the whole file. Ticket 3 picks whichever keeps the helper simpler, without changing the helper's interface.
 9. **When it runs.** By hand: `sh scripts/markers`, at least every few weeks (transcripts last 30 days). A reminder line goes in home's `workspace/CONTEXT.md`. No hook, and no `/start-session` step.
