@@ -1,20 +1,21 @@
 # Session note: chore/p2-session-lanes
 
 ## Scope and decisions
-- P2 run in parallel lanes, started from home: P1 closed (#90), P2-b spec and docs (#91), P2-f (#92, other session), P2-j (#93), comment-only settings fix (#94).
-- P2-b grilled: trials deferred to P5 (ADR 0025), markers from a hand-run home sweep, P2-h merged into P5, new P2-k for the session-facts fetch entry.
-- Home's `scripts/main-commit` is built by P2-e (home `feature/p2-e-upkeep`, the other home session) and reused by P2-b. It adds a `sync` subcommand that isn't in spec decision 7 yet.
+- P2 run in parallel lanes from home, slices built by Sonnet subagents in their own worktrees (`../Workflow-p2*`, `../home-p2b-markers`), PRs opened from the main session.
+- Live today: P2-b, P2-c, P2-a, P2-k, P2-e (home #10), with PRs #91-#99 and home #10, #13, #14. Ruleset on `main` (id 28650562): PR required, admin bypass.
+- Ratchet: `CHANGELOG.md` and `docs/LOG.md` merge with `union` (#96, home #13) after the same CHANGELOG conflict kept stopping `/open-pr`.
+- P2-a grilled: Q1-Q11 recorded under decision 10 point 4. P2 Finish line met; P2-d, P2-g and P2-i not started.
 
 ## Status and next
-- Toolbox side of P2-b, P2-f, P2-j and the fix all merged. Home's `.agents/skills` copies are still from before #93 and #94.
-Next: run `sh scripts/copy-skills` in home while the P2-e session is idle, then pick P2-k or P2-c with the owner.
+- Open: #100 (close P2-b: bundle record, P2-e/P2-j rows live; squash) and #101 (distribute refuses lint-failing skills; merge commit). After #101 merges, run `sh scripts/copy-skills` in home.
+Next: grill P2-i here (decision 41 settles most of it), and at the same time send three Sonnet subagents on the REFACTOR Lows (repos-registry `--only` twice; settings module repeated work; session-project paragraph in three skills), one branch and PR each. Then the `tools/test-lib.sh` Low (after #101), P2-d and P2-g grillings, then the P2 refresh.
 
 ## Files and tree
-- Later: `workspace/specs/p2-b-evidence/spec.md` decision 7 gains `sync`, when ticket 3 starts.
+- Stale worktrees to remove once their PRs merge: `../Workflow-p2a`, `-p2c`, `-p2k`, `-union`, `-p2b-spec`, `-p2b-close`, `-lint-refusal`, `../home-p2b-markers`.
 
 ## Checks run
-Check: after copy-skills, home's `.agents/skills/settings/parse.awk` exists and `sh .agents/skills/settings/settings.sh ../Workflow get vault_folder` prints nothing.
+Check: P2-i's spec exists under `workspace/specs/` and each REFACTOR Low has an open PR with its fixture test output unchanged.
 
 ## Open questions
-- Which next: P2-k Session-facts fetch or P2-c Toolbox CI and lint.
-- P2-b ticket 3 waits on P2-e's home PR. The P2-e session will send the number.
+- Close P2 now, with P2-d, P2-g and P2-i moved into the refresh, or after they are built?
+- Lint wants beta folders named `<skill>-beta`, while distribute installs `beta/skills/<x>` as `<x>-beta`: settle one rule before the first beta skill (#101 report).

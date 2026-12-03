@@ -2,7 +2,7 @@
 
 One line per session, newest first, written by `/end-session`.
 
-## 2026-12-03: P1 closed (#90); P2 run as parallel lanes: P2-b grilled, spec and ADR 0025 (#91), P2-f (#92), P2-j Refactor highs (#93), settings comment-only fix (#94); P2-e builds home's main-commit for P2-b; next copy-skills in home, then P2-k or P2-c.
+## 2026-12-03: P1 closed (#90); P2 run as parallel lanes with subagents in worktrees: P2-b spec, tickets and markers sweep (#91, #99, #100, home #14), P2-f (#92), P2-j (#93), settings fix (#94), P2-c lint, CI and main ruleset (#95), CHANGELOG/LOG union merge (#96, home #13), P2-a grilled and built (#97), P2-k (#98), P2-e (home #10), distribute lint refusal (#101); copy-skills run; next grill P2-i and REFACTOR Lows in parallel.
 
 ## 2026-12-02: P1-j Home C switch-over live and P1-h Session note passed (PRs #84, #85, home #6); P1-k Home D, ideas, next, starting with a grilling against decision 41.
 
