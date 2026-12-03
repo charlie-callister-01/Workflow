@@ -1,6 +1,6 @@
 # 03 Start-session ideas line
 
-Status: not started
+Status: done (#105)
 Blocked by: none
 Spec: [P2-i Idea batch](../spec.md), decision 11
 Repo: Workflow

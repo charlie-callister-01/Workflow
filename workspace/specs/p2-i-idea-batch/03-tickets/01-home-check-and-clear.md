@@ -1,6 +1,6 @@
 # 01 Home check and clear
 
-Status: not started
+Status: in progress
 Blocked by: none
 Spec: [P2-i Idea batch](../spec.md), decisions 9 and 10
 Repo: home
