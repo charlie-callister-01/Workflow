@@ -1,6 +1,6 @@
 # 02 Hooks-off line
 
-Status: not started
+Status: in progress
 Blocked by: `chore/test-lib` merged
 Spec: [P2-d Hooks](../spec.md), decision 7
 Repo: Workflow

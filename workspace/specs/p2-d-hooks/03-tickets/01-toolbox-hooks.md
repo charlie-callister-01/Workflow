@@ -1,6 +1,6 @@
 # 01 Toolbox hooks
 
-Status: not started
+Status: in progress
 Blocked by: `chore/test-lib` merged (both touch the test harness)
 Spec: [P2-d Hooks](../spec.md), decisions 1 to 6 and 9
 Repo: Workflow

@@ -16,13 +16,6 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Fix:** right after argument parsing, set the policy once as plain variables (`skills_dir`, `take_pocock`, `take_script_folders`, `make_junction`, `stamp_repo_file`, `adopt_legacy`) in one `case "$target"`. The steps then read the variables, not the target name. Pass the version and a `beta`/`main` mode to `stage_toolbox` as explicit arguments. Split `main()` along its numbered steps (stage, plan, apply, junction) while doing it.
 - **Size:** M
 
-### Low: the five test.sh files each carry their own harness
-
-- **Where:** `skills/distribute/test.sh`, `repo-facts/test.sh`, `repos-registry/test.sh`, `session-facts/test.sh`, `settings/test.sh`.
-- **Problem:** `ok`, `bad`, `check`, `git_`, `run`, `rc` and `has` are redefined in each file, and they have drifted (`has` is `grep -qx` in one, `-qxF` in another; `settings/test.sh` uses its own `expect` style; only some `check`s print out/err on failure).
-- **Why it matters:** fixes to the harness (for example, printing stderr on failure) reach one module's tests and not the others.
-- **Fix:** one `tools/test-lib.sh` (tests only run in the toolbox, so it need not be installed) sourced by each `test.sh`; move `settings/test.sh` onto it.
-- **Size:** S
 
 ### Low: Install-Workflow's `core` list duplicates the `tier: core` frontmatter
 

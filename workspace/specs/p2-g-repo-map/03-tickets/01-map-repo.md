@@ -1,6 +1,6 @@
 # 01 map-repo
 
-Status: not started
+Status: in progress
 Blocked by: `chore/test-lib` merged
 Spec: [P2-g Repo map](../spec.md), decisions 1 to 8 and 10
 Repo: Workflow
