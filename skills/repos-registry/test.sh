@@ -51,7 +51,7 @@ printf '%s\n' '# Workflow settings' '' "- workflow_version: $c1" '- workflow_rep
 git_ -C "$home" add -A; git_ -C "$home" commit -qm settings
 
 # Other repos.
-mk "$tmp/seeded" main '# Workflow settings' '' '- workflow_version: 0000000' '- main_branch: main' '- version: deadbee  # outside Seeded from: must not count' '' '## Seeded from' '' "- version: $c1  # seeded" '- date: 2026-12-01'
+mk "$tmp/seeded" main '# Workflow settings' '' '- workflow_version: 0000000' '- main_branch: main' '' '## Seeded from' '' "- version: $c1  # seeded" '- date: 2026-12-01'
 git_ -C "$tmp/seeded" remote set-head origin main
 echo agents > "$tmp/seeded/AGENTS.md"; echo claude > "$tmp/seeded/CLAUDE.md"
 printf '%s\n' '## Seeded from' '' '- version: deadbee' > "$tmp/seeded/docs/agents/workflow-settings.md"   # uncommitted: must not be read
@@ -121,7 +121,7 @@ check "list without --header has no header" 'rc 0 && lines 11'
 run status --header "$reg"
 check "status exits 0, header plus 11 rows" 'rc 0 && lines 12 && [ "$(head -1 "$tmp/out")" = "$h13" ]'
 check "own row: local main, version from workflow_repo with a (comment)" 'want "$(row home "$home" https://example.invalid/home.git personal "home repo (this registry)")$(st yes AGENTS.md main main "$c1" production 2 -)"'
-check "seeded: origin/HEAD, origin/main settings, Seeded from beats v1 (a version: line outside the section is ignored), AGENTS.md over CLAUDE.md, worktree ignored" 'want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production 2 -)"'
+check "seeded: origin/HEAD, origin/main settings, Seeded from beats v1, AGENTS.md over CLAUDE.md, worktree ignored" 'want "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production 2 -)"'
 check "v1: master, no origin/HEAD, CLAUDE.md, comment ignored, main_branch mismatch noted" 'want "$(row v1 "$tmp/v1" https://example.invalid/v1.git shared "v1 repo")$(st yes CLAUDE.md master origin/master "$c1" production 2 main_branch=main)"'
 check "beta track counts beta/templates" 'want "$(row betarepo "$tmp/betarepo" https://example.invalid/beta.git personal "on the beta track")$(st yes - main origin/main "$c1" beta 3 -)"'
 check "unprimed: no version, no instructions" 'want "$(row unprimed "$tmp/unprimed" https://example.invalid/u.git personal "not primed")$(st yes - main origin/main - production - -)"'
@@ -147,6 +147,11 @@ run status --only seeded "$nh/AGENTS.md"
 check "no toolbox found (no workflow_repo): behind ?" 'rc 0 && want "$(row seeded "$tmp/seeded" - personal s)$(st yes AGENTS.md main origin/main "$c1" production "?" -)"'
 run status --only seeded --toolbox "$tbr" "$nh/AGENTS.md"
 check "--toolbox gives the clone to compare against" 'rc 0 && want "$(row seeded "$tmp/seeded" - personal s)$(st yes AGENTS.md main origin/main "$c1" production 2 -)"'
+mk "$tmp/stray" main '# Workflow settings' '' "- workflow_version: $c1" '- version: deadbee'
+nh2="$tmp/nohome2"; mkdir -p "$nh2"
+printf '%s\n' '## Other repos' '| name | path | clone URL | kind | what it is |' '|---|---|---|---|---|' '| stray | ../stray | - | personal | s |' > "$nh2/AGENTS.md"
+run status --only stray --toolbox "$tbr" "$nh2/AGENTS.md"
+check "a version: line outside ## Seeded from is ignored" 'rc 0 && want "$(row stray "$tmp/stray" - personal s)$(st yes - main origin/main "$c1" production 2 -)"'
 run status --only nohome "$nh/AGENTS.md"
 check "registry repo that is not a git repo: no url, missing" 'rc 0 && want "$(row nohome "$nh" - personal "home repo (this registry)")$(st missing - - - - - - -)"'
 

@@ -5,7 +5,6 @@
 # The key is up to the first colon and is made of letters, digits, _ . -; no space is needed
 # after the colon. A value in backticks is taken between the first and last backtick; otherwise
 # a trailing "  # comment" is dropped; a template placeholder such as "<unset>" becomes empty.
-# Used by settings.sh and by repos-registry.sh. See README.md.
 { line = $0; sub(/\r$/, "", line) }
 sect != "" && line ~ /^## / { insec = (line ~ ("^## " sect "[ \t]*$")); next }
 sect != "" && !insec { next }

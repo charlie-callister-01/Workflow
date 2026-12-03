@@ -95,16 +95,16 @@ resolve_platform() { # resolve_platform [signed-in]
   [ -z "$why" ] || return 1
   command -v "$cli" >/dev/null 2>&1 || { why="$cli not installed"; return 1; }
   [ "${1:-}" = signed-in ] || return 0
-  "${platform}_signed_in" || { why="$cli not signed in"; return 1; }
+  in_repo "${platform}_signed_in" || { why="$cli not signed in"; return 1; }
 }
 
 # The adapters: each holds only the CLI call. They run in the project folder.
-github_signed_in() { in_repo gh auth status >/dev/null 2>&1; }
+github_signed_in() { gh auth status >/dev/null 2>&1; }
 github_open_prs() { gh pr list --state open --json number,title,headRefName --jq '.[] | [.number,.title,.headRefName] | @tsv'; }
 github_branch_prs() { gh pr list --head "$branch" --state all --json number,state --jq '.[] | [.number,.state] | @tsv'; }
 github_create() { gh pr create --base "$base" --head "$head" --title "$title" --body-file "$body"; }
 
-azure_signed_in() { in_repo az account show >/dev/null 2>&1; }
+azure_signed_in() { az account show >/dev/null 2>&1; }
 azure_open_prs() { az repos pr list --status active --query '[].[pullRequestId,title,sourceRefName]' --output tsv; }
 azure_branch_prs() { az repos pr list --source-branch "$branch" --status all --query '[].[pullRequestId,status]' --output tsv; }
 azure_create() {
