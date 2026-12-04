@@ -18,7 +18,7 @@
 
 ## Workflow (preset: <full | fast-lane | lite>, see the Workflow repo's presets/)
 - Branch `feature/<name>`, `chore/` or `fix/` (`throwaway/` for test PRs); never commit to `main`. Commits: `type(scope): message (phase N)`.
-- A spec or ticket isn't finished until it has a `Check:` line (`verify.check_line`). Subagent briefs: `docs/agents/briefs.md`.
+- A spec or ticket isn't finished until it has a `Check:` line, when `verify.check_line` is `required`. Subagent briefs: `docs/agents/briefs.md`.
 - **Normal change:** `/mattpocock-skills:grill-with-docs` -> `/mattpocock-skills:to-spec` + `/mattpocock-skills:to-tickets` (`.scratch/pNN-<slug>/`) -> `/mattpocock-skills:implement` ticket by ticket -> `/mattpocock-skills:code-review` -> size check -> `/open-pr` -> `/end-session`.
 - **Size check after review:** estimate the fix work (lines to read or change x ~12 tokens + ~20k). Over 160k: suggest a fix spec; over 200k: make it a fix spec.
 - **Fast lane:** docs, config or fixes under ~30 lines skip grilling, spec and tickets: branch, change, `/open-pr`.
