@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3-a policy module</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient teacher who is also the senior engineer on the change; calm, exact.
+   IDEA: a metro diagram. Every caller used to run its own line; now every line runs through one interchange, policy.sh.
+   PICTURE: the before/after line map, the interchange in blue.
+   COLOUR and TYPE: white and black, line colours red (old copies), blue (policy.sh), amber (hooks), green (facts); Figtree.
+   LAYOUT: title band, the map, then the sections as a document, with section links. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#e8eaed);--mute:light-dark(#555,#9aa3ad);--line:light-dark(#ddd,#2a313b);--card:light-dark(#f5f6f8,#161b22);
+--red:#e6261f;--blue:light-dark(#0a5cff,#4d8dff);--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;font-weight:800;margin:40px 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+p,li{max-width:70ch}.lede{font-size:18px;color:var(--mute)}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-block:1px solid var(--line);white-space:nowrap;font-size:14px}
+nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--blue)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+figure{margin:20px 0}figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+pre{background:var(--card);padding:14px;border-radius:6px;font-size:13.5px;line-height:1.5}
+pre,.scroll{overflow-x:auto}code{font-size:.92em;overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.copy{float:right;font:600 13px Figtree,sans-serif;padding:6px 10px;min-height:32px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.copy:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ba div{background:var(--card);padding:14px 16px;border-radius:6px}.ba b{display:block;margin-bottom:4px}
+@media(max-width:600px){.ba{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+<h1>One answer for settings, the guarded branch and the allow-list</h1>
+<p class="lede">P3-a tickets 01 to 03 on <code>feature/p3-a-refactor-highs-2</code>: a single <code>policy.sh</code> replaces the copies the hooks, <code>repo-facts</code>, <code>session-facts</code> and <code>New-AzurePr.ps1</code> each kept.</p>
+<figure>
+<svg class="d" viewBox="0 0 960 300" role="img" aria-label="Before: five callers each with their own settings reader and branch rule. After: all five call one policy.sh, which reads parse.awk and the settings files.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="20" y="28" font-size="15" font-weight="800" fill="currentColor">Before</text>
+<g font-size="12.5" fill="currentColor">
+<g stroke="#e6261f" stroke-width="6" stroke-linecap="round" fill="none">
+<path d="M40 70H330"/><path d="M40 120H330"/><path d="M40 170H330"/><path d="M40 220H330"/><path d="M40 270H330"/></g>
+<text x="40" y="58">pre-commit: own sed reader, own branch rule, own matching</text>
+<text x="40" y="108">pre-push: the same, copied, skips merges</text>
+<text x="40" y="158">repo-facts: origin/HEAD or setting</text>
+<text x="40" y="208">session-facts: main guard off when unsure</text>
+<text x="40" y="258">New-AzurePr.ps1: reads workflow-settings itself</text>
+</g>
+<line x1="400" y1="20" x2="400" y2="290" stroke="currentColor" stroke-opacity=".25"/>
+<text x="440" y="28" font-size="15" font-weight="800" fill="currentColor">After</text>
+<g fill="none" stroke-width="6" stroke-linecap="round">
+<path d="M440 70H600L660 140" stroke="#ffb400"/><path d="M440 110H590L650 150" stroke="#ffb400"/>
+<path d="M440 190H590L650 160" stroke="#00a05a"/><path d="M440 230H600L660 168" stroke="#00a05a"/>
+<path d="M440 270H620L670 175" stroke="#ffb400"/></g>
+<g font-size="12.5" fill="currentColor">
+<text x="440" y="60">pre-commit</text><text x="440" y="100">pre-push</text><text x="440" y="180">repo-facts</text><text x="440" y="220">session-facts</text><text x="440" y="260">New-AzurePr.ps1</text></g>
+<circle cx="700" cy="155" r="36" fill="var(--bg)" stroke="var(--blue)" stroke-width="7"/>
+<text x="700" y="151" font-size="13" font-weight="800" text-anchor="middle" fill="currentColor">policy</text>
+<text x="700" y="167" font-size="13" font-weight="800" text-anchor="middle" fill="currentColor">.sh</text>
+<path d="M736 155H800" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+<g font-size="12.5" fill="currentColor"><text x="806" y="132">parse.awk</text><text x="806" y="152">Checks lines</text><text x="806" y="172">workflow-settings</text><text x="806" y="192">defaults.md</text></g>
+<g font-size="12" fill="currentColor" font-weight="600"><text x="700" y="215" text-anchor="middle">get · guarded-branch · check</text></g>
+</svg>
+<figcaption>Before: five lines, each running its own copy of the rules (red). After: every caller changes at one interchange, <code>policy.sh</code>, through three operations.</figcaption>
+</figure>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#short">Short version</a><a href="#what">What changed</a><a href="#why">Why this way</a><a href="#fit">Wider system</a><a href="#test">How to test</a><a href="#next">Next steps</a><a href="#diagrams">Diagrams</a></nav>
+<main class="band"><div class="wrap">
+
+<h2 id="short">The short version</h2>
+<p>Before this branch, four parts of the toolbox each answered three questions on their own: what a setting's value is, which branch is the protected "main" one, and which files may still be committed straight to it. Their answers drifted apart, so a hook could protect one branch while <code>session-facts</code> guarded another, or nothing at all. Now one script, <code>policy.sh</code>, answers all three, and every caller asks it, so the answers can't disagree.</p>
+
+<h2 id="what">What changed, in plain terms</h2>
+<div class="ba">
+<div><b>Before</b>A merge commit pushed to <code>main</code> was waved through by the pre-push hook without looking inside it.</div>
+<div><b>After</b>Merges are checked too: only what the merge itself changes, compared with every parent, has to be allowed.</div>
+<div><b>Before</b>The allow-list (<code>main_paths_file</code>) could only name folders.</div>
+<div><b>After</b>It can name a folder, an exact file, or a file marked <code>append</code>, such as <code>docs/LOG.md append</code>: new lines may land on <code>main</code>, but changing or deleting an existing line is refused. An append-only entry still applies when a folder entry also covers that file.</div>
+<div><b>Before</b>If <code>session-facts</code> couldn't find the main branch, its guard quietly switched off and it would write anyway.</div>
+<div><b>After</b>When no main branch can be found, every writer refuses: <code>session-facts save</code> and <code>fold</code>, and both hooks. Readers such as the <code>repo-facts</code> summary print <code>-</code>.</div>
+<div><b>Before</b>The hooks, <code>repo-facts</code> and <code>session-facts</code> used slightly different rules to pick the main branch.</div>
+<div><b>After</b>One rule everywhere: <code>origin/HEAD</code>, else the <code>main_branch</code> setting if that branch exists, else <code>main</code>, else <code>master</code>.</div>
+</div>
+<p>Refusal messages and exit codes of the hooks are the same as before. Projects get the module as an installed copy in <code>.githooks/</code> (<code>policy.sh</code>, <code>parse.awk</code>, <code>defaults.md</code>), because a project has no toolbox skills folder.</p>
+
+<h2 id="why">Why it was done this way</h2>
+<ul>
+<li><b>One body, not two modules.</b> Settings reading and branch policy live in one file because the hooks need both; splitting them would bring back the copying this slice removes (spec decision 1, settled at the design check).</li>
+<li><b>Sourced or run.</b> Shell callers source <code>policy.sh</code> and call functions such as <code>policy_check</code>. Anything else runs <code>sh policy.sh &lt;repo&gt; get|guarded-branch|check</code>. <code>New-AzurePr.ps1</code> uses the run form through <code>sh</code>, so there is no PowerShell port of the parser to keep in step (decision 8).</li>
+<li><b>Installed copies, kept honest by a test.</b> Hooks run in other people's clones, which have no toolbox. So the module is copied into <code>.githooks/</code>, and <code>tools/githooks-test.sh</code> fails if any copy differs from <code>skills/settings/</code> by a single byte (decision 2).</li>
+<li><b>The setting is a fallback.</b> Git knows the real default branch through <code>origin/HEAD</code>. The <code>main_branch</code> setting only counts when that is missing and the named branch exists, and <code>repo-facts</code> still notes when the setting and git disagree (decision 3). Review caught that the first version trusted the setting blindly; the fix-up commit corrected it.</li>
+<li><b>Append-only wins.</b> Review also caught that a folder entry like <code>docs/</code> silently cancelled <code>docs/LOG.md append</code>. The more protective entry now wins, matching "only added lines may reach the guarded branch" (decision 5).</li>
+<li><b>Rejected:</b> refusing in the hooks only when there is something to guard. Decision 4 says writers refuse when no main branch is found; the side effect is noted under Next steps.</li>
+</ul>
+
+<h2 id="fit">How it fits the wider system</h2>
+<p>The toolbox's session tools (<code>session-facts</code>, <code>repo-facts</code>) tell an agent where a repo stands; the git hooks stop work landing on <code>main</code>; <code>New-AzurePr.ps1</code> decides a PR's merge type from <code>code_pattern</code>. All of them now stand on the settings module:</p>
+<table class="stack"><thead><tr><th>Caller</th><th>Copy it uses</th><th>Operations</th></tr></thead><tbody>
+<tr><td>pre-commit, pre-push</td><td>installed, <code>.githooks/</code></td><td>get, guarded-branch, check</td></tr>
+<tr><td>New-AzurePr.ps1</td><td>installed, <code>.githooks/</code></td><td>get <code>code_pattern</code></td></tr>
+<tr><td>repo-facts</td><td>skills, <code>skills/settings/</code></td><td>guarded-branch</td></tr>
+<tr><td>session-facts</td><td>skills, <code>skills/settings/</code></td><td>guarded-branch</td></tr>
+<tr><td>settings.sh</td><td>skills</td><td>reads through the same body (in-force, --source)</td></tr>
+</tbody></table>
+<p>Still to come in this spec: ticket 04, <code>skills/branch-commit/</code>, which will call <code>policy.sh check</code> before committing to <code>main</code>; ticket 05, the rollout in Workflow; ticket 06, home.</p>
+
+<h2 id="test">How to test and use it</h2>
+<p>There is no build. The fixture tests are the check (each takes minutes on Windows):</p>
+<pre><button class="copy" data-c="t1">Copy</button><code id="t1">for f in settings repo-facts repos-registry session-facts distribute map-repo; do sh skills/$f/test.sh; done
+sh tools/githooks-test.sh
+sh tools/lint-skills</code></pre>
+<p>Each test file ends <code>all checks passed</code>; a failure prints a <code>FAIL</code> line naming the case. Try the operations by hand in any repo:</p>
+<pre><button class="copy" data-c="t2">Copy</button><code id="t2">sh skills/settings/policy.sh . get code_pattern
+sh skills/settings/policy.sh . guarded-branch
+sh skills/settings/policy.sh . check --staged
+sh skills/settings/policy.sh . check HEAD~1 HEAD</code></pre>
+<p><code>guarded-branch</code> prints a branch name, or exits 3 with <code>policy: no main branch found (...)</code> on stderr. <code>check</code> prints nothing and exits 0 when allowed, or one line per refused path and exits 1, for example <code>docs/LOG.md (append only: a line was changed or removed)</code>.</p>
+<p>The PowerShell side: the dry-run install smoke test from <code>docs/agents/workflow-settings.md</code>, and <code>tools/New-AzurePr.ps1 -DryRun</code>, which prints the resolved <code>code_pattern</code> and the merge type.</p>
+
+<h2 id="next">Next steps</h2>
+<ul>
+<li>Ticket 04: <code>skills/branch-commit/</code>, <code>main-commit</code>'s modes on any branch, calling <code>check</code> first. Then 05 (rollout in Workflow: <code>docs/LOG.md append</code>, <code>private_terms_file</code>, the real run) and 06 (home).</li>
+<li>Caveat: with no remote and a first branch named something other than <code>main</code> or <code>master</code> (and no setting), the hooks refuse the first commit. Set <code>main_branch</code> or add a remote. This follows decision 4 as written.</li>
+<li><code>New-AzurePr.ps1 -SettingsFile</code> is still accepted but ignored, with a warning: settings now resolve through <code>.githooks/policy.sh</code>.</li>
+<li>The three REFACTOR Lows (hooks copy, pre-push merges, session-facts main guard) are marked fixed; remove them when this merges.</li>
+<li>Still open from the P3 decisions map: tickets 04, 06 and 07.</li>
+</ul>
+
+<h2 id="diagrams">Diagrams</h2>
+<figure>
+<svg class="d" viewBox="0 0 900 250" role="img" aria-label="How guarded-branch picks the branch: origin/HEAD, else the main_branch setting if it exists, else main, else master, else refuse.">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="13" fill="currentColor" text-anchor="middle">
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="20" y="40" width="140" height="56" rx="6"/><rect x="200" y="40" width="160" height="56" rx="6"/><rect x="400" y="40" width="140" height="56" rx="6"/><rect x="580" y="40" width="140" height="56" rx="6"/></g>
+<rect x="760" y="40" width="120" height="56" rx="6" fill="none" stroke="#e6261f" stroke-width="2.5"/>
+<text x="90" y="64">origin/HEAD</text><text x="90" y="82">set?</text>
+<text x="280" y="64">main_branch setting</text><text x="280" y="82">and branch exists?</text>
+<text x="470" y="64">main</text><text x="470" y="82">exists?</text>
+<text x="650" y="64">master</text><text x="650" y="82">exists?</text>
+<text x="820" y="64" font-weight="800">refuse</text><text x="820" y="82">exit 3</text>
+<g stroke="currentColor" stroke-width="1.5"><line x1="160" y1="68" x2="198" y2="68" marker-end="url(#ar2)"/><line x1="360" y1="68" x2="398" y2="68" marker-end="url(#ar2)"/><line x1="540" y1="68" x2="578" y2="68" marker-end="url(#ar2)"/><line x1="720" y1="68" x2="758" y2="68" marker-end="url(#ar2)"/></g>
+<g font-size="11.5"><text x="179" y="60">no</text><text x="379" y="60">no</text><text x="559" y="60">no</text><text x="739" y="60">no</text></g>
+<g stroke="var(--blue)" stroke-width="2.5"><line x1="90" y1="96" x2="90" y2="168" marker-end="url(#ar2)"/><line x1="280" y1="96" x2="280" y2="168" marker-end="url(#ar2)"/><line x1="470" y1="96" x2="470" y2="168" marker-end="url(#ar2)"/><line x1="650" y1="96" x2="650" y2="168" marker-end="url(#ar2)"/></g>
+<g font-size="11.5"><text x="104" y="136">yes</text><text x="294" y="136">yes</text><text x="484" y="136">yes</text><text x="664" y="136">yes</text></g>
+<rect x="20" y="172" width="700" height="44" rx="6" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+<text x="370" y="199">print that branch: hooks guard it, repo-facts and session-facts report it</text>
+</g></svg>
+<figcaption>Data flow of <code>guarded-branch</code>: the first "yes" wins; nothing found means writers refuse and readers print <code>-</code>.</figcaption>
+</figure>
+<figure>
+<svg class="d" viewBox="0 0 900 290" role="img" aria-label="Sequence of a push to main: pre-push asks policy.sh for the guarded branch, then checks each commit; policy.sh reads merges with --cc and append-only files by numstat, and returns refusal lines.">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="13" fill="currentColor" text-anchor="middle">
+<text x="110" y="24" font-weight="800">git push</text><text x="360" y="24" font-weight="800">pre-push</text><text x="640" y="24" font-weight="800" fill="var(--blue)">policy.sh</text>
+<g stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"><line x1="110" y1="34" x2="110" y2="280"/><line x1="360" y1="34" x2="360" y2="280"/><line x1="640" y1="34" x2="640" y2="280"/></g>
+<g stroke="currentColor" stroke-width="1.5">
+<line x1="110" y1="60" x2="356" y2="60" marker-end="url(#ar3)"/>
+<line x1="360" y1="95" x2="636" y2="95" marker-end="url(#ar3)"/>
+<line x1="640" y1="125" x2="364" y2="125" marker-end="url(#ar3)"/>
+<line x1="360" y1="165" x2="636" y2="165" marker-end="url(#ar3)"/>
+<line x1="640" y1="235" x2="364" y2="235" marker-end="url(#ar3)"/>
+<line x1="360" y1="265" x2="114" y2="265" marker-end="url(#ar3)"/></g>
+<text x="235" y="52">old..new for main</text>
+<text x="500" y="87">policy_load, guarded-branch</text>
+<text x="500" y="117">"main"</text>
+<text x="500" y="157">check &lt;parent&gt; &lt;commit&gt;, per commit</text>
+<g font-size="12" text-anchor="start"><text x="652" y="190">merge: diff-tree --cc</text><text x="652" y="208">append entry: lines added, none removed</text><text x="652" y="226">folder or file entry: allowed</text></g>
+<text x="500" y="227">nothing, or one line per path</text>
+<text x="235" y="257">pass, or refuse with the list</text>
+</g></svg>
+<figcaption>Sequence of a push to <code>main</code>: the hook only asks; every rule lives in <code>policy.sh</code>.</figcaption>
+</figure>
+</div></main>
+<script>{document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById(b.dataset.c).textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}}))}</script>
+</body>
+</html>
