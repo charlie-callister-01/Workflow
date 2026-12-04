@@ -7,22 +7,32 @@
 #   - beta copies (beta/skills/<x>) are named <skill>-beta, folder and name
 #   - the session-project paragraph is identical in save-session, end-session and open-pr
 # Folders without a SKILL.md (script-only folders) are skipped.
-# Usage: sh tools/lint-skills [repo-root]   (default .)
-# Output: one `path: message` line per problem (warnings say `warning:`). Exit 0 clean (warnings
-# allowed), 1 on any failure, 2 on a bad root.
+# Usage: sh tools/lint-skills [--tsv] [repo-root]   (default .)
+# Output: one `path: message` line per problem (warnings say `warning:`). With --tsv, one
+# `folder<TAB>level<TAB>message` line per finding instead (folder is the skill folder relative to the
+# root, e.g. skills/x; level is error or warning), for tools that read the result (distribute).
+# Exit 0 clean (warnings allowed), 1 on any failure, 2 on a bad root; --tsv keeps the same codes.
 # POSIX sh and awk only.
 
 WARN_LEN=250   # about two lines of a skill listing; longer still works but costs tokens every session
 MAX_LEN=400    # clearly beyond two lines: fails
 BUILTINS="add-dir agents bug clear compact config context cost doctor export help hooks init login logout mcp memory model permissions pr-comments release-notes resume review security-review status terminal-setup upgrade vim"
 
+tsv=0
+if [ "${1:-}" = --tsv ]; then tsv=1; shift; fi
 root=${1:-.}
 [ -d "$root" ] || { echo "lint-skills: not a folder: $root" >&2; exit 2; }
 fails=0
 warns=0
 
-problem() { echo "$1: $2"; fails=$((fails + 1)); }
-warn() { echo "$1: warning: $2"; warns=$((warns + 1)); }
+problem() {
+  if [ "$tsv" = 1 ]; then printf '%s\terror\t%s\n' "${1%/SKILL.md}" "$2"; else echo "$1: $2"; fi
+  fails=$((fails + 1))
+}
+warn() {
+  if [ "$tsv" = 1 ]; then printf '%s\twarning\t%s\n' "${1%/SKILL.md}" "$2"; else echo "$1: warning: $2"; fi
+  warns=$((warns + 1))
+}
 
 lint_one() { # lint_one <SKILL.md path> <folder name> <beta: 0|1> <display path>
   f=$4; dir=$2; beta=$3

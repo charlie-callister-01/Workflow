@@ -129,7 +129,7 @@ extract() {
   done
 }
 
-# Lint one extracted tree with its own tools/lint-skills; failures (not warnings) go to $work/refused
+# Lint one extracted tree with its own tools/lint-skills --tsv; a lint run that fails (not 0 or 1) stops the run; failures (not warnings) go to $work/refused
 # as `source<TAB>folder<TAB>first message`. $1 tree, $2 source label, $3 1 if its skills install as -beta
 # (a branch tree), $4 name for the notice.
 lint_tree() {
@@ -137,15 +137,22 @@ lint_tree() {
     echo "lint: skipped for $4 (no tools/lint-skills there)" >> "$work/notices"
     return 0
   fi
-  sh "$1/tools/lint-skills" "$1" 2>/dev/null | awk -v src="$2" -v br="$3" '
-    index($0, ": warning: ") { next }
-    match($0, /^(beta\/)?skills\/[^\/]+\/SKILL\.md: /) {
-      path = substr($0, 1, RLENGTH - 2); msg = substr($0, RLENGTH + 1)
-      n = split(path, p, "/")
-      folder = p[n - 1]
+  # lint-skills --tsv: `folder<TAB>level<TAB>message`; exit 0 clean, 1 findings. Any other exit is a failed source.
+  lint_rc=0
+  sh "$1/tools/lint-skills" --tsv "$1" > "$work/lint.out" 2> "$work/lint.err" || lint_rc=$?
+  case "$lint_rc" in 0|1) ;; *)
+    die "lint-skills failed for $4 (exit $lint_rc): $(head -n 1 "$work/lint.err")"
+  ;; esac
+  if [ "$lint_rc" = 1 ] && ! grep -q "	error	" "$work/lint.out"; then
+    die "lint-skills failed for $4 (exit 1 with no error lines): $(head -n 1 "$work/lint.err")"
+  fi
+  awk -F'\t' -v src="$2" -v br="$3" '
+    $2 == "error" {
+      n = split($1, p, "/")
+      folder = p[n]
       if (p[1] == "beta" || br == 1) folder = folder "-beta"
-      if (!(src SUBSEP folder in seen)) { seen[src SUBSEP folder] = 1; printf "%s\t%s\t%s\n", src, folder, msg }
-    }' >> "$work/refused"
+      if (!(src SUBSEP folder in seen)) { seen[src SUBSEP folder] = 1; printf "%s\t%s\t%s\n", src, folder, $3 }
+    }' "$work/lint.out" >> "$work/refused"
 }
 
 main() {

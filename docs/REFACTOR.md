@@ -108,6 +108,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Why it matters:** the refusal P1-e promised fails silently, and two tools now depend on lint's display text.
 - **Fix:** a machine-readable lint mode (`--tsv`: `folder<TAB>message`); distribute treats any exit other than 0 or 1 as a failed source.
 - **Size:** S
+- **Fixed:** 2026-12-04 on branch fix/distribute-lint-gate (remove this entry when it merges)
 
 ### Medium: repo-facts adapters take their inputs through globals
 

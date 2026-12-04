@@ -155,6 +155,23 @@ home5="$tmp/home5"; mkdir -p "$home5"
 run --target home --to "$home5"
 check "refused skill not copied on a fresh home" '[ ! -e "$home5/.agents/skills/badone" ] && [ -f "$home5/.agents/skills/alpha/SKILL.md" ] && ! grep -q "^badone " "$home5/.agents/skills/.distribute-manifest"'
 check "pocock skills are not linted" '[ -f "$home5/.agents/skills/grilling/SKILL.md" ]'
+
+# The lint gate reads lint's --tsv mode and its exit status, not its display text. A stub lint script
+# stands in for the real one, committed to the toolbox like any other change.
+real_lint="$(dirname "$script")/../../tools/lint-skills"
+stub() { printf '%s\n' "$1" > "$tb/tools/lint-skills"; git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "stub lint" && git_ -C "$tb" push -q origin main 2>/dev/null; }
+home6="$tmp/home6"; mkdir -p "$home6"
+stub '[ "$1" = --tsv ] || exit 0
+printf "skills/badone\terror\ta wholly reworded complaint\n"
+printf "skills/warny\twarning\tjust a warning\n"
+exit 1'
+run --target home --to "$home6"
+check "reworded lint message still refuses the skill (exit 1, warning ignored)" 'hasre "^refuse: badone (a wholly reworded complaint)" && ! hasre "^refuse: warny" && [ "$(cat "$tmp/rc")" = 1 ]'
+stub 'echo "lint blew up" >&2; exit 2'
+home7="$tmp/home7"; mkdir -p "$home7"
+run --target home --to "$home7"
+check "lint exiting 2 fails the run, nothing installed" '[ "$(cat "$tmp/rc")" != 0 ] && grep -q "lint-skills failed for origin/main (exit 2)" "$tmp/err" && ! hasre "^done" && [ ! -e "$home7/.agents/skills/alpha" ]'
+cp "$real_lint" "$tb/tools/lint-skills"; git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "real lint" && git_ -C "$tb" push -q origin main 2>/dev/null
 git_ -C "$tb" rm -rq skills/badone && git_ -C "$tb" commit -qm "drop badone" && git_ -C "$tb" push -q origin main 2>/dev/null
 run --target home --to "$home"
 check "clean toolbox: exit 0, no refuse count" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^plan: [0-9]* copy, [0-9]* replace, [0-9]* remove, [0-9]* skip$"'
