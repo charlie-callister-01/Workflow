@@ -21,6 +21,8 @@ param(
     [string]$Target = 'main',
     # Optional override; by default code_pattern comes from the policy module.
     [string]$CodePattern = '',
+    # Kept so older callers do not break; ignored (the policy module resolves the setting).
+    [string]$SettingsFile = '',
     [switch]$DryRun
 )
 # Native tools (git, az) report through exit codes; 'Stop' would turn their stderr warnings into errors in PS 5.1.
@@ -40,7 +42,12 @@ if (-not $CodePattern) {
     $policy = "$top/.githooks/policy.sh"
     if (-not (Test-Path -LiteralPath $policy)) { $policy = "$top/skills/settings/policy.sh" }
     if (-not (Test-Path -LiteralPath $policy)) { Stop-WithError "No .githooks/policy.sh in $top (or pass -CodePattern)." }
-    $CodePattern = (@(sh $policy $top get code_pattern) -join '').Trim()
+    if ($SettingsFile) { Write-Warning "-SettingsFile is ignored: code_pattern is now resolved through .githooks/policy.sh (pass -CodePattern to override)." }
+    # sh prints UTF-8; read it as UTF-8 whatever the console code page is, then restore.
+    $oldEncoding = [Console]::OutputEncoding
+    [Console]::OutputEncoding = [Text.Encoding]::UTF8
+    try { $CodePattern = (@(sh $policy $top get code_pattern) -join '').Trim() }
+    finally { [Console]::OutputEncoding = $oldEncoding }
     if (-not $CodePattern) { Stop-WithError "No code_pattern setting in $top (or pass -CodePattern)." }
 }
 

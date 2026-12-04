@@ -55,7 +55,7 @@ pr: #12 Fix the thing (fix/thing)
 
 ## Default branch
 
-The settings module's `guarded-branch` answer (`policy.sh`): `origin/HEAD`, else the `main_branch` setting, else `main`, else `master`; the same rule the git hooks use. When `origin/HEAD` and the setting disagree, git wins and the summary adds a `main_branch_note`. This is the one home of the rule: `repos-registry status` calls `repo-facts default-branch`.
+The settings module's `guarded-branch` answer (`policy.sh`): `origin/HEAD`, else the `main_branch` setting (only when that branch exists), else `main`, else `master`; the same rule the git hooks use. When the setting names a branch other than the one found (`origin/HEAD` differs, or the setting's branch does not exist), git wins and the summary adds a `main_branch_note`. With none found, the command exits `1` and prints policy.sh's "no main branch found" line. This is the one home of the rule: `repos-registry status` calls `repo-facts default-branch`.
 
 ## Platform
 

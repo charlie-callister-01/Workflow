@@ -111,7 +111,7 @@ run status --header "$reg"
 check "status exits 0, header plus 11 rows" 'rc 0 && lines 12 && [ "$(head -1 "$tmp/out")" = "$h13" ]'
 check "own row: local main, version from workflow_repo with a (comment)" 'has "$(row home "$home" https://example.invalid/home.git personal "home repo (this registry)")$(st yes AGENTS.md main main "$c1" production 2 -)"'
 check "seeded: origin/HEAD, origin/main settings, Seeded from beats v1, AGENTS.md over CLAUDE.md, worktree ignored" 'has "$(row seeded "$tmp/seeded" https://example.invalid/seeded.git personal "seeded repo")$(st yes AGENTS.md main origin/main "$c1" production 2 -)"'
-check "v1: no origin/HEAD so the main_branch setting names the branch (main, though only master exists), CLAUDE.md, comment ignored" 'has "$(row v1 "$tmp/v1" https://example.invalid/v1.git shared "v1 repo")$(st yes CLAUDE.md main worktree "$c1" production 2 -)"'
+check "v1: master, no origin/HEAD, CLAUDE.md, comment ignored, main_branch mismatch noted" 'has "$(row v1 "$tmp/v1" https://example.invalid/v1.git shared "v1 repo")$(st yes CLAUDE.md master origin/master "$c1" production 2 main_branch=main)"'
 check "beta track counts beta/templates" 'has "$(row betarepo "$tmp/betarepo" https://example.invalid/beta.git personal "on the beta track")$(st yes - main origin/main "$c1" beta 3 -)"'
 check "unprimed: no version, no instructions" 'has "$(row unprimed "$tmp/unprimed" https://example.invalid/u.git personal "not primed")$(st yes - main origin/main - production - -)"'
 check "unresolvable version: ? and ?" 'has "$(row badver "$tmp/badver" https://example.invalid/b.git personal "unknown version")$(st yes - main origin/main "?" production "?" -)"'
@@ -123,7 +123,7 @@ check "missing path: dashes after present" 'has "$(row gone "$tmp/gone" - shared
 
 # 3. --only, --toolbox.
 run status --only v1 "$reg"
-check "--only prints just that row" 'rc 0 && lines 1 && has "$(row v1 "$tmp/v1" https://example.invalid/v1.git shared "v1 repo")$(st yes CLAUDE.md main worktree "$c1" production 2 -)"'
+check "--only prints just that row" 'rc 0 && lines 1 && has "$(row v1 "$tmp/v1" https://example.invalid/v1.git shared "v1 repo")$(st yes CLAUDE.md master origin/master "$c1" production 2 main_branch=main)"'
 run status --header --only home "$reg"
 check "--only works for the registry's own repo, with --header" 'rc 0 && lines 2 && [ "$(sed -n 2p "$tmp/out")" = "$(row home "$home" https://example.invalid/home.git personal "home repo (this registry)")$(st yes AGENTS.md main main "$c1" production 2 -)" ]'
 run list --only nope "$reg"

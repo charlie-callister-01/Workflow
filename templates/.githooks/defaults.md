@@ -1,6 +1,6 @@
 # Settings defaults
 
-The toolbox's defaults for the settings module ([README](README.md)). The last source in the order: a `## Checks` line or a line in `docs/agents/workflow-settings.md` wins over these. Form: `- key: value  # reason`. A value that is empty or a `<...>` placeholder counts as unset (`pr.track` below).
+The toolbox's defaults for the settings module (see `skills/settings/README.md` in the toolbox). The last source in the order: a `## Checks` line or a line in `docs/agents/workflow-settings.md` wins over these. Form: `- key: value  # reason`. A value that is empty or a `<...>` placeholder counts as unset (`pr.track` below).
 
 ## Checks
 

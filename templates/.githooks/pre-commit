@@ -14,7 +14,8 @@ branch=$(git symbolic-ref --short -q HEAD) || exit 0
 top=$(git rev-parse --show-toplevel) || exit 0
 . "$(dirname "$0")/policy.sh"   # settings reader, from this folder (installed with the hooks)
 
-guard=$(policy_guarded_branch "$top") || { echo "pre-commit: refusing to commit: no main branch found (no origin/HEAD, main_branch setting, main or master)." >&2; exit 1; }
+policy_load "$top"   # read the settings once; the lookups below reuse it
+guard=$(policy_guarded_branch "$top") || { echo "pre-commit: refusing to commit: $policy_none_msg." >&2; exit 1; }
 [ "$branch" = "$guard" ] || exit 0
 
 bad=$(policy_check "$top" --staged | sed "s/^/  /")

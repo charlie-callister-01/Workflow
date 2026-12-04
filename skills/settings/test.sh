@@ -250,13 +250,15 @@ git_ clone -q "$tmp/gh.git" "$tmp/gb-head" 2> /dev/null
 git_ -C "$tmp/gb-head" checkout -q trunk; git_ -C "$tmp/gb-head" remote set-head origin trunk
 git_ -C "$tmp/gb-head" branch -q main
 mkdir -p "$tmp/gb-head/docs/agents"; echo "- main_branch: develop" > "$tmp/gb-head/docs/agents/workflow-settings.md"
-gbrepo gb-setting trunk "- main_branch: develop"; git_ -C "$tmp/gb-setting" branch -q main
+gbrepo gb-setting trunk "- main_branch: develop"; git_ -C "$tmp/gb-setting" branch -q main; git_ -C "$tmp/gb-setting" branch -q develop
+gbrepo gb-missing trunk "- main_branch: develop"; git_ -C "$tmp/gb-missing" branch -q main
 gbrepo gb-main main
 gbrepo gb-master master
 gbrepo gb-none trunk
 gb() { capture sh "$sdir/policy.sh" "$tmp/$1" guarded-branch; }
 gb gb-head;    check "guarded-branch: origin/HEAD wins over the setting and main" 'rc 0 && has trunk'
-gb gb-setting; check "guarded-branch: the setting when there is no origin/HEAD" 'rc 0 && has develop'
+gb gb-setting; check "guarded-branch: the setting when there is no origin/HEAD and its branch exists" 'rc 0 && has develop'
+gb gb-missing;  check "guarded-branch: a setting naming a missing branch falls through to main" 'rc 0 && has main'
 gb gb-main;    check "guarded-branch: main when there is no origin/HEAD or setting" 'rc 0 && has main'
 gb gb-master;  check "guarded-branch: master when there is no main" 'rc 0 && has master'
 gb gb-none;    check "guarded-branch: nothing found refuses (exit 3, nothing printed, stderr says why)" 'rc 3 && [ ! -s "$tmp/out" ] && grep -q "no main branch" "$tmp/err"'
@@ -302,6 +304,17 @@ ck HEAD~1 HEAD; check "check <old> <new>: reads the commit pair" 'rc 1 && grep -
 ck 0000000000000000000000000000000000000000 HEAD; check "check <old> <new>: an old that is no commit means the empty tree (a new append-only file is all added lines)" 'rc 1 && has other/x && ! grep -q "^docs/LOG.md" "$tmp/out"'
 ck HEAD HEAD; check "check <old> <new>: no change is allowed" 'rc 0 && [ ! -s "$tmp/out" ]'
 capture sh "$sdir/policy.sh" "$tmp/ck" check; check "check: no arguments is exit 2" 'rc 2'
+# append-only wins over a plain folder entry that also matches the path
+mkdir -p "$tmp/ck2/docs/agents"; git_ -C "$tmp/ck2" init -q -b main
+printf '%s\n' '- main_paths_file: paths.txt' > "$tmp/ck2/docs/agents/workflow-settings.md"
+printf 'docs/\ndocs/LOG.md append\n' > "$tmp/ck2/paths.txt"
+printf 'one\ntwo\n' > "$tmp/ck2/docs/LOG.md"; echo a > "$tmp/ck2/docs/other.md"
+git_ -C "$tmp/ck2" add -A; git_ -C "$tmp/ck2" commit -qm base
+ck2() { capture sh "$sdir/policy.sh" "$tmp/ck2" check "$@"; }
+printf 'one\ntwo\nthree\n' > "$tmp/ck2/docs/LOG.md"; echo b >> "$tmp/ck2/docs/other.md"; git_ -C "$tmp/ck2" add -A
+ck2 --staged; check "check: folder plus append-only entry: an appended line and a free edit in the folder pass" 'rc 0 && [ ! -s "$tmp/out" ]'
+printf 'ONE\ntwo\nthree\n' > "$tmp/ck2/docs/LOG.md"; git_ -C "$tmp/ck2" add -A
+ck2 --staged; check "check: folder plus append-only entry: a rewrite of the append-only file is refused (the append-only entry wins)" 'rc 1 && has "docs/LOG.md (append only: a line was changed or removed)" && ! has docs/other.md'
 # merges: --cc shows only what differs from every parent
 git_ -C "$tmp/ck" checkout -q -b mside HEAD~1
 mkdir -p "$tmp/ck/inbox"; echo s > "$tmp/ck/inbox/s"; echo s > "$tmp/ck/conflict"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm side

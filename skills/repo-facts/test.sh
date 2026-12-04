@@ -195,13 +195,18 @@ run "$gb1" default-branch
 check "guarded branch, origin/HEAD set: it wins over the setting and main" 'rc 0 && has trunk'
 git_ -C "$gb1" symbolic-ref --delete refs/remotes/origin/HEAD
 run "$gb1" default-branch
+check "guarded branch, setting names a missing branch: falls through to main" 'rc 0 && has main'
+run "$gb1"
+check "guarded branch, setting names a missing branch: the summary notes the mismatch, git wins" 'has "main_branch: main" && has "main_branch_note: workflow-settings.md says main_branch: develop; git says main (git wins)"'
+git_ -C "$gb1" branch -q develop
+run "$gb1" default-branch
 check "guarded branch, setting only: the setting wins over main" 'rc 0 && has develop'
 gb2="$tmp/gb2"; mkdir -p "$gb2"; gbq "$gb2" main
 run "$gb2" default-branch
 check "guarded branch, main only" 'rc 0 && has main'
 gb3="$tmp/gb3"; mkdir -p "$gb3"; gbq "$gb3" trunk
 run "$gb3" default-branch
-check "guarded branch, nothing found: refuse (exit 1)" 'rc 1 && grep -q "no default branch" "$tmp/err"'
+check "guarded branch, nothing found: refuse (exit 1)" 'rc 1 && grep -q "no main branch found" "$tmp/err"'
 run "$gb3"
 check "guarded branch, nothing found: the summary prints main_branch: -" 'has "main_branch: -"'
 
@@ -216,7 +221,7 @@ run "$m"
 check "no remote: remote -, behind ?" 'rc 0 && has "remote: -" && has "behind: ?" && has "prs: ? (no docs/agents/workflow-settings.md)"'
 git_ -C "$m" branch -qm trunk
 run "$m" default-branch
-check "no default branch: exit 1" 'rc 1 && grep -q "no default branch" "$tmp/err"'
+check "no default branch: exit 1" 'rc 1 && grep -q "no main branch found" "$tmp/err"'
 
 # 7b. The settings module is a sibling folder; repo-facts installed alone fails clearly.
 alone="$tmp/alone/repo-facts"; mkdir -p "$alone"; cp "$script" "$alone/repo-facts.sh"
