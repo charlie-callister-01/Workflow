@@ -83,3 +83,79 @@ From the standards review of home's move onto the template hooks (home #18), fil
 - **Why it matters:** a change to the settings format or the guard rule must be made twice, the same way, and every project carries both copies.
 - **Fix:** move the shared parts into one sourced helper next to the hooks (for example `.githooks/lib.sh`), copied with them by the installer; `githooks-test.sh` keeps covering both hooks unchanged.
 - **Size:** S
+- **Scheduled:** roadmap P3-a Refactor highs 2 (the architecture review found the hooks' rules also differ from `parse.awk` and `repo-facts`).
+
+## P2 architecture review (2026-12-04)
+
+`/improve-codebase-architecture` over the shared script folders. Candidates 1 and 2 are scheduled as roadmap P3-a, 5 in P3-c, 3 and 4 in P4 Refit and migrations; only the unscheduled one is filed here.
+
+### Low: the map frontier lives in session-facts
+
+- **Where:** `skills/session-facts/session-facts.sh` `maps()` (lines 115-137).
+- **Problem:** working out a wayfinder map's frontier (Status, Blocked by) is not session state; it sits in session-facts only because `/start-session` reads its output.
+- **Why it matters:** map tests ride on session fixtures, and session-facts' interface grows with every map rule.
+- **Fix:** move the frontier into its own small module (or wayfinder's), with session-facts printing its line.
+- **Size:** S
+
+## P2 phase review (2026-12-04)
+
+Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts and tests). No High; nothing blocks P3.
+
+### Medium: distribute's lint gate lets skills through when lint-skills fails
+
+- **Where:** `skills/distribute/distribute.sh` `lint_tree` (lines 135-149).
+- **Problem:** lint-skills' exit status and stderr are thrown away, and its human-readable lines are matched by a regex; a crash, exit 2 or a reworded message refuses nothing and the run exits 0.
+- **Why it matters:** the refusal P1-e promised fails silently, and two tools now depend on lint's display text.
+- **Fix:** a machine-readable lint mode (`--tsv`: `folder<TAB>message`); distribute treats any exit other than 0 or 1 as a failed source.
+- **Size:** S
+
+### Medium: repo-facts adapters take their inputs through globals
+
+- **Where:** `skills/repo-facts/repo-facts.sh` lines 104-113, 166, 183.
+- **Problem:** `*_create` reads `$base $head $title $body` set by `pr_create`, `*_branch_prs` reads `$branch` set by `summary`; called as `"${platform}_create"`, so no call site greps.
+- **Why it matters:** a third adapter (P3-c's override) must find the inputs by reading code.
+- **Fix:** pass arguments explicitly, one comment line per adapter naming them. Fold into P3-c.
+- **Size:** S
+
+### Medium: lint-skills misses a session-project paragraph missing from the first skill
+
+- **Where:** `tools/lint-skills` lines 122-128; `tools/lint-skills-test.sh` 65-67.
+- **Problem:** an empty paragraph in `save-session` makes `end-session` the baseline, so the missing one is never reported; if all three lose it the check passes.
+- **Why it matters:** the check that keeps the copies equal does not catch deletion.
+- **Fix:** report a missing paragraph as its own problem, with a test case. (Moot once P4 deletes the fallback prose.)
+- **Size:** XS
+
+### Low: pre-push skips merge commits' own changes
+
+- **Where:** `templates/.githooks/pre-push` line 71.
+- **Problem:** `git diff-tree -r` without `-m`/`--cc` prints nothing for a merge, so edits made while resolving a merge on the guarded branch pass the allow-list.
+- **Fix:** `--cc` (or `-m --first-parent`) and a merge case in `githooks-test.sh`. Fold into P3-a.
+- **Size:** XS
+
+### Low: session-facts' main guard is off when the main branch can't be found
+
+- **Where:** `skills/session-facts/session-facts.sh` line 245.
+- **Problem:** `default-branch` failing sets `main=-`, so `save` and `fold` would commit on a `develop` default without `origin/HEAD`.
+- **Fix:** die in `write_facts` when `default-branch` fails. Fold into P3-a's branch-policy module.
+- **Size:** XS
+
+### Low: the toolbox hard-codes the owner's `../home` folder
+
+- **Where:** `skills/map-repo/map-repo.sh` line 140; `templates/.githooks/pre-push` line 43.
+- **Problem:** a project user with a sibling folder named `home` gets its skills or terms picked up silently.
+- **Fix:** read the path from a setting or environment variable (`PRIVATE_TERMS`, `--skills` exist) and drop the default.
+- **Size:** S
+
+### Low: map-repo starts one awk per folder and renders twice
+
+- **Where:** `skills/map-repo/map-repo.sh` lines 192-199, 247-290.
+- **Problem:** a process per folder to join readers; `render()` overwrites a global and may run twice to keep the header stable.
+- **Fix:** join readers in the existing awk; compare old and new with the header line removed, render once.
+- **Size:** S
+
+### Low: `hooks: off` compares paths as text
+
+- **Where:** `skills/repo-facts/repo-facts.sh` line 270.
+- **Problem:** `./.githooks`, `.githooks/` or an absolute path all report `hooks: off`.
+- **Fix:** resolve both to full paths before comparing; add a test case.
+- **Size:** XS
