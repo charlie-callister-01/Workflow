@@ -36,11 +36,11 @@ One file each in [`03-tickets/`](03-tickets), each with its own Sonnet implement
 
 ## Done when
 
-- [ ] Tickets 1 and 2 merged; `githooks-test.sh`, `repo-facts` and `session-facts` tests pass, mutation-checked; `lint-skills` passes.
-- [ ] Tickets 3 and 4 merged; every repo in home's `## Other repos`, and home, has `.githooks/` from the template with `core.hooksPath` set on this machine.
-- [ ] Check: in a scratch clone of one private project, a commit on `main` is refused with the fix named; in home, `sh scripts/idea 'test'`-style `main-commit` still pushes; `/start-session` on a clone with the hooks unset shows `hooks: off`.
-- [ ] Fitness-App's main ruleset is on (`gh api repos/<owner>/Fitness-App/rulesets`).
-- [ ] P2 bundle record line; roadmap row P2-d `live`.
+- [x] Tickets 1 and 2 merged; `githooks-test.sh`, `repo-facts` and `session-facts` tests pass, mutation-checked; `lint-skills` passes.
+- [x] Tickets 3 and 4 merged; every repo in home's `## Other repos`, and home, has `.githooks/` from the template with `core.hooksPath` set on this machine.
+- [x] Check: in a scratch clone of one private project, a commit on `main` is refused with the fix named; in home, `sh scripts/idea 'test'`-style `main-commit` still pushes; `/start-session` on a clone with the hooks unset shows `hooks: off`.
+- [x] Fitness-App's main ruleset is on (`gh api repos/<owner>/Fitness-App/rulesets`).
+- [x] P2 bundle record line; roadmap row P2-d `live`.
 
 ## Not doing
 

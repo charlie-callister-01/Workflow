@@ -2,6 +2,9 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-04
+- P2-d Hooks live: home moves onto the template hooks (home #18: `.githooks/` copied, `main_paths_file: scripts/main-paths`, `pre-commit-test.sh` retired); ticket 3 closed, its note on pre-change worktrees corrected (they keep their old hooks rather than being refused); spec Done-when ticked, bundle record line, roadmap row P2-d `live`. Why: the last P2-d ticket merged and every Done-when check ran.
+
 ## 2026-12-03
 - P2-g Repo map specced: `workspace/specs/p2-g-repo-map/` (10 decisions, two tickets: an optional `map-repo` skill whose script writes `docs/agents/repo-map.md`, drift and audit from a `layout.tsv`, the agent only describing new folders; then first runs on the toolbox and home); roadmap row P2-g `in progress`. Why: decision 43 point 9, grilled 2026-12-03; the one-off map was already stale.
 - P2-d Hooks specced: `workspace/specs/p2-d-hooks/` (10 decisions, four tickets: `templates/.githooks/` main guard and gated private-terms check with `main_paths_file` and `private_terms_check` settings, a `hooks: off` facts line, home onto the template, the other projects plus a ruleset on the public one); roadmap row P2-d `in progress`. Why: decision 30 points 2 and 6 and 42 point 5, grilled 2026-12-03; private repos on the free plan have no branch protection, so a git hook is their only guard.
