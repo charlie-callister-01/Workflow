@@ -315,6 +315,29 @@ run "$w" bogus --log "x"
 check "unknown command: exit 2" 'rc 2'
 run "$w" --note "$tmp/note.md"
 check "read with --note: exit 2" 'rc 2'
+# 8. The guarded branch, the fixture set up four ways (the same four as skills/settings/test.sh,
+# tools/githooks-test.sh and skills/repo-facts/test.sh): save names it in its refusal on that branch,
+# and refuses to write at all when none is found.
+gbq() { git_ -C "$1" init -q -b "$2"; mkdir -p "$1/docs"; cp "$tmp/LOG.main" "$1/docs/LOG.md"; echo x > "$1/f"; git_ -C "$1" add -A; git_ -C "$1" commit -qm c; }
+mkdir -p "$tmp/g1" "$tmp/g2" "$tmp/g3" "$tmp/g4"
+gbq "$tmp/g1" trunk; git_ -C "$tmp/g1" branch -q main; git_ -C "$tmp/g1" branch -q develop
+mkdir -p "$tmp/g1/docs/agents"; echo "- main_branch: develop" > "$tmp/g1/docs/agents/workflow-settings.md"
+git_ -C "$tmp/g1" update-ref refs/remotes/origin/trunk trunk; git_ -C "$tmp/g1" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/trunk
+run "$tmp/g1" save --note "$tmp/note.md" --log "x"
+check "guarded branch, origin/HEAD set: save on trunk refused as the main branch" 'rc 1 && grep -q "on trunk: branch first" "$tmp/err"'
+gbq "$tmp/g2" trunk; git_ -C "$tmp/g2" branch -q main
+mkdir -p "$tmp/g2/docs/agents"; echo "- main_branch: trunk" > "$tmp/g2/docs/agents/workflow-settings.md"
+run "$tmp/g2" save --note "$tmp/note.md" --log "x"
+check "guarded branch, setting only: save on trunk refused as the main branch" 'rc 1 && grep -q "on trunk: branch first" "$tmp/err"'
+gbq "$tmp/g3" main
+run "$tmp/g3" save --note "$tmp/note.md" --log "x"
+check "guarded branch, main only: save on main refused as the main branch" 'rc 1 && grep -q "on main: branch first" "$tmp/err"'
+gbq "$tmp/g4" trunk; git_ -C "$tmp/g4" checkout -q -b feature/x
+run "$tmp/g4" save --note "$tmp/note.md" --log "x"
+check "guarded branch, nothing found: save refuses to write" 'rc 1 && grep -q "no main branch found" "$tmp/err" && [ ! -e "$tmp/g4/workspace/sessions/feature-x.md" ]'
+run "$tmp/g4"
+check "guarded branch, nothing found: the read call prints main_branch: -" 'rc 0 && has "main_branch: -"'
+
 unset SESSION_FACTS_TODAY
 
 finish

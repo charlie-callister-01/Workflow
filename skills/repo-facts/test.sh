@@ -185,7 +185,27 @@ run "$proj" default-branch
 check "origin/HEAD wins" 'rc 0 && has other'
 run "$proj"
 check "main_branch mismatch noted, git wins" 'has "main_branch: other" && has "main_branch_note: workflow-settings.md says main_branch: develop; git says other (git wins)"'
-git_ -C "$proj" remote set-head origin -d
+# The guarded branch, the fixture set up four ways (the same four as skills/settings/test.sh,
+# tools/githooks-test.sh and skills/session-facts/test.sh): origin/HEAD, the setting only, main only, nothing.
+gbq() { git_ -C "$1" init -q -b "$2"; echo x > "$1/f"; git_ -C "$1" add -A; git_ -C "$1" commit -qm c; }
+gb1="$tmp/gb1"; mkdir -p "$gb1"; gbq "$gb1" trunk; git_ -C "$gb1" branch -q main
+settings "$gb1" "main_branch: develop"
+git_ -C "$gb1" update-ref refs/remotes/origin/trunk trunk; git_ -C "$gb1" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/trunk
+run "$gb1" default-branch
+check "guarded branch, origin/HEAD set: it wins over the setting and main" 'rc 0 && has trunk'
+git_ -C "$gb1" symbolic-ref --delete refs/remotes/origin/HEAD
+run "$gb1" default-branch
+check "guarded branch, setting only: the setting wins over main" 'rc 0 && has develop'
+gb2="$tmp/gb2"; mkdir -p "$gb2"; gbq "$gb2" main
+run "$gb2" default-branch
+check "guarded branch, main only" 'rc 0 && has main'
+gb3="$tmp/gb3"; mkdir -p "$gb3"; gbq "$gb3" trunk
+run "$gb3" default-branch
+check "guarded branch, nothing found: refuse (exit 1)" 'rc 1 && grep -q "no default branch" "$tmp/err"'
+run "$gb3"
+check "guarded branch, nothing found: the summary prints main_branch: -" 'has "main_branch: -"'
+
+settings "$proj" "platform: github"; git_ -C "$proj" remote set-head origin -d
 git_ -C "$proj" branch -q master main; git_ -C "$proj" update-ref refs/remotes/origin/master main
 run "$proj" default-branch
 check "no origin/HEAD: main before master" 'has main'
@@ -203,7 +223,7 @@ alone="$tmp/alone/repo-facts"; mkdir -p "$alone"; cp "$script" "$alone/repo-fact
 : > "$log"; PATH="$fake:$base" sh "$alone/repo-facts.sh" "$proj" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"
 check "no settings module: exit 1 with a clear message" 'rc 1 && grep -q "settings module not found" "$tmp/err" && [ ! -s "$tmp/out" ]'
 : > "$log"; PATH="$fake:$base" sh "$alone/repo-facts.sh" "$proj" default-branch > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"
-check "no settings module: default-branch still works" 'rc 0 && has main'
+check "no settings module: default-branch stops too (it asks policy.sh)" 'rc 1 && grep -q "settings module not found" "$tmp/err"'
 
 # 7c. track: the branch's committed diff against origin/<main>, four tracks and the rules.
 git_ init -q --bare "$tmp/t-origin.git"

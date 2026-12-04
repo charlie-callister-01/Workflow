@@ -6,10 +6,13 @@
 #   policy_get <repo-top> <key> [flow]   print the resolved value, nothing when unset
 #   policy_load <repo-top>               read all sources into $policy_all
 #   policy_resolve <key> [flow]          print "value<TAB>source" from $policy_all
+#   policy_guarded_branch <repo-top>     print the branch to guard; return 1 when none is found
+#                                        (origin/HEAD, else main_branch, else main, else master)
 # parse.awk and defaults.md are found in this script's folder: $POLICY_DIR if set, else the
 # folder of $0 (right for a hook or a script that sits next to it). A missing defaults.md is
 # skipped, so a copy without it still resolves Checks and workflow-settings.
-# Run mode: exit 0 done (an unset key prints nothing), 1 not a folder or not a git repo, 2 usage error.
+# Run mode: exit 0 done (an unset key prints nothing), 1 not a folder or not a git repo, 2 usage error,
+# 3 guarded-branch found no main branch (prints nothing; stderr says why).
 # See README.md.
 
 policy_tab=$(printf '\t')
@@ -63,9 +66,36 @@ policy_get() { # $1 = repo top, $2 = key, $3 = flow (optional)
   [ -z "$policy_r" ] || printf '%s\n' "${policy_r%"$policy_tab"*}"
 }
 
+# policy_guarded_branch <repo-top>: print the branch to guard, or return 1 (no main branch found).
+# Order (P3-a decision 3): origin/HEAD, else the main_branch setting (taken as written), else
+# main, else master (a remote-tracking branch, a local branch, or the unborn branch HEAD is on).
+policy_guarded_branch() {
+  pg_b=$(git -C "$1" symbolic-ref --short -q refs/remotes/origin/HEAD 2> /dev/null)
+  pg_b=${pg_b#origin/}
+  [ -n "$pg_b" ] || pg_b=$(policy_get "$1" main_branch)
+  if [ -z "$pg_b" ]; then
+    pg_head=$(git -C "$1" symbolic-ref --short -q HEAD 2> /dev/null)
+    for pg_c in main master; do
+      if git -C "$1" show-ref --verify --quiet "refs/remotes/origin/$pg_c" \
+        || git -C "$1" show-ref --verify --quiet "refs/heads/$pg_c" \
+        || { [ "$pg_head" = "$pg_c" ] && ! git -C "$1" rev-parse -q --verify HEAD > /dev/null 2>&1; }; then
+        pg_b=$pg_c; break
+      fi
+    done
+  fi
+  [ -n "$pg_b" ] || return 1
+  printf '%s\n' "$pg_b"
+}
+
 policy_main() {
+  if [ "$#" -eq 2 ] && [ "$2" = guarded-branch ]; then
+    [ -d "$1" ] || { echo "policy: not a folder: $1" >&2; return 1; }
+    policy_top=$(git -C "$1" rev-parse --show-toplevel 2> /dev/null) || { echo "policy: not a git repo: $1" >&2; return 1; }
+    policy_guarded_branch "$policy_top" || { echo "policy: no main branch found (no origin/HEAD, main_branch setting, main or master)" >&2; return 3; }
+    return 0
+  fi
   if [ "$#" -lt 3 ] || [ "$2" != get ] || [ "$#" -gt 4 ] || [ -z "$3" ]; then
-    echo "usage: policy.sh <repo> get <key> [flow]" >&2
+    echo "usage: policy.sh <repo> get <key> [flow] | policy.sh <repo> guarded-branch" >&2
     return 2
   fi
   [ -d "$1" ] || { echo "policy: not a folder: $1" >&2; return 1; }

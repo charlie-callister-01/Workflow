@@ -237,6 +237,47 @@ check "installed copy with defaults.md: defaults used" '[ "$(cat "$tmp/out")" = 
 capture sh "$tmp/inst/policy.sh" "$tmp/a" get review
 check "installed copy run as a command" '[ "$(cat "$tmp/out")" = "code-review" ]'
 
+# --- guarded-branch: one fixture repo set up four ways (the same fixtures the hooks, repo-facts
+# and session-facts tests build): origin/HEAD, the setting only, main only, nothing.
+gb_commit() { echo x > "$1/f"; git_ -C "$1" add -A; git_ -C "$1" commit -qm c; }
+gbrepo() { # gbrepo <name> <first-branch> [settings line]
+  mkdir -p "$tmp/$1/docs/agents"; git_ -C "$tmp/$1" init -q -b "$2"
+  [ -z "${3:-}" ] || printf '%s\n' "$3" > "$tmp/$1/docs/agents/workflow-settings.md"
+  gb_commit "$tmp/$1"
+}
+gbrepo gh-seed trunk; git_ init -q --bare "$tmp/gh.git"; git_ -C "$tmp/gh-seed" push -q "$tmp/gh.git" trunk 2> /dev/null
+git_ clone -q "$tmp/gh.git" "$tmp/gb-head" 2> /dev/null
+git_ -C "$tmp/gb-head" checkout -q trunk; git_ -C "$tmp/gb-head" remote set-head origin trunk
+git_ -C "$tmp/gb-head" branch -q main
+mkdir -p "$tmp/gb-head/docs/agents"; echo "- main_branch: develop" > "$tmp/gb-head/docs/agents/workflow-settings.md"
+gbrepo gb-setting trunk "- main_branch: develop"; git_ -C "$tmp/gb-setting" branch -q main
+gbrepo gb-main main
+gbrepo gb-master master
+gbrepo gb-none trunk
+gb() { capture sh "$sdir/policy.sh" "$tmp/$1" guarded-branch; }
+gb gb-head;    check "guarded-branch: origin/HEAD wins over the setting and main" 'rc 0 && has trunk'
+gb gb-setting; check "guarded-branch: the setting when there is no origin/HEAD" 'rc 0 && has develop'
+gb gb-main;    check "guarded-branch: main when there is no origin/HEAD or setting" 'rc 0 && has main'
+gb gb-master;  check "guarded-branch: master when there is no main" 'rc 0 && has master'
+gb gb-none;    check "guarded-branch: nothing found refuses (exit 3, nothing printed, stderr says why)" 'rc 3 && [ ! -s "$tmp/out" ] && grep -q "no main branch" "$tmp/err"'
+mkdir "$tmp/gb-unborn"; git_ -C "$tmp/gb-unborn" init -q -b main
+gb gb-unborn;  check "guarded-branch: an unborn main counts (first commit in a new repo)" 'rc 0 && has main'
+gb gb-head/docs; check "guarded-branch: a subfolder of the repo is accepted" 'rc 0 && has trunk'
+prun "$tmp/nope" guarded-branch; check "guarded-branch: not a folder is exit 1" 'rc 1'
+prun "$tmp/norepo" guarded-branch; check "guarded-branch: not a git repo is exit 1" 'rc 1'
+cat > "$tmp/wrap2.sh" <<'W'
+POLICY_DIR=$1
+. "$1/policy.sh"
+policy_guarded_branch "$2" || echo "refused:$?"
+W
+capture sh "$tmp/wrap2.sh" "$sdir" "$tmp/gb-setting"
+check "guarded-branch sourced: policy_guarded_branch answers" '[ "$(cat "$tmp/out")" = develop ]'
+capture sh "$tmp/wrap2.sh" "$sdir" "$tmp/gb-none"
+check "guarded-branch sourced: nothing found returns 1" '[ "$(cat "$tmp/out")" = "refused:1" ]'
+cp "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/inst/"
+capture sh "$tmp/inst/policy.sh" "$tmp/gb-head" guarded-branch
+check "guarded-branch: the installed copy answers the same" 'rc 0 && has trunk'
+
 # --- Drift: every key in defaults.md is a row in CUSTOMISING.md (the settings list the owner reads)
 root="$(cd "$(dirname "$script")/../.." && pwd)"
 defaults="$root/skills/settings/defaults.md"

@@ -3,8 +3,8 @@
 #
 # 1. Guarded branch: refuse a push to it unless every pushed commit touches only folders
 #    listed in the main_paths_file setting (default: no file, no exceptions).
-#    Guarded branch: origin/HEAD, else main_branch from docs/agents/workflow-settings.md,
-#    else main. main_paths_file: folder prefixes, one per line, # comments, relative to the
+#    Guarded branch: policy.sh guarded-branch (origin/HEAD, else the main_branch setting, else
+#    main, else master); none found: the push is refused. main_paths_file: folder prefixes, one per line, # comments, relative to the
 #    repo root.
 # 2. Private terms, only when the private_terms_check setting is on (default off): refuse a
 #    push whose new commits mention a term in the deny-list. The deny-list is $PRIVATE_TERMS,
@@ -23,10 +23,7 @@
 root=$(git rev-parse --show-toplevel) || exit 0
 . "$(dirname "$0")/policy.sh"   # settings reader, from this folder (installed with the hooks)
 
-guard=$(git symbolic-ref --short -q refs/remotes/origin/HEAD 2> /dev/null)
-guard=${guard#origin/}
-[ -n "$guard" ] || guard=$(policy_get "$root" main_branch)
-guard=${guard:-main}
+guard=$(policy_guarded_branch "$root") || { echo "pre-push: refusing to push: no main branch found (no origin/HEAD, main_branch setting, main or master)." >&2; exit 1; }
 
 list=$(policy_get "$root" main_paths_file)
 allowed=

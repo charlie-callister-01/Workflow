@@ -99,6 +99,33 @@ put f g.txt
 commit f
 check "...and main is then not guarded" 'rc 0'
 
+# The guarded branch, the fixture set up four ways (the same four as skills/settings/test.sh,
+# skills/repo-facts/test.sh and skills/session-facts/test.sh): origin/HEAD (case e above and
+# fg1 below), the setting only (f above), main only, and nothing (refuse).
+mk fg1
+git_ -C "$tmp/fg1" checkout -q -b trunk
+git_ -C "$tmp/fg1" push -q origin trunk 2> /dev/null
+git_ -C "$tmp/fg1" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/trunk
+put fg1 f.txt
+commit fg1
+check "guarded branch, origin/HEAD with no setting: trunk refused" 'rc 1 && errhas "refusing to commit to trunk"'
+mk fg2
+git_ -C "$tmp/fg2" remote set-head origin -d > /dev/null
+put fg2 f.txt
+commit fg2
+check "guarded branch, main only (no origin/HEAD, no setting): main refused" 'rc 1 && errhas "refusing to commit to main"'
+mk fg3
+git_ -C "$tmp/fg3" remote set-head origin -d > /dev/null
+git_ -C "$tmp/fg3" checkout -q -b trunk
+git_ -C "$tmp/fg3" branch -q -D main
+git_ -C "$tmp/fg3" update-ref -d refs/remotes/origin/main
+put fg3 f.txt
+commit fg3
+check "guarded branch, nothing found: pre-commit refuses" 'rc 1 && errhas "no main branch found"'
+slip fg3
+push fg3 trunk
+check "guarded branch, nothing found: pre-push refuses" 'rc 1 && errhas "no main branch found"'
+
 mkdir "$tmp/g"
 git_ init -q "$tmp/g"; git_ -C "$tmp/g" checkout -q -b main 2> /dev/null
 git_ -C "$tmp/g" config core.hooksPath "$HOOKS"

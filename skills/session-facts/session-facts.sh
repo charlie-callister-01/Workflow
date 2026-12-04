@@ -243,6 +243,7 @@ write_facts() {
   # Only the branch and the main branch are needed: git and repo-facts default-branch, no fetch, no platform.
   branch=$(g symbolic-ref --short -q HEAD) || branch="(detached)"
   main=$(sh "$facts" "$repo" default-branch 2>/dev/null) || main=-
+  [ "$main" != - ] || die "no main branch found (no origin/HEAD, main_branch setting, main or master): refusing to write"
   [ "$branch" != "(detached)" ] && [ -n "$branch" ] || die "HEAD is detached: check out a session branch first"
   [ "$branch" != "$main" ] || die "on $main: branch first (feature/<name>, chore/ or fix/)"
   today=${SESSION_FACTS_TODAY:-$(date +%F)}

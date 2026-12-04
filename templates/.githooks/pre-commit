@@ -2,8 +2,8 @@
 # pre-commit: refuse a commit on the guarded branch unless every staged path is under a
 # folder listed in the main_paths_file setting (default: no file, no exceptions).
 #
-# Guarded branch: origin/HEAD (git's own answer), else main_branch from
-# docs/agents/workflow-settings.md, else main. A detached HEAD and other branches pass.
+# Guarded branch: policy.sh guarded-branch (origin/HEAD, else the main_branch setting, else
+# main, else master); none found: the commit is refused. A detached HEAD and other branches pass.
 # Settings are `- key: value` lines in that file; a missing file or key means the default.
 # main_paths_file: a file of folder prefixes, one per line, # comments, relative to the repo root.
 # Turn on once per clone: git config core.hooksPath .githooks
@@ -14,10 +14,7 @@ branch=$(git symbolic-ref --short -q HEAD) || exit 0
 top=$(git rev-parse --show-toplevel) || exit 0
 . "$(dirname "$0")/policy.sh"   # settings reader, from this folder (installed with the hooks)
 
-guard=$(git symbolic-ref --short -q refs/remotes/origin/HEAD 2> /dev/null)
-guard=${guard#origin/}
-[ -n "$guard" ] || guard=$(policy_get "$top" main_branch)
-guard=${guard:-main}
+guard=$(policy_guarded_branch "$top") || { echo "pre-commit: refusing to commit: no main branch found (no origin/HEAD, main_branch setting, main or master)." >&2; exit 1; }
 [ "$branch" = "$guard" ] || exit 0
 
 list=$(policy_get "$top" main_paths_file)
