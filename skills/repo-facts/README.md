@@ -55,11 +55,11 @@ pr: #12 Fix the thing (fix/thing)
 
 ## Default branch
 
-`origin/HEAD`, else `main`, else `master` (remote-tracking or local). The settings file's `main_branch` never chooses it. This is the one home of the rule: `repos-registry status` calls `repo-facts default-branch`.
+The settings module's `guarded-branch` answer (`policy.sh`): `origin/HEAD`, else the `main_branch` setting (only when that branch exists), else `main`, else `master`; the same rule the git hooks use. When the setting names a branch other than the one found (`origin/HEAD` differs, or the setting's branch does not exist), git wins and the summary adds a `main_branch_note`. With none found, the command exits `1` and prints policy.sh's "no main branch found" line. This is the one home of the rule: `repos-registry status` calls `repo-facts default-branch`.
 
 ## Platform
 
-Every setting is read through the shared settings module, [`../settings/README.md`](../settings/README.md), one `get` call per key (it looks at the Checks lines, then `docs/agents/workflow-settings.md`, then the defaults; `repo-facts` reads `platform`, `main_branch`, `pr_list_command`, `pr_command` and, for `track`, `pr.track`, `code_pattern`, `pr.fast_code_max_lines` and `pr.track.notes_paths`). The module is a sibling folder: if it is missing, every command except `default-branch` stops with `settings module not found` and exit `1` (an installation fault, not a session problem). `repo-facts` only tests whether the settings file exists, for the wording of the failure lines below.
+Every setting is read through the shared settings module, [`../settings/README.md`](../settings/README.md), one `get` call per key (it looks at the Checks lines, then `docs/agents/workflow-settings.md`, then the defaults; `repo-facts` reads `platform`, `main_branch`, `pr_list_command`, `pr_command` and, for `track`, `pr.track`, `code_pattern`, `pr.fast_code_max_lines` and `pr.track.notes_paths`). The module is a sibling folder: if it is missing, every command (`default-branch` included, since it asks `policy.sh`) stops with `settings module not found` and exit `1` (an installation fault, not a session problem). `repo-facts` only tests whether the settings file exists, for the wording of the failure lines below.
 
 | `platform:` | `prs` runs | `pr_state` runs | `pr-create` runs |
 |---|---|---|---|

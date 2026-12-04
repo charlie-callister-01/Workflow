@@ -59,24 +59,20 @@ settings_file="$repo/docs/agents/workflow-settings.md"   # existence only, for t
 settings_sh="$(cd "$(dirname "$0")" && pwd)/../settings/settings.sh"
 
 # Every setting is read through the shared settings module (../settings), one value per call.
-# A missing module is an installation fault, not a session problem: stop with exit 1 (commands
-# that read no setting, default-branch, still work).
-if [ "$cmd" != default-branch ] && [ ! -f "$settings_sh" ]; then
-  die "settings module not found: $settings_sh (install skills/settings next to skills/repo-facts)"
-fi
+# A missing module is an installation fault, not a session problem: stop with exit 1 (every command,
+# default-branch included: it asks policy.sh).
+policy_sh="$(cd "$(dirname "$0")" && pwd)/../settings/policy.sh"
+for module_file in "$settings_sh" "$policy_sh"; do
+  [ -f "$module_file" ] || die "settings module not found: $module_file (install skills/settings next to skills/repo-facts)"
+done
 setting() { sh "$settings_sh" "$repo" get "$1"; }
 
 has_ref() { g show-ref --verify --quiet "$1"; }
 
-# The default branch: origin/HEAD, else main, else master (remote-tracking or local).
-# The settings file's main_branch never chooses it.
-default_branch() {
-  b=$(g symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null) && [ -n "$b" ] && { echo "${b#origin/}"; return 0; }
-  for c in main master; do
-    if has_ref "refs/remotes/origin/$c" || has_ref "refs/heads/$c"; then echo "$c"; return 0; fi
-  done
-  return 1
-}
+# The default branch is the policy module's guarded branch (origin/HEAD, else the main_branch
+# setting if that branch exists, else main, else master). Prints it, or returns 1 when none is found;
+# policy.sh's stderr then says why (the one wording of "no main branch found").
+default_branch() { sh "$policy_sh" "$repo" guarded-branch; }
 
 # Choose the platform adapter once. Sets $platform (github or azure), $cli and the two labels, or
 # $why and returns 1. With "signed-in" it also checks the CLI is signed in (the read commands
@@ -167,7 +163,7 @@ pr_state() {
 }
 
 pr_create() {
-  base=$(default_branch) || die "pr-create: no default branch (no origin/HEAD, main or master)"
+  base=$(default_branch) || exit 1
   head=$(g symbolic-ref --short -q HEAD) || die "pr-create: HEAD is detached; check out a branch first"
   [ "$head" != "$base" ] || die "pr-create: on $base; branch first"
   override=$(setting pr_command)
@@ -189,7 +185,7 @@ say_track() { echo "track: $1"; echo "why: $2"; }
 # The PR track from the branch's committed diff against origin/<main_branch>: two lines,
 # "track: <fast|notes|code-fast|detail|none|?>" and "why: <reason>". Read-only, no fetch.
 track() {
-  tmain=$(default_branch) || die "track: no default branch (no origin/HEAD, main or master)"
+  tmain=$(default_branch) || exit 1
   forced=$(setting pr.track)
   case "$forced" in
     "") ;;
@@ -237,7 +233,7 @@ summary() {
     rm -f "$ferr"
   fi
   branch=$(g symbolic-ref --short -q HEAD) || branch="(detached)"
-  main=$(default_branch) || main=-
+  main=$(default_branch 2>/dev/null) || main=-
   behind='?' ahead='?'
   if [ "$main" != - ] && has_ref "refs/remotes/origin/$main" && g rev-parse -q --verify HEAD >/dev/null; then
     set -- $(g rev-list --left-right --count "origin/$main...HEAD")
@@ -274,7 +270,7 @@ summary() {
 
 case "$cmd" in
   summary) summary ;;
-  default-branch) default_branch || die "no default branch (no origin/HEAD, main or master)" ;;
+  default-branch) default_branch || exit 1 ;;
   prs) prs ;;
   track) track ;;
   pr-create) pr_create ;;

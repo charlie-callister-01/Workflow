@@ -1,6 +1,6 @@
 # Settings defaults
 
-The toolbox's defaults for the settings module ([README](README.md)). The last source in the order: a `## Checks` line or a line in `docs/agents/workflow-settings.md` wins over these. Form: `- key: value  # reason`. A value that is empty or a `<...>` placeholder counts as unset (`pr.track` below).
+The toolbox's defaults for the settings module (see `skills/settings/README.md` in the toolbox). The last source in the order: a `## Checks` line or a line in `docs/agents/workflow-settings.md` wins over these. Form: `- key: value  # reason`. A value that is empty or a `<...>` placeholder counts as unset (`pr.track` below).
 
 ## Checks
 
@@ -31,5 +31,5 @@ Read by `session-facts` for the LOG file it reads and writes, and by the `idea` 
 
 Read by the hooks in `templates/.githooks/` (seeded into `.githooks/`), not by the settings script.
 
-- main_paths_file: <unset>  # unset: no exceptions on the guarded branch; else a file of folder prefixes (one per line) that may change there
+- main_paths_file: <unset>  # unset: no exceptions on the guarded branch; else a file of allowed paths, one per line: a folder (inbox/), an exact file (docs/LOG.md), or "<path> append" for append-only (only added lines may reach the branch)
 - private_terms_check: off  # on: pre-push refuses commits that mention a term in the private deny-list
