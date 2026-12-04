@@ -16,13 +16,6 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Fix:** right after argument parsing, set the policy once as plain variables (`skills_dir`, `take_pocock`, `take_script_folders`, `make_junction`, `stamp_repo_file`, `adopt_legacy`) in one `case "$target"`. The steps then read the variables, not the target name. Pass the version and a `beta`/`main` mode to `stage_toolbox` as explicit arguments. Split `main()` along its numbered steps (stage, plan, apply, junction) while doing it.
 - **Size:** M
 
-### Low: the five test.sh files each carry their own harness
-
-- **Where:** `skills/distribute/test.sh`, `repo-facts/test.sh`, `repos-registry/test.sh`, `session-facts/test.sh`, `settings/test.sh`.
-- **Problem:** `ok`, `bad`, `check`, `git_`, `run`, `rc` and `has` are redefined in each file, and they have drifted (`has` is `grep -qx` in one, `-qxF` in another; `settings/test.sh` uses its own `expect` style; only some `check`s print out/err on failure).
-- **Why it matters:** fixes to the harness (for example, printing stderr on failure) reach one module's tests and not the others.
-- **Fix:** one `tools/test-lib.sh` (tests only run in the toolbox, so it need not be installed) sourced by each `test.sh`; move `settings/test.sh` onto it.
-- **Size:** S
 
 ### Low: Install-Workflow's `core` list duplicates the `tier: core` frontmatter
 
@@ -41,3 +34,52 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Why it matters:** a default changed in one place and not the other is silent for every key outside the defaults file.
 - **Fix:** move the remaining `workflow-settings.md` keys and their defaults into `skills/settings/defaults.md` (a heading per group), let `setup-workflow` read them from there, then generate the `CUSTOMISING.md` table from the defaults file.
 - **Size:** M
+
+## P2 session lanes (2026-12-03)
+
+### Low: distribute installs each skill's `test.sh`
+
+- **Where:** `skills/distribute/distribute.sh` (copies each skill folder whole with `cp -R`).
+- **Problem:** the fixture tests (`skills/*/test.sh`) are installed into home and global skill folders. Since `chore/test-lib` they source `../../tools/test-lib.sh`, which no install has, so an installed copy can't run.
+- **Why it matters:** dead files in every install, and a reader of an installed skill folder may try to run one.
+- **Fix:** distribute skips `test.sh` (and any other test-only file a folder names), with a fixture case.
+- **Size:** S
+
+## P2-g first `/map-repo` run on the toolbox (2026-12-03)
+
+15 drift items in `docs/agents/repo-map.md`, grouped.
+
+### Low: index `README.md` files outside `skills/` break the naming rule
+
+- **Where:** `beta/README.md`, `docs/adr/README.md`, `notes/README.md`, `workspace/research/README.md`, `examples/poreader/README.md`.
+- **Problem:** decision 43 point 6 allows UPPERCASE only for well-known root files and `docs/LOG.md`; `map-repo` already exempts `skills/**/README.md`.
+- **Fix:** either allow `README.md` as a folder index everywhere (a `map-repo` exemption plus a line in decision 43's successor ADR), or rename them. Allowing is the smaller change.
+- **Size:** S
+
+### Low: UPPERCASE seeds and names in `templates/docs/`, `docs/REFACTOR.md`, `notes/trials/_template.md`
+
+- **Where:** `templates/docs/HANDOFF.md`, `PLAN.md`, `STATUS.md`, `templates/docs/phases/P-NN.md`; `docs/REFACTOR.md`; `notes/trials/_template.md`.
+- **Problem:** the state-file seeds and `REFACTOR.md` are UPPERCASE by convention (like `LOG.md`); `_template.md` and `P-NN.md` are placeholders, not slugs.
+- **Fix:** add these conventions to the exemptions (`docs/*.md` state files, `_template.md`, `P-NN.md`), or rename when P4 refit reworks the templates.
+- **Size:** S
+
+### Low: folders off the layout: `docs/explainers/`, `examples/`, `presets/`
+
+- **Where:** `layout.tsv` (toolbox and project rows).
+- **Problem:** `docs/explainers/` is `/pr-explainer`'s output folder in every project, but no layout row names it; `examples/` isn't in decision 43 point 5's list; `presets/` goes in P4.
+- **Fix:** add a `docs/explainers` row (`all`, not loaded); move or drop `examples/`; leave `presets/` to P4.
+- **Size:** S
+
+Also seen on the run: `workspace/specs/p2-b-evidence/` is live and due for `workspace/archive/specs/`.
+
+## P2-d Hooks review (2026-12-04)
+
+From the standards review of home's move onto the template hooks (home #18), filed by the first idea batch.
+
+### Low: the template hooks copy their settings and allow-list code
+
+- **Where:** `templates/.githooks/pre-commit` and `templates/.githooks/pre-push`.
+- **Problem:** both hooks carry the same `setting()` reader for `workflow-settings.md`, the same guarded-branch resolution (`origin/HEAD`, else `main_branch`, else `main`), the same `main_paths_file` load and prefix match, and the same refusal-message formatting. `pre-push` also runs two unrelated checks (guarded branch, private terms) in one ~100-line script.
+- **Why it matters:** a change to the settings format or the guard rule must be made twice, the same way, and every project carries both copies.
+- **Fix:** move the shared parts into one sourced helper next to the hooks (for example `.githooks/lib.sh`), copied with them by the installer; `githooks-test.sh` keeps covering both hooks unchanged.
+- **Size:** S
