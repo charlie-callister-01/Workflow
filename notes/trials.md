@@ -9,3 +9,4 @@ A trial ends with a verdict: **keep** (move the beta copy over production, tag a
 | AGENTS.md as the main file (decision 0006) | 2026-11-23 | keep | [agents-md-main-file.md](trials/agents-md-main-file.md) |
 | P1 Move to home | - | bundle record, no gate | [p1-move-to-home.md](trials/p1-move-to-home.md) |
 | P2 Module kit and evidence | - | bundle record, no gate | [p2-module-kit-and-evidence.md](trials/p2-module-kit-and-evidence.md) |
+| P3 Session loop | - | bundle record, no gate | [p3-session-loop.md](trials/p3-session-loop.md) |
