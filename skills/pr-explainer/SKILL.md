@@ -1,6 +1,6 @@
 ---
 name: pr-explainer
-description: "[wf] Build a teacher-and-senior-engineer HTML explainer for the current branch's changes (plain-language what/why, technical why, wider system, testing guide, next steps, diagrams), save it to the explainer folder and publish it as a shareable page where the agent can. Called by /open-pr for code PRs, or on request."
+description: "[wf] Build a teacher-and-senior-engineer HTML explainer of the current branch (what/why, technical why, wider system, testing guide, next steps, diagrams), save it to the explainer folder and publish it as a page. Called by /open-pr for code PRs."
 tier: optional
 needs: optional, for publishing: an agent that can publish a page (Claude Code's Artifacts on claude.ai) and its design and diagramming guidance (the artifact-design and artifact-diagramming skills)
 ---

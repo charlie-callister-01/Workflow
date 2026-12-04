@@ -4,7 +4,7 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 
 ## Start here
 1. Start the session in the home repo with `/start-session Workflow`: one `session-facts` call fetches, checks the branch is current and gives the next step from the session note, the active map or the top LOG line. This repo keeps no skill copies; the session skills come from home. It is one project among others and no longer acts as home (P1-j).
-2. What the toolbox is and where it's up to: `README.md`. Set up a project: `SETUP.md`. Use it in a project: `USING.md`. Develop the toolbox: `DEVELOPING.md`. Settings and knobs: `CUSTOMISING.md`. Future plans: `notes/ideas.md`; roadmap: `workspace/roadmap.md` (systems map: `guides/systems-map.md`).
+2. What the toolbox is and where it's up to: `README.md`. Set up a project: `SETUP.md`. Use it in a project: `USING.md`. Develop the toolbox: `DEVELOPING.md`. Settings and knobs: `CUSTOMISING.md`. Future plans: `notes/ideas.md`; roadmap: `workspace/roadmap.md` (read only the active phase's section and the row you need, never the whole file; systems map: `guides/systems-map.md`).
 3. Workflow settings: `docs/agents/workflow-settings.md` (preset `lite`, platform `github`).
 
 ## Repo map

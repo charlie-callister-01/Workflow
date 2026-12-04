@@ -48,7 +48,7 @@ Slow and tested, so the workflow never gets overwhelming. Agreed 2026-11-22; the
 
 The plan for v2 is [workspace/roadmap.md](workspace/roadmap.md): five phases, each a set of module slices with a route, a status and a finish condition. How the systems fit together: [guides/systems-map.md](guides/systems-map.md). The wayfinder map that produced it is archived in `workspace/archive/maps/toolbox-roadmap/`.
 
-To pick up the next slice, take the first `not started` row in the current phase and start it by its route (spec, map or small change). A roadmap refresh (reorder, add, remove, mark done) is a small change to that file.
+Read only the active phase's section of the roadmap (and the row you need), not the whole file. To pick up the next slice, take the first `not started` row in the current phase and start it by its route (spec, map or small change). A roadmap refresh (reorder, add, remove, mark done) is a small change to that file.
 
 It picks the first open ticket (or name one), works it with you, records the answer and updates the map. One ticket per session.
 

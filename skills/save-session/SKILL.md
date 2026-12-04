@@ -5,19 +5,19 @@ disable-model-invocation: true
 tier: core
 ---
 
-**Session project:** the repo named in the conversation (a name, or its `short` from an `## Other repos` table); else the current folder if it has `docs/agents/workflow-settings.md`; else ask. Never guess between two repos. Make the first line of your output `Session project: <name> (<path>)`. Every git command is `git -C <path>`. `session-facts` is a script folder next to this skill's folder (`sh <this skill's folder>/../session-facts/session-facts.sh`). Without it: write the note at `workspace/sessions/<branch with / replaced by ->.md` and the LOG line (`## YYYY-MM-DD: <words>` at the top of `docs/LOG.md`) by hand, then commit and push with plain `git`. `<main>` is the `main_branch:` line of the facts output (git's answer), never the `main_branch` setting.
+**Session project:** the repo named in the conversation (a name, or its `short` from an `## Other repos` table); else the current folder if it has `docs/agents/workflow-settings.md`; else ask. Never guess between two repos. Make the first line of your output `Session project: <name> (<path>)`. Every git command is `git -C <path>`. `session-facts` is a script folder next to this skill's folder (`sh <this skill's folder>/../session-facts/session-facts.sh`). Without it, write the note at `workspace/sessions/<branch with / replaced by ->.md` and the LOG line (`## YYYY-MM-DD: <words>` at the top of `docs/LOG.md`) by hand and commit and push with plain `git`. `<main>` is the `main_branch:` line of the facts output (git's answer), never the `main_branch` setting.
 
 1. **Read.** `session-facts <path>`: take `branch`, `note` and `log`.
-   - **No session branch** (the branch is `<main>`, or HEAD is detached): make one first, `git -C <path> switch -c chore/<slug>`, where `<slug>` is two to four kebab-case words for this session's work (add `-2` if the name is taken). Uncommitted work comes with it; nothing is committed to `<main>`. Say the branch name in the report. If `<main>` has local commits that `origin/<main>` lacks, they move onto the new branch and are pushed with the save; say so.
-2. **Note words.** Write `session-note.md` (in the `session-facts` folder) for this branch to a temp file: five headings, one `Next:` line, one `Check:` line (the check itself, or the path to the ticket or spec that holds it). If a note exists (`note:` is a path), start from it and update it. Point to facts git or the platform hold (branches, PRs, commits, `dirty`); never copy them in. About 15 lines.
-3. **LOG words.** One line of words only (the script adds `## <today>:`). A save on the same day replaces that day's line, so the words cover the whole day's work on this branch so far, not just what changed since the last save.
+   - **No session branch** (the branch is `<main>`, or HEAD is detached): first `git -C <path> switch -c chore/<slug>`, `<slug>` being two to four kebab-case words for this session's work (add `-2` if taken). Uncommitted work comes with it; nothing is committed to `<main>`. Say the branch name in the report. Local `<main>` commits that `origin/<main>` lacks move onto the new branch and are pushed with the save; say so.
+2. **Note words.** Write `session-note.md` (in the `session-facts` folder) for this branch to a temp file: five headings, one `Next:` line, one `Check:` line (the check itself, or the path to the ticket or spec that holds it). If a note exists (`note:` is a path), start from it and update it. Point to facts git or the platform hold (branches, PRs, commits, `dirty`), never copy them. About 15 lines.
+3. **LOG words.** One line of words only (the script adds `## <today>:`). A same-day save replaces that day's line, so the words cover the whole day's work on this branch, not just the change since the last save.
 4. **Save.** `session-facts <path> save --note <temp file> --log "<words>"`.
 5. **Report.** Show its `commit:` and `push:` lines. If `push: failed (...)`: say the commit is kept and not pushed. List anything still uncommitted (`git -C <path> status --short`).
-6. Say plainly: "Safe to clear." Nothing else: no branch sweeps, no reminders.
+6. Say "Safe to clear." Nothing else: no branch sweeps, no reminders.
 
 ## Verification
 
-Run before reporting done; fix a failure, don't report past it.
+Run before reporting done; fix a failure.
 
 | Check | Pass condition |
 |---|---|
