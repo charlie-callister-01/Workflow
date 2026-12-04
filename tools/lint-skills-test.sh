@@ -66,6 +66,15 @@ check "identical session-project paragraphs pass" 'rc 0 && [ -z "$out" ]'
 printf '**Session project:** drift. Every git command is `git -C <path>`.\n' >> "$r/skills/open-pr/SKILL.md"; sed -i 's/same\./drift./' "$r/skills/open-pr/SKILL.md"; run "$r"
 check "a differing session-project paragraph fails" 'rc 1 && echo "$out" | grep -q "open-pr/SKILL.md: session-project paragraph differs"'
 
+r=$tmp/tsv; skill "$r" skills bad other "$good"; skill "$r" skills wide wide "$(mk 300)"; skill "$r" skills fine fine "$good"
+capture sh "$lint" --tsv "$r"; out=$(cat "$tmp/out")
+check "--tsv: one folder<TAB>error<TAB>message line, exit 1" 'rc 1 && [ "$(echo "$out" | grep -c "^skills/bad	error	name .other. does not match folder .bad.$")" = 1 ]'
+check "--tsv: a warning is a warning line; clean skills print nothing" '[ "$(echo "$out" | grep -c "^skills/wide	warning	description is 300")" = 1 ] && ! echo "$out" | grep -q "fine"'
+r=$tmp/tsvwarn; skill "$r" skills wide wide "$(mk 300)"; capture sh "$lint" --tsv "$r"; out=$(cat "$tmp/out")
+check "--tsv: warnings alone keep exit 0" 'rc 0 && echo "$out" | grep -q "^skills/wide	warning	"'
+capture sh "$lint" --tsv "$tmp/nonexistent"
+check "--tsv: bad root still exits 2" 'rc 2'
+
 capture sh "$lint" "$tmp/nonexistent"
 check "bad root exits 2" 'rc 2'
 

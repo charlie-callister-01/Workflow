@@ -37,7 +37,7 @@ The source is always `origin/main` after a `git fetch`, read with `git archive`,
   | `code-review` | `pocock-code-review` |
   | `research` | `pocock-research` |
 
-- **Lint refusal** (toolbox skills only, home and global alike; Pocock's are never linted): each source tree (`origin/main`, and the `--beta` branch) is checked with the `tools/lint-skills` read from that same tree, so a stale working tree cannot change the verdict. A skill with a lint failure is refused: not copied, an installed copy stays as it was (and in the manifest), the plan shows `refuse: <skill> (<first lint message>)`, and the run does everything else, then exits 1. Warnings never refuse. `--dry-run` shows the refuse lines and exits 1 too. A source with no `tools/lint-skills` (an older commit) prints one `lint: skipped for <ref> ...` line and is not checked.
+- **Lint refusal** (toolbox skills only, home and global alike; Pocock's are never linted): each source tree (`origin/main`, and the `--beta` branch) is checked with the `tools/lint-skills` read from that same tree, so a stale working tree cannot change the verdict. A skill with a lint failure is refused: not copied, an installed copy stays as it was (and in the manifest), the plan shows `refuse: <skill> (<first lint message>)`, and the run does everything else, then exits 1. Warnings never refuse. The lint is read through `tools/lint-skills --tsv`; if it exits with anything but 0 or 1 (a crash, a bad root), the run stops with `lint-skills failed for <ref> (exit N)`, exit 1, nothing installed. `--dry-run` shows the refuse lines and exits 1 too. A source with no `tools/lint-skills` (an older commit) prints one `lint: skipped for <ref> ...` line and is not checked.
 
 ## Copy plan and manifest
 
