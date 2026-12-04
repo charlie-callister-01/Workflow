@@ -71,3 +71,15 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 - **Size:** S
 
 Also seen on the run: `workspace/specs/p2-b-evidence/` is live and due for `workspace/archive/specs/`.
+
+## P2-d Hooks review (2026-12-04)
+
+From the standards review of home's move onto the template hooks (home #18), filed by the first idea batch.
+
+### Low: the template hooks copy their settings and allow-list code
+
+- **Where:** `templates/.githooks/pre-commit` and `templates/.githooks/pre-push`.
+- **Problem:** both hooks carry the same `setting()` reader for `workflow-settings.md`, the same guarded-branch resolution (`origin/HEAD`, else `main_branch`, else `main`), the same `main_paths_file` load and prefix match, and the same refusal-message formatting. `pre-push` also runs two unrelated checks (guarded branch, private terms) in one ~100-line script.
+- **Why it matters:** a change to the settings format or the guard rule must be made twice, the same way, and every project carries both copies.
+- **Fix:** move the shared parts into one sourced helper next to the hooks (for example `.githooks/lib.sh`), copied with them by the installer; `githooks-test.sh` keeps covering both hooks unchanged.
+- **Size:** S
