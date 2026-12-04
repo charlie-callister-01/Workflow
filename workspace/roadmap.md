@@ -1,6 +1,6 @@
 # Roadmap
 
-v1, 2026-12-01; refreshed 2026-12-03 at the end of P1. This is how the toolbox gets from v1 (tag `v1.0`, [notes/v1.md](../notes/v1.md)) to v2. It is the destination of the toolbox roadmap map, archived at [archive/maps/toolbox-roadmap/](archive/maps/toolbox-roadmap/map.md). Each decision is held in its ticket and its ADR, and this page only links to them ([decision 0023](../docs/adr/0023-roadmap-home-first.md) for the choices made here). How the systems fit together: [guides/systems-map.md](../guides/systems-map.md). Where things live: [docs/agents/repo-map.md](../docs/agents/repo-map.md) (generated) and [decision 0022](../docs/adr/0022-agent-workspace-replaces-scratch.md).
+v1, 2026-12-01; refreshed 2026-12-03 at the end of P1 and 2026-12-04 at the end of P2. This is how the toolbox gets from v1 (tag `v1.0`, [notes/v1.md](../notes/v1.md)) to v2. It is the destination of the toolbox roadmap map, archived at [archive/maps/toolbox-roadmap/](archive/maps/toolbox-roadmap/map.md). Each decision is held in its ticket and its ADR, and this page only links to them ([decision 0023](../docs/adr/0023-roadmap-home-first.md) for the choices made here). How the systems fit together: [guides/systems-map.md](../guides/systems-map.md). Where things live: [docs/agents/repo-map.md](../docs/agents/repo-map.md) (generated) and [decision 0022](../docs/adr/0022-agent-workspace-replaces-scratch.md).
 
 This is a living document. A **roadmap refresh** (reorder, add, remove, mark done) is a small change made here, and one is due at the end of every phase to re-cut the scope of the phases after it from how fast the slices actually ran. A question that can't be listed yet gets a new map ([decision 0021](../docs/adr/0021-maps-close-into-a-destination.md)).
 
@@ -68,16 +68,25 @@ Order (P1 refresh, 2026-12-03): P2-j first, then P2-b, since P2-d and P2-g wait 
 
 **Finish:** the markers file has a row for every home session since P2-b went live, and the trial template exists.
 **Not doing:** changes to what projects carry, apart from the hooks template.
+**Done 2026-12-04:** both finish conditions hold (the markers sweep of 2026-12-04 added every finished home session, 32 rows in all; `notes/trials/_template.md` exists), and every slice has a line in the [bundle record](../notes/trials/p2-module-kit-and-evidence.md). Ten slices (P2-h dropped into P5) took two days, run in parallel lanes. Phase review: a bounded thermo-nuclear review over the P2 diff plus an architecture review, findings in [`docs/REFACTOR.md`](../docs/REFACTOR.md).
 
 ## P3 Session loop
 
-The day-to-day loop, trialled in this repo first. Sliced at the roadmap refresh that closes P2.
+The day-to-day loop, trialled in this repo first. Sliced at the P2 refresh (2026-12-04).
 
-| Module | Slices | From | Notes |
-|---|---|---|---|
-| Shipping | 3 | 15 | `pr-facts` and `sync-main` as views over repo facts, `ci-watch` (off without CI) through the platform adapters; `ship.*` defaults in the settings module's defaults file; Show for docs, Ask for code; the three-question check (05); Shipping guide |
-| Session bookends | 2 | 39 | `/end-session` rework with the lesson question; STATUS / HANDOFF migration; `docs/LOG.md merge=union`; home `status` script |
-| Token trimming (ratchet task under Evidence) | - | [20](archive/maps/toolbox-roadmap/decisions/20-what-can-be-measured.md), 34 | session skills trimmed and descriptions cut to about two lines, measured with P2-b's markers |
+Pace: P1 ran 11 slices in three days, P2 ten in two, so P3's nine slices are sized for about three days of lanes. Decisions the slices wait on are tickets in the [P3 decisions map](maps/p3-decisions/map.md) ([0026](../docs/adr/0026-decision-backlog-is-a-map.md)). Order: P3-a first (Shipping and Bookends read settings and branch facts through it); P3-g, P3-h and P3-i in any gap; P3-e waits on map ticket 05.
+
+| # | Slice | From | Depends on | Route | Status |
+|---|---|---|---|---|---|
+| P3-a | **Refactor highs 2**: one settings module every reader uses (hooks, `repos-registry`, `New-AzurePr.ps1`; a key read at a revision or the working tree, with defaults and Checks; the hooks get an installed copy of its parser) and one branch-policy module (the guarded branch and the `main_paths_file` allow-list, for the hooks, `repo-facts` and `session-facts`; settles the `main_branch` setting's role); fixture tests move to the modules' interfaces | architecture review 2026-12-04 (candidates 1, 2), [`docs/REFACTOR.md`](../docs/REFACTOR.md) | P2 | spec | not started |
+| P3-b | **Shipping 1**: `pr-facts` and `sync-main` as views over repo facts | 15 | P3-a | spec (Shipping) | not started |
+| P3-c | **Shipping 2**: `ci-watch` (off without CI) through the platform adapters, which become complete adapters (github, azure, override: every operation, `pr_state` included); `ship.*` defaults in the settings defaults file | 15, architecture review (candidate 5) | P3-b | spec (Shipping) | not started |
+| P3-d | **Shipping 3**: Show for docs, Ask for code; the three-question check (05); Shipping guide | 15, 05 | P3-c | spec (Shipping) | not started |
+| P3-e | **Bookends 1**: `/end-session` rework with the lesson question; LOG lines in every repo touched if map ticket 05 says so | 39 | P3-a, map 05 | small change | not started |
+| P3-f | **Bookends 2**: STATUS / HANDOFF migration; `docs/LOG.md merge=union`; home `status` script; a "markers due" line in `session-facts` when the last sweep is over 3 weeks old (transcripts are kept 30 days) | 39, P2-b bundle line | P3-e | small change | not started |
+| P3-g | **Token trimming** (ratchet task under Evidence): session skills trimmed and the six descriptions `lint-skills` warns about cut to about two lines; sessions read only the active roadmap rows; measured with P2-b's markers | [20](archive/maps/toolbox-roadmap/decisions/20-what-can-be-measured.md), 34, `notes/ideas.md` | - | small change | not started |
+| P3-h | **Lane rules**: one brief template for implementer and reviewer subagents: split a brief with more than about two pieces, Windows shell rules (one foreground run, no sleep-polling, no cosmetic fixes after green), the Write tool for file content instead of heredocs, a time bound for reviewers, implementers keep the roadmap row current; map tickets 01 and 03 may add to it | `notes/ideas.md` (five ratchet ideas, 2026-12-03) | - | small change | not started |
+| P3-i | **Batch helper**: the idea batch applies an approved table without a hand-written inserter, and an outdated-ideas check flags lines already covered by later work or retired | P2-i bundle line, map 08, 0026 | map 08 | small change | not started |
 
 **Finish:** the last 10 LOG lines in this repo and home come from sessions on the v2 loop.
 **Not doing:** project setup changes.
@@ -88,12 +97,12 @@ What a project carries, trialled in the trial project. Built in this order. Ends
 
 | Module | Slices | From | Notes |
 |---|---|---|---|
-| Refit and migrations | 1 | [23](archive/maps/toolbox-roadmap/decisions/23-update-workflow.md), 17 | `Install-Workflow.ps1` and refit's copy step join the distribution module; update path, migration files; the v2 migration for older projects: project skill copies and bare `CLAUDE.md` shims removed (06), `.scratch/` moved, `.gitattributes merge=union` added (39) |
+| Refit and migrations | 1 | [23](archive/maps/toolbox-roadmap/decisions/23-update-workflow.md), 17 | `Install-Workflow.ps1` and refit's copy step join the distribution module; update path, migration files; the v2 migration for older projects: project skill copies and bare `CLAUDE.md` shims removed (06), `.scratch/` moved, `.gitattributes merge=union` added (39). From the 2026-12-04 architecture review (candidates 3, 4): one plan-then-apply distribution module with a policy per target (home, global, project), `Install-Workflow.ps1` a launcher like `Install-GlobalSkills.ps1`; installs take every script folder a skill calls, so the session skills' fallback prose is deleted |
 | Seeds | 2 | [37](archive/maps/toolbox-roadmap/decisions/37-seed-files.md), [07](archive/maps/toolbox-roadmap/decisions/07-repo-profile.md) | `beta/seeds/`, one setup questionnaire, the placeholder scan at the end of setup and refit; Working rules in the `AGENTS.md` template (05); then `presets/` deleted by migration |
-| Routing | 3 | 34, [13](archive/maps/toolbox-roadmap/decisions/13-change-flows.md), [14](archive/maps/toolbox-roadmap/decisions/14-after-wayfinder.md) | flow table in `AGENTS.md`, `docs/agents/change-flows.md` with "who starts" per skill, `flow` script in home (a caller of the settings module), model tiers; Scope block at plan (05); the `plan.review: design-review` trial; wayfinder offered by the signal table; closing steps in the tracker doc; Flows and routing guide |
+| Routing | 3 | 34, [13](archive/maps/toolbox-roadmap/decisions/13-change-flows.md), [14](archive/maps/toolbox-roadmap/decisions/14-after-wayfinder.md) | flow table in `AGENTS.md`, `docs/agents/change-flows.md` with "who starts" per skill, `flow` script in home (a caller of the settings module), model tiers; Scope block at plan (05); the `plan.review: design-review` trial; wayfinder offered by the signal table; closing steps in the tracker doc; Flows and routing guide; model tiering by task (light models for narrow, well-specced work, the main model for planning and reviews; `notes/ideas.md`) |
 | Workspace | 1 | 43, 10, [40](archive/maps/toolbox-roadmap/decisions/40-icm-findings.md) | `workspace/` with routing files and planning folders; the tracker doc template pointing Pocock's skills at it |
 | CI skip-docs template | 1 | 09 | `paths` filter or "changes" job keyed on `code_pattern`, cancel-in-progress, Linux runners; `ci.skip_docs` at setup and refit |
-| Remaining guides | 1 | 10 | a guide for every promoted module |
+| Remaining guides | 1 | 10 | a guide for every promoted module; the full toolbox docs refresh (v1 material archived, directory shape reworked; `notes/ideas.md`) |
 
 **Finish:** the trial project was set up the v2 way and has run one full feature through it, and one older project has been refitted to v2 by its migration; tag `v2.0`.
 **Not doing:** team seeds, Azure-specific extras beyond the CI template.
@@ -112,6 +121,7 @@ Ships as v2.x, no new tag.
 | Knowledge export | 10 | `research.ask_knowledge`, research pushed to the knowledge repo with a source stamp |
 | Unattended runs and sandboxes | [29](archive/maps/toolbox-roadmap/decisions/29-owner-notes-three-workflows.md) | research first: where `/goal` and loops run (cloud, dev container, WSL2) |
 | GitHub-issue route into home's inbox | 41 | optional platform route |
+| Lane runner | `notes/ideas.md` (P2 refresh) | research first: a lighter main chat for parallel lanes (lanes report to a file or a lane-runner session), grilling in parallel with implementation, and the cause of background agents' "Invalid tool parameters" failures |
 
 ## Later
 
