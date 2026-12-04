@@ -3,6 +3,7 @@
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
 ## 2026-12-04
+- P2-i Idea batch live: the first batch routed the whole inbox (40 lines; `notes/ideas.md`, `docs/REFACTOR.md`, home #20, the private app #70) and cleared it; spec Done-when ticked, bundle record line with the first tier-trial result (7 of 40 changed), roadmap row P2-i `live`. Why: the last P2-i check ran, so every P2 slice is now live.
 - P2-d Hooks live: home moves onto the template hooks (home #18: `.githooks/` copied, `main_paths_file: scripts/main-paths`, `pre-commit-test.sh` retired); ticket 3 closed, its note on pre-change worktrees corrected (they keep their old hooks rather than being refused); spec Done-when ticked, bundle record line, roadmap row P2-d `live`. Why: the last P2-d ticket merged and every Done-when check ran.
 
 ## 2026-12-03

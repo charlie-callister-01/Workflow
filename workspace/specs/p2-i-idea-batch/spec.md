@@ -53,10 +53,10 @@ One file each in [`03-tickets/`](03-tickets), each with its own Sonnet implement
 
 ## Done when
 
-- [ ] Ticket 1 merged; `idea-test.sh` and `main-commit-test.sh` pass, mutation-checked.
-- [ ] Tickets 2 and 3 merged; `lint-skills` and the settings test pass.
-- [ ] Check: the first real batch over the 2026-12-03 inbox ran: one table, the owner's answer applied, `idea --check` exit 0 on every ideas file touched, the duplicate merged, the routed lines gone from the inbox and the held ones still there.
-- [ ] P2 bundle record line; roadmap row P2-i `live`.
+- [x] Ticket 1 merged; `idea-test.sh` and `main-commit-test.sh` pass, mutation-checked.
+- [x] Tickets 2 and 3 merged; `lint-skills` and the settings test pass.
+- [x] Check: the first real batch over the 2026-12-03 inbox ran: one table, the owner's answer applied, `idea --check` exit 0 on every ideas file touched, the duplicate merged, the routed lines gone from the inbox and the held ones still there.
+- [x] P2 bundle record line; roadmap row P2-i `live`.
 
 ## Not doing
 
