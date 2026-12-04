@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-04: /idea hook fixed for the batch (home #17); P2 closed, roadmap refreshed and P3 sliced (#111-#113); then P3 run in paired lanes, grilling beside Sonnet implementers: map tickets 01, 02, 03, 05, 08 resolved and P3-j Agent-callable skills added (PR #114, PR #116); P3-a Refactor highs 2 spec agreed after a codebase-design check (PR #115); distribute lint gate fixed (PR #117); P3-g Token trimming (PR #118), P3-h Lane rules with the ratchet that implementers never edit shared plan files (PR #119) and P3-i Batch helper (PR #120) merged after two-axis reviews and fix-ups; P3-a ticket 01 (policy.sh get) built on feature/p3-a-refactor-highs-2, its New-AzurePr dry run passed; session saved (PR #121). Next: P3-a ticket 02 (guarded-branch) beside grilling map tickets 04, 06, 07.
+
 ## 2026-12-04: /idea hook fixed for the batch (home #17); P2-d and P2-i live, every P2 slice live (#111); first /idea batch routed all 40 inbox lines; P2 closed and roadmap refreshed (#112): P3 sliced P3-a to P3-i, P3 decisions map with eight tickets and ADR 0026, architecture and phase reviews in REFACTOR; next spec P3-a and grill map ticket 05.
 
 ## 2026-12-04: /idea hook fixed for the batch (home #17); P2-d ticket 3 reviewed and merged (home #18), P2-d live; first /idea batch routed all 40 inbox lines (home #20, #70; five decision rows and the owner's pipeline idea parked for the refresh), P2-i live; every P2 slice live; session PR #111 opened; next merge #111, then the P2 refresh.
