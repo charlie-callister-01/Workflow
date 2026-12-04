@@ -22,6 +22,7 @@ Charlie's toolbox for a software development and AI workflow: Claude Code skills
 
 ## Workflow (preset: lite, see presets/lite.md)
 - Branch `feature/<name>`, `chore/` or `fix/`; never commit to `main`. Commits: `type(scope): message`.
+- A spec or ticket isn't finished until it has a `Check:` line (`verify.check_line`). Subagent briefs: `docs/agents/briefs.md`.
 - Change -> `/open-pr` (PR via `gh`) -> Charlie merges: squash for notes/docs, merge commit for `skills/`, `tools/`, `templates/`.
 - Every change to the toolbox gets a `CHANGELOG.md` line; a real trade-off also gets `docs/adr/NNNN-*.md`.
 - `/save-session` before a `/clear` (session note and LOG line, committed and pushed); `/end-session` folds the note into one line in `docs/LOG.md` once the branch has a PR.
