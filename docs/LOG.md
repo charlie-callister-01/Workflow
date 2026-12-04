@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-04: /idea hook fixed for the batch (home #17); P2-d ticket 3 reviewed and merged (home #18), P2-d live; first /idea batch routed all 40 inbox lines (home #20, #70; five decision rows and the owner's pipeline idea parked for the refresh), P2-i live; every P2 slice live; session PR #111 opened; next merge #111, then the P2 refresh.
+
 ## 2026-12-03: P1 closed (#90); P2 run as parallel lanes (Sonnet implementers in worktrees, two reviewers per detail PR): P2-b, P2-f, P2-j, P2-c, P2-a, P2-k, P2-e live earlier; test-lib refactor (#106); P2-i grilled and built (home #15, #105, #110), first batch left; P2-d grilled, hooks in the toolbox, home and three projects (#107, #109, Fitness-App #37, knowledge #1, #69, Fitness-App ruleset), home ticket 3 implemented and pushed, awaiting review and PR; P2-g grilled, built and live (#108, home #16, map regenerated); end-of-day retro filed to the inbox; next P2-d ticket 3, the first /idea batch, then the P2 refresh.
 
 ## 2026-12-02: P1-j Home C switch-over live and P1-h Session note passed (PRs #84, #85, home #6); P1-k Home D, ideas, next, starting with a grilling against decision 41.
