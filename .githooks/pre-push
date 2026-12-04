@@ -1,11 +1,11 @@
 #!/bin/sh
 # pre-push: two checks on the commits being pushed.
 #
-# 1. Guarded branch: refuse a push to it unless every pushed commit touches only folders
-#    listed in the main_paths_file setting (default: no file, no exceptions).
+# 1. Guarded branch: refuse a push to it unless every pushed commit changes only paths
+#    the allow-list permits (policy.sh check; default: no allow-list, no exceptions). Merge commits are read with --cc.
 #    Guarded branch: policy.sh guarded-branch (origin/HEAD, else the main_branch setting, else
-#    main, else master); none found: the push is refused. main_paths_file: folder prefixes, one per line, # comments, relative to the
-#    repo root.
+#    main, else master); none found: the push is refused. The allow-list: folders, exact files,
+#    append-only entries; see skills/settings/README.md.
 # 2. Private terms, only when the private_terms_check setting is on (default off): refuse a
 #    push whose new commits mention a term in the deny-list. The deny-list is $PRIVATE_TERMS,
 #    else the file named by the private_terms_file setting (no default; a relative path is from the repo root, for
@@ -25,9 +25,7 @@ root=$(git rev-parse --show-toplevel) || exit 0
 
 guard=$(policy_guarded_branch "$root") || { echo "pre-push: refusing to push: no main branch found (no origin/HEAD, main_branch setting, main or master)." >&2; exit 1; }
 
-list=$(policy_get "$root" main_paths_file)
-allowed=
-[ -n "$list" ] && allowed=$(tr -d '\r' < "$root/$list" 2> /dev/null | sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//' | awk 'NF { if (substr($0, length($0)) != "/") $0 = $0 "/"; print }')
+allowed=$(policy_allowed_list "$root")
 
 terms_file=
 patterns=$(mktemp) || exit 1
@@ -64,9 +62,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   for c in $commits; do
     short=$(git rev-parse --short "$c")
     if [ -n "$guarded" ]; then
-      git diff-tree -r --root --no-commit-id --name-only --no-renames -z "$c" | tr '\0' '\n' | awk -v list="$allowed" -v s="$short" '
-        BEGIN { n = split(list, a, "\n") }
-        NF { for (i = 1; i <= n; i++) if (a[i] != "" && index($0, a[i]) == 1) next; print "  " s ": " $0 }' >> "$badmain"
+      policy_check "$root" "$c^" "$c" | sed "s/^/  $short: /" >> "$badmain"
     fi
     [ -s "$patterns" ] || continue
     { git log -1 --format=%B "$c"
@@ -78,7 +74,7 @@ done
 status=0
 if [ -s "$badmain" ]; then
   if [ -n "$allowed" ]; then
-    echo "pre-push: refusing to push to $guard; only $(printf '%s' "$allowed" | tr '\n' ' ' | sed 's/ $//; s/ /, /g') may change there. Outside them:" >&2
+    echo "pre-push: refusing to push to $guard; only $allowed may change there. Outside them:" >&2
   else
     echo "pre-push: refusing to push to $guard. Changed:" >&2
   fi

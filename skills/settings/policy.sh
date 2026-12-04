@@ -8,11 +8,14 @@
 #   policy_resolve <key> [flow]          print "value<TAB>source" from $policy_all
 #   policy_guarded_branch <repo-top>     print the branch to guard; return 1 when none is found
 #                                        (origin/HEAD, else main_branch, else main, else master)
+#   policy_check <repo-top> --staged | <old> <new>   print one refusal line per path the allow-list
+#                                        (main_paths_file) does not allow; nothing, return 0 when allowed
+#   policy_allowed_list <repo-top>       the allow-list as one line, for a refusal message
 # parse.awk and defaults.md are found in this script's folder: $POLICY_DIR if set, else the
 # folder of $0 (right for a hook or a script that sits next to it). A missing defaults.md is
 # skipped, so a copy without it still resolves Checks and workflow-settings.
 # Run mode: exit 0 done (an unset key prints nothing), 1 not a folder or not a git repo, 2 usage error,
-# 3 guarded-branch found no main branch (prints nothing; stderr says why).
+# 3 guarded-branch found no main branch (prints nothing; stderr says why); check: 0 allowed, 1 refused (lines on stdout).
 # See README.md.
 
 policy_tab=$(printf '\t')
@@ -87,7 +90,90 @@ policy_guarded_branch() {
   printf '%s\n' "$pg_b"
 }
 
+# The allow-list (the main_paths_file setting): one "mode<TAB>entry" line per entry, mode P (plain: a
+# folder prefix, or an exact file) or A (append-only: the entry is written "<path> append"). # comments,
+# blank lines and CRs are dropped. No setting or no file: nothing printed (no exceptions).
+policy_allow_entries() { # $1 = repo top
+  pa_list=$(policy_get "$1" main_paths_file)
+  [ -n "$pa_list" ] || return 0
+  tr -d '\r' < "$1/$pa_list" 2> /dev/null | sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//' | awk -v tab="$policy_tab" '
+    NF == 0 { next }
+    NF == 2 && $2 == "append" { print "A" tab $1; next }
+    { print "P" tab $0 }'
+}
+
+# policy_allowed_list <repo-top>: the entries as one line for a refusal message ("inbox/, docs/LOG.md
+# (append only)"); nothing when there are none.
+policy_allowed_list() {
+  policy_allow_entries "$1" | awk -F "$policy_tab" '
+    { s = s (NR > 1 ? ", " : "") $2 ($1 == "A" ? " (append only)" : "") }
+    END { if (s != "") print s }'
+}
+
+policy_check_lines() { # the refusal lines of policy_check (return 2: usage)
+  pc_top=$1; shift
+  pc_ent=$(policy_allow_entries "$pc_top")
+  pc_merge=
+  case "$#:${1:-}" in
+    1:--staged) pc_names=$(git -C "$pc_top" diff --cached --name-only --no-renames -z | tr '\0' '\n') ;;
+    2:*)
+      pc_old=$1; pc_new=$2
+      git -C "$pc_top" rev-parse -q --verify "$pc_old^{commit}" > /dev/null 2>&1 || pc_old=4b825dc642cb6eb9a060e54bf8d69288fbee4904
+      if [ "$(git -C "$pc_top" rev-list --parents -n 1 "$pc_new" | wc -w | tr -d ' ')" -gt 2 ]; then
+        pc_merge=1
+        pc_names=$(git -C "$pc_top" diff-tree --cc -r --no-commit-id --name-only --no-renames -z "$pc_new" | tr '\0' '\n')
+      else
+        pc_names=$(git -C "$pc_top" diff --name-only --no-renames -z "$pc_old" "$pc_new" | tr '\0' '\n')
+      fi ;;
+    *) return 2 ;;
+  esac
+  # Paths no plain entry allows, as "X<TAB>path" (no entry at all) or "A<TAB>path" (append-only entry).
+  pc_res=$(printf '%s\n' "$pc_names" | awk -v ent="$pc_ent" -v tab="$policy_tab" '
+    BEGIN { n = split(ent, E, "\n"); for (i = 1; i <= n; i++) { m[i] = substr(E[i], 1, 1); e[i] = substr(E[i], 3); sub(/\/$/, "", e[i]) } }
+    NF == 0 { next }
+    { v = "X"
+      for (i = 1; i <= n; i++) if (e[i] != "" && ($0 == e[i] || index($0, e[i] "/") == 1)) { if (m[i] == "P") { v = "P"; break } v = "A" }
+      if (v != "P") print v tab $0 }')
+  printf '%s\n' "$pc_res" | while IFS="$policy_tab" read -r pc_v pc_p; do
+    [ -n "$pc_p" ] || continue
+    if [ "$pc_v" = X ]; then printf '%s\n' "$pc_p"; continue; fi
+    if [ -n "$pc_merge" ]; then
+      git -C "$pc_top" diff-tree --cc -p --no-commit-id "$pc_new" -- "$pc_p" | awk '
+        /^diff --cc / { inh = 0; next }
+        /^@@@+ / { s = $0; sub(/[^@].*$/, "", s); np = length(s) - 1; inh = 1; next }
+        inh && substr($0, 1, np) ~ /-/ { bad = 1 }
+        END { exit bad }' || printf '%s (append only: a line was changed or removed)\n' "$pc_p"
+    else
+      if [ "${1:-}" = --staged ]; then pc_ns=$(git -C "$pc_top" diff --cached --numstat --no-renames -- "$pc_p")
+      else pc_ns=$(git -C "$pc_top" diff --numstat --no-renames "$pc_old" "$pc_new" -- "$pc_p"); fi
+      printf '%s\n' "$pc_ns" | awk -F "$policy_tab" 'NR == 1 && $1 ~ /^[0-9]+$/ && $2 == 0 { ok = 1 } END { exit !ok }' \
+        || printf '%s (append only: a line was changed or removed)\n' "$pc_p"
+    fi
+  done
+}
+
+# policy_check <repo-top> --staged | <old> <new>: may this change land on the guarded branch?
+# Prints nothing and returns 0 when allowed; else one line per refused path and returns 1 (2: usage).
+# --staged reads the index against HEAD; <old> <new> reads old..new (an <old> that is no commit, such as
+# the parent of a root commit, counts as the empty tree), and a merge <new> is read with --cc (what differs
+# from every parent). An entry allows a path when it is that path, or a folder (trailing slash or not)
+# holding it; an append-only entry allows it only when the change adds lines and removes none.
+policy_check() {
+  pc_out=$(policy_check_lines "$@"); pc_r=$?
+  [ "$pc_r" -eq 0 ] || return "$pc_r"
+  [ -z "$pc_out" ] || { printf '%s\n' "$pc_out"; return 1; }
+  return 0
+}
+
 policy_main() {
+  if [ "$#" -ge 3 ] && [ "$2" = check ]; then
+    [ -d "$1" ] || { echo "policy: not a folder: $1" >&2; return 1; }
+    policy_top=$(git -C "$1" rev-parse --show-toplevel 2> /dev/null) || { echo "policy: not a git repo: $1" >&2; return 1; }
+    shift 2
+    policy_check "$policy_top" "$@"; pm_rc=$?
+    [ "$pm_rc" -ne 2 ] || echo "usage: policy.sh <repo> check --staged | <old> <new>" >&2
+    return "$pm_rc"
+  fi
   if [ "$#" -eq 2 ] && [ "$2" = guarded-branch ]; then
     [ -d "$1" ] || { echo "policy: not a folder: $1" >&2; return 1; }
     policy_top=$(git -C "$1" rev-parse --show-toplevel 2> /dev/null) || { echo "policy: not a git repo: $1" >&2; return 1; }
@@ -95,7 +181,7 @@ policy_main() {
     return 0
   fi
   if [ "$#" -lt 3 ] || [ "$2" != get ] || [ "$#" -gt 4 ] || [ -z "$3" ]; then
-    echo "usage: policy.sh <repo> get <key> [flow] | policy.sh <repo> guarded-branch" >&2
+    echo "usage: policy.sh <repo> get <key> [flow] | guarded-branch | check --staged | <old> <new>" >&2
     return 2
   fi
   [ -d "$1" ] || { echo "policy: not a folder: $1" >&2; return 1; }

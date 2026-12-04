@@ -278,6 +278,58 @@ cp "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/inst/"
 capture sh "$tmp/inst/policy.sh" "$tmp/gb-head" guarded-branch
 check "guarded-branch: the installed copy answers the same" 'rc 0 && has trunk'
 
+# --- check: the allow-list (folder, exact file, append-only entry) and merges read with --cc
+mkdir -p "$tmp/ck/docs/agents" "$tmp/ck/inbox" "$tmp/ck/other" "$tmp/ck/notes"
+git_ -C "$tmp/ck" init -q -b main
+printf '%s\n' '- main_paths_file: paths.txt' > "$tmp/ck/docs/agents/workflow-settings.md"
+printf '# allowed\r\ninbox/\nnotes  # no slash: a folder\nexact.txt\ndocs/LOG.md append\r\n' > "$tmp/ck/paths.txt"
+printf 'one\ntwo\n' > "$tmp/ck/docs/LOG.md"; echo a > "$tmp/ck/exact.txt"; echo a > "$tmp/ck/other/x"
+git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm base
+ck() { capture sh "$sdir/policy.sh" "$tmp/ck" check "$@"; }
+echo n > "$tmp/ck/inbox/a"; echo n > "$tmp/ck/notes/b"; echo b >> "$tmp/ck/exact.txt"; printf 'one\ntwo\nthree\n' > "$tmp/ck/docs/LOG.md"
+git_ -C "$tmp/ck" add -A
+ck --staged; check "check --staged: folder, folder without slash, exact file and appended line all pass" 'rc 0 && [ ! -s "$tmp/out" ]'
+echo n > "$tmp/ck/other/y"; echo n > "$tmp/ck/exact.txt.bak"; git_ -C "$tmp/ck" add -A
+ck --staged; check "check --staged: one line per refused path (a sibling of an exact entry is not allowed)" 'rc 1 && [ "$(cat "$tmp/out")" = "exact.txt.bak
+other/y" ]'
+git_ -C "$tmp/ck" reset -q; rm "$tmp/ck/other/y" "$tmp/ck/exact.txt.bak"
+printf 'one\nTWO\nthree\n' > "$tmp/ck/docs/LOG.md"; git_ -C "$tmp/ck" add -A
+ck --staged; check "check --staged: a changed line in an append-only file is refused" 'rc 1 && has "docs/LOG.md (append only: a line was changed or removed)"'
+printf 'one\nthree\n' > "$tmp/ck/docs/LOG.md"; git_ -C "$tmp/ck" add -A
+ck --staged; check "check --staged: a removed line in an append-only file is refused" 'rc 1 && grep -q "^docs/LOG.md" "$tmp/out"'
+git_ -C "$tmp/ck" commit -qm "range"
+ck HEAD~1 HEAD; check "check <old> <new>: reads the commit pair" 'rc 1 && grep -q "^docs/LOG.md" "$tmp/out" && ! grep -q "inbox" "$tmp/out"'
+ck 0000000000000000000000000000000000000000 HEAD; check "check <old> <new>: an old that is no commit means the empty tree (a new append-only file is all added lines)" 'rc 1 && has other/x && ! grep -q "^docs/LOG.md" "$tmp/out"'
+ck HEAD HEAD; check "check <old> <new>: no change is allowed" 'rc 0 && [ ! -s "$tmp/out" ]'
+capture sh "$sdir/policy.sh" "$tmp/ck" check; check "check: no arguments is exit 2" 'rc 2'
+# merges: --cc shows only what differs from every parent
+git_ -C "$tmp/ck" checkout -q -b mside HEAD~1
+mkdir -p "$tmp/ck/inbox"; echo s > "$tmp/ck/inbox/s"; echo s > "$tmp/ck/conflict"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm side
+git_ -C "$tmp/ck" checkout -q main
+echo m > "$tmp/ck/conflict"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm mainside
+git_ -C "$tmp/ck" merge -q mside > /dev/null 2>&1
+echo both > "$tmp/ck/conflict"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm merged
+ck HEAD^ HEAD; check "check: a merge is read with --cc (the resolved path is refused, the merged-in inbox/s is not shown)" 'rc 1 && [ "$(cat "$tmp/out")" = conflict ]'
+git_ -C "$tmp/ck" checkout -q -b mside2
+echo t > "$tmp/ck/inbox/t"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm side2
+git_ -C "$tmp/ck" checkout -q main
+echo u > "$tmp/ck/inbox/u"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm mainside2
+git_ -C "$tmp/ck" merge -q --no-ff -m clean mside2 > /dev/null 2>&1
+ck HEAD^ HEAD; check "check: a merge with no conflict resolution prints nothing" 'rc 0 && [ ! -s "$tmp/out" ]'
+# no allow-list: everything refused; the installed copy answers the same
+mkdir -p "$tmp/ck2"; git_ -C "$tmp/ck2" init -q -b main; echo x > "$tmp/ck2/f"; git_ -C "$tmp/ck2" add -A
+capture sh "$tmp/inst/policy.sh" "$tmp/ck2" check --staged
+check "check: no main_paths_file means no exceptions (installed copy)" 'rc 1 && has f'
+cat > "$tmp/wrap3.sh" <<'W'
+POLICY_DIR=$1
+. "$1/policy.sh"
+git -C "$2" diff --cached --quiet
+policy_check "$2" --staged; echo "rc:$?"
+policy_allowed_list "$2"
+W
+capture sh "$tmp/wrap3.sh" "$sdir" "$tmp/ck"
+check "check sourced: policy_check and policy_allowed_list answer" 'has "rc:0" && has "inbox/, notes, exact.txt, docs/LOG.md (append only)"'
+
 # --- Drift: every key in defaults.md is a row in CUSTOMISING.md (the settings list the owner reads)
 root="$(cd "$(dirname "$script")/../.." && pwd)"
 defaults="$root/skills/settings/defaults.md"
