@@ -39,7 +39,8 @@ The Guide column links the module's guide where one is written, otherwise the de
 | `format_command` | (optional) | no | AGENTS.md | formatting gate | [0014](docs/adr/0014-verified-means-run-and-shown.md) |
 | `code_pattern` | `src/ tests/ tools/` plus build files | no | open-pr, `New-AzurePr.ps1` | what counts as code: explainer, review, merge type; lives only in `workflow-settings.md` (`-CodePattern` on the script overrides it for one run) | [0014](docs/adr/0014-verified-means-run-and-shown.md) |
 | `main_paths_file` | (unset: no exceptions) | yes | `.githooks/pre-commit`, `.githooks/pre-push` | a file of folder prefixes (one per line, `#` comments, relative to the repo root) that may change on the guarded branch (`origin/HEAD`, else `main_branch`, else `main`); everything else there is refused at commit and at push | P2-d Hooks (roadmap) |
-| `private_terms_check` | `off` | yes | `.githooks/pre-push` | `on`: refuse a push whose new commits mention a term in `$PRIVATE_TERMS`, else `../home/private-terms.txt` (no file, no check); leave off in a private repo, where the deny-list would refuse almost every push | P2-d Hooks (roadmap) |
+| `private_terms_check` | `off` | yes | `.githooks/pre-push` | `on`: refuse a push whose new commits mention a term in `$PRIVATE_TERMS`, else in the file `private_terms_file` names (no file, no check); leave off in a private repo, where the deny-list would refuse almost every push | P2-d Hooks (roadmap) |
+| `private_terms_file` | (unset: no private-terms check) | yes | `.githooks/pre-push` | the deny-list file for `private_terms_check`, one plain term per line; a relative path is from the repo root (for example `../home/private-terms.txt`); `$PRIVATE_TERMS` overrides it for one push; no default, so teammates, CI and machines without the file are unaffected | P3-a Refactor highs 2 (roadmap) |
 
 ### State files
 

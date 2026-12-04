@@ -9,7 +9,14 @@ It needs POSIX `sh`, `git` and `awk`, all of which come with Git for Windows.
 ```text
 sh skills/settings/settings.sh <repo> get <key> [flow] [--source]
 sh skills/settings/settings.sh <repo> in-force [--source]
+sh skills/settings/policy.sh <repo> get <key> [flow]
 ```
+
+`policy.sh` is the one resolution body (P3-a ticket 01); `settings.sh get` and `in-force` read through it, so they and every other caller give the same answer. It prints the value only (no `--source`), with the same exit codes. It can also be **sourced**: loading defines functions and does nothing else, then `policy_get <repo-top> <key> [flow]` prints the value (`policy_load` and `policy_resolve` are the pieces `settings.sh` uses for `in-force`). It finds `parse.awk` and `defaults.md` in its own folder: `$POLICY_DIR` if set, else the folder of `$0`, so a hook that sources it from its own folder needs nothing set. More operations (`guarded-branch`, `check`) come in the next P3-a tickets.
+
+### The installed copy
+
+A project has no `skills/` folder, so `templates/.githooks/` holds byte copies of `policy.sh`, `parse.awk` and `defaults.md`, and `Install-Workflow.ps1` copies them into the project's `.githooks/` with the hooks. Both hooks source `.githooks/policy.sh` for `main_branch`, `main_paths_file`, `private_terms_check` and `private_terms_file`; `tools/New-AzurePr.ps1` runs `sh .githooks/policy.sh <repo> get code_pattern` (`skills/settings/policy.sh` when run inside the toolbox). `defaults.md` is copied too, so the installed copy gives the same answers as the toolbox; a copy without it would still work, because `get` skips a missing defaults file. Change the module only in `skills/settings/`; `tools/githooks-test.sh` byte-compares each copy (the template's and this repo's own `.githooks/`) with the source and fails on any difference, so after an edit copy the three files into both folders.
 
 - `<repo>`: any folder inside the repo; its top level is used. `--source` may come anywhere after it.
 - `get` prints the resolved value, or nothing (exit 0) when the key is unset everywhere. With a `flow`, `key.flow` is tried before `key` (for example `get . review small-change` tries `review.small-change`, then `review`).
@@ -54,6 +61,6 @@ Called by: `repo-facts` (for every setting it reads, since P1-i ticket 02). `/op
 
 ## How to tell it's working
 
-- `sh skills/settings/test.sh` builds throwaway repos in a temp folder and prints one `ok` or `FAIL` line per check (about 54 checks, a few seconds). It covers most-specific-wins with and without a flow, each source winning over the next, an unset key, Checks inline and behind the pointer line, backticks, trailing comments, `<...>` values, Windows line endings, `in-force` and `--source`, and the exit codes.
+- `sh skills/settings/test.sh` builds throwaway repos in a temp folder and prints one `ok` or `FAIL` line per check (about 78 checks, a few seconds). It covers most-specific-wins with and without a flow, each source winning over the next, an unset key, Checks inline and behind the pointer line, backticks, trailing comments, `<...>` values, Windows line endings, `in-force` and `--source`, and the exit codes, plus `policy.sh get` run, sourced and as an installed copy.
 - Mutation check, done when built: dropping the flow-first lookup, reversing the source order, stopping at an unset value instead of falling through, reading Checks lines from the whole file instead of the section, not following the pointer line, keeping a trailing comment and returning `0` for a non-repo each fail a check. (The carriage-return strip is not observable on Git for Windows, where awk drops carriage returns itself; the rule stays for other platforms.)
 - On a real repo: `sh skills/settings/settings.sh . in-force --source` prints the settings in force in well under a second.

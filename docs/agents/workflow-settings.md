@@ -20,6 +20,7 @@ This repo is the toolbox itself, primed with its own workflow (preset `lite`).
 - format_command: none
 - code_pattern: ^(beta/)?(skills|tools|templates)/
 - private_terms_check: on
+- private_terms_file: ../home/private-terms.txt
 
 ## State files (preset lite)
 

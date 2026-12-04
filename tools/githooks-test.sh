@@ -186,13 +186,21 @@ push m feature/m
 check "private-terms check on, no deny-list file: passes" 'rc 0'
 PRIVATE_TERMS="$tmp/terms.txt"
 
-mk n/repo "- private_terms_check: on"
+mk n/repo "- private_terms_check: on" "- private_terms_file: ../home/private-terms.txt"
 mkdir -p "$tmp/n/home"; printf 'secretword\n' > "$tmp/n/home/private-terms.txt"
 git_ -C "$tmp/n/repo" checkout -q -b feature/n
 put n/repo notes.txt "mentions secretword"; slip n/repo
 unset PRIVATE_TERMS
 push n/repo feature/n
-check "no \$PRIVATE_TERMS: the deny-list is ../home/private-terms.txt" 'rc 1 && errhas "private terms found"'
+check "no \$PRIVATE_TERMS: the deny-list is the private_terms_file setting" 'rc 1 && errhas "private terms found"'
+
+mk n2/repo "- private_terms_check: on"
+mkdir -p "$tmp/n2/home"; printf 'secretword\n' > "$tmp/n2/home/private-terms.txt"
+git_ -C "$tmp/n2/repo" checkout -q -b feature/n2
+put n2/repo notes.txt "mentions secretword"; slip n2/repo
+unset PRIVATE_TERMS
+push n2/repo feature/n2
+check "no \$PRIVATE_TERMS and no private_terms_file: no check, even with ../home/private-terms.txt" 'rc 0'
 PRIVATE_TERMS="$tmp/terms.txt"; export PRIVATE_TERMS
 
 mk o "- private_terms_check: on" "$ALLOW"
@@ -250,6 +258,13 @@ check "a tab after the colon is accepted" 'rc 0'
 # The in-repo hooks are byte copies of the template.
 for h in pre-commit pre-push; do
   check ".githooks/$h is byte-identical to templates/.githooks/$h" 'cmp -s "$here/../.githooks/'$h'" "$here/../templates/.githooks/'$h'"'
+done
+
+# Drift: the installed policy module (policy.sh, parse.awk, defaults.md) is a byte copy of skills/settings/,
+# in the template and in this repo's own .githooks. Byte-compare with cmp.
+for f in policy.sh parse.awk defaults.md; do
+  check "templates/.githooks/$f is byte-identical to skills/settings/$f" 'cmp -s "$here/../skills/settings/'$f'" "$here/../templates/.githooks/'$f'"'
+  check ".githooks/$f is byte-identical to skills/settings/$f" 'cmp -s "$here/../skills/settings/'$f'" "$here/../.githooks/'$f'"'
 done
 
 finish

@@ -12,18 +12,15 @@
 branch=$(git symbolic-ref --short -q HEAD) || exit 0
 # Not in a work tree (git could not say): nothing to guard, same as pre-push.
 top=$(git rev-parse --show-toplevel) || exit 0
-settings="$top/docs/agents/workflow-settings.md"
-tab=$(printf '\t')
-# Value after the colon: spaces or a tab allowed, backticks stripped, cut at the first space or #.
-setting() { tr -d '\r' < "$settings" 2> /dev/null | sed -n "s/^- $1:[ $tab]*\([^ $tab#]*\).*/\1/p" | head -n 1 | tr -d '`'; }
+. "$(dirname "$0")/policy.sh"   # settings reader, from this folder (installed with the hooks)
 
 guard=$(git symbolic-ref --short -q refs/remotes/origin/HEAD 2> /dev/null)
 guard=${guard#origin/}
-[ -n "$guard" ] || guard=$(setting main_branch)
+[ -n "$guard" ] || guard=$(policy_get "$top" main_branch)
 guard=${guard:-main}
 [ "$branch" = "$guard" ] || exit 0
 
-list=$(setting main_paths_file)
+list=$(policy_get "$top" main_paths_file)
 allowed=
 [ -n "$list" ] && allowed=$(tr -d '\r' < "$top/$list" 2> /dev/null | sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//' | awk 'NF { if (substr($0, length($0)) != "/") $0 = $0 "/"; print }')
 bad=$(git diff --cached --name-only --no-renames -z | tr '\0' '\n' | awk -v list="$allowed" '

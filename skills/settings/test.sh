@@ -188,6 +188,55 @@ expect_rc "exit 2: in-force with a key" 2 "$tmp/a" in-force review
 expect_rc "exit 2: unknown option" 2 "$tmp/a" get review --bogus
 expect_rc "exit 2: no arguments" 2
 
+# --- policy.sh get: run, sourced, and as an installed copy (policy.sh + parse.awk [+ defaults.md])
+sdir="$(cd "$(dirname "$script")" && pwd)"
+prun() { capture sh "$sdir/policy.sh" "$@"; out=$(cat "$tmp/out"); }
+pexpect() {
+  name=$1 want=$2; shift 2
+  prun "$@"
+  check "$name" 'rc 0 && [ "$out" = "$want" ]' || { echo "     want: [$want]"; echo "     got:  [$out] rc=$(cat "$tmp/rc")"; }
+}
+pexpect "policy run: plain key from Checks" "code-review" "$tmp/a" get review
+pexpect "policy run: flow line beats plain line" "self" "$tmp/a" get review small-change
+pexpect "policy run: settings beats defaults" "from-settings" "$tmp/b" get autonomy
+pexpect "policy run: defaults used when others lack the key" "required" "$tmp/b" get verify.evidence
+pexpect "policy run: unset key prints nothing" "" "$tmp/a" get nothing
+pexpect "policy run: a subfolder of the repo is accepted" "code-review" "$tmp/a/docs" get review
+prun "$tmp/a" get; check "policy run: missing key is exit 2" 'rc 2'
+prun "$tmp/a" put review; check "policy run: unknown operation is exit 2" 'rc 2'
+prun "$tmp/nope" get review; check "policy run: not a folder is exit 1" 'rc 1'
+mkdir "$tmp/norepo"
+prun "$tmp/norepo" get review; check "policy run: not a git repo is exit 1" 'rc 1'
+check "settings.sh get and policy.sh get agree" '[ "$(sh "$script" "$tmp/b" get autonomy)" = "$(sh "$sdir/policy.sh" "$tmp/b" get autonomy)" ]'
+
+# Sourced: a wrapper in another folder (POLICY_DIR names the source), and one beside a copy.
+cat > "$tmp/wrap.sh" <<'W'
+POLICY_DIR=$1
+. "$1/policy.sh"
+echo "loaded:$?"
+policy_get "$2" "$3" "${4:-}"
+W
+capture sh "$tmp/wrap.sh" "$sdir" "$tmp/a" review small-change
+check "policy sourced: does nothing on load, get answers" '[ "$(cat "$tmp/out")" = "loaded:0
+self" ]'
+mkdir "$tmp/inst"
+cp "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/inst/"
+cat > "$tmp/inst/hook" <<'W'
+. "$(dirname "$0")/policy.sh"
+policy_get "$1" "$2"
+W
+capture sh "$tmp/inst/hook" "$tmp/a" review
+check "installed copy sourced by a sibling script: Checks value" '[ "$(cat "$tmp/out")" = "code-review" ]'
+capture sh "$tmp/inst/hook" "$tmp/b" autonomy
+check "installed copy: settings value" '[ "$(cat "$tmp/out")" = "from-settings" ]'
+capture sh "$tmp/inst/hook" "$tmp/b" verify.evidence
+check "installed copy without defaults.md: defaults skipped" '[ "$(cat "$tmp/out")" = "" ]'
+cp "$sdir/defaults.md" "$tmp/inst/"
+capture sh "$tmp/inst/hook" "$tmp/b" verify.evidence
+check "installed copy with defaults.md: defaults used" '[ "$(cat "$tmp/out")" = "required" ]'
+capture sh "$tmp/inst/policy.sh" "$tmp/a" get review
+check "installed copy run as a command" '[ "$(cat "$tmp/out")" = "code-review" ]'
+
 # --- Drift: every key in defaults.md is a row in CUSTOMISING.md (the settings list the owner reads)
 root="$(cd "$(dirname "$script")/../.." && pwd)"
 defaults="$root/skills/settings/defaults.md"

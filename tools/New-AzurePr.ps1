@@ -4,7 +4,8 @@
 .DESCRIPTION
   Checks the branch is pushed and clean, decides the merge type from the diff:
   docs-only -> squash; anything matching code_pattern -> normal merge (no fast-forward).
-  code_pattern is read from docs/agents/workflow-settings.md (the only place it is defined);
+  code_pattern is read with the policy module, `sh .githooks/policy.sh <repo> get code_pattern`
+  (skills/settings/policy.sh when run inside the toolbox itself);
   -CodePattern overrides it for one run. -DryRun prints the merge type and the matched files
   without checking the push or opening a PR.
   Sets the source branch to be deleted on completion. Leaves the PR for the owner to approve and complete.
@@ -18,9 +19,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Title,
     [Parameter(Mandatory = $true)][string]$BodyFile,
     [string]$Target = 'main',
-    # Optional override; by default code_pattern comes from the settings file.
+    # Optional override; by default code_pattern comes from the policy module.
     [string]$CodePattern = '',
-    [string]$SettingsFile = '',
     [switch]$DryRun
 )
 # Native tools (git, az) report through exit codes; 'Stop' would turn their stderr warnings into errors in PS 5.1.
@@ -29,25 +29,19 @@ if (-not $Repository) { $Repository = $Project }
 
 function Stop-WithError([string]$message) { Write-Error $message; exit 1 }
 
-# Reads "- code_pattern: <regex>   # comment" from the settings file; returns '' if absent.
-function Get-CodePattern([string]$path) {
-    foreach ($line in [IO.File]::ReadAllLines($path, [Text.Encoding]::UTF8)) {
-        if ($line -match '^\s*-\s*code_pattern:\s*(.*)$') {
-            return ($Matches[1] -replace '\s+#.*$', '').Trim()
-        }
-    }
-    return ''
-}
-
 if (-not $DryRun -and -not (Get-Command az -ErrorAction SilentlyContinue)) { Stop-WithError 'Azure CLI (az) not found. Open a new PowerShell window, or install it (winget install -e --id Microsoft.AzureCLI).' }
 if (-not (Test-Path -LiteralPath $BodyFile)) { Stop-WithError "Body file not found: $BodyFile" }
 $bodyPath = (Resolve-Path -LiteralPath $BodyFile).Path
 
 if (-not $CodePattern) {
-    if (-not $SettingsFile) { $SettingsFile = Join-Path (git rev-parse --show-toplevel).Trim() 'docs\agents\workflow-settings.md' }
-    if (-not (Test-Path -LiteralPath $SettingsFile)) { Stop-WithError "Settings file not found: $SettingsFile (or pass -CodePattern)." }
-    $CodePattern = Get-CodePattern (Resolve-Path -LiteralPath $SettingsFile).Path
-    if (-not $CodePattern) { Stop-WithError "No code_pattern line in $SettingsFile (or pass -CodePattern)." }
+    # One reader for settings: the installed policy module (run through sh), else the toolbox copy
+    # when run inside the toolbox. Forward slashes, because sh would read a backslash as an escape.
+    $top = (git rev-parse --show-toplevel).Trim()
+    $policy = "$top/.githooks/policy.sh"
+    if (-not (Test-Path -LiteralPath $policy)) { $policy = "$top/skills/settings/policy.sh" }
+    if (-not (Test-Path -LiteralPath $policy)) { Stop-WithError "No .githooks/policy.sh in $top (or pass -CodePattern)." }
+    $CodePattern = (@(sh $policy $top get code_pattern) -join '').Trim()
+    if (-not $CodePattern) { Stop-WithError "No code_pattern setting in $top (or pass -CodePattern)." }
 }
 
 $branch = (git rev-parse --abbrev-ref HEAD).Trim()

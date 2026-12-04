@@ -1,6 +1,6 @@
 #!/bin/sh
 # settings: resolve one setting for a repo from the Checks lines, then workflow-settings.md,
-# then the toolbox defaults file. See README.md.
+# then the toolbox defaults file, through policy.sh (the one resolver). See README.md.
 # Usage: settings.sh <repo> get <key> [flow] [--source]
 #        settings.sh <repo> in-force [--source]
 # Exit: 0 done (an unset key prints nothing), 1 not a folder or not a git repo, 2 usage error.
@@ -8,7 +8,8 @@
 set -u
 
 here="$(cd "$(dirname "$0")" && pwd)"
-defaults_file="$here/defaults.md"
+POLICY_DIR=$here
+. "$here/policy.sh"
 tab=$(printf '\t')
 
 usage() {
@@ -41,45 +42,7 @@ esac
 [ -d "$arg_repo" ] || die "not a folder: $arg_repo"
 repo=$(git -C "$arg_repo" rev-parse --show-toplevel 2>/dev/null) || die "not a git repo: $arg_repo"
 
-# The lines of the Checks section: inline in AGENTS.md, or in docs/agents/checks.md when
-# the section is one pointer line naming that file.
-checks_lines() {
-  agents="$repo/AGENTS.md"
-  [ -f "$agents" ] || return 0
-  sec=$(awk '
-    { l = $0; sub(/\r$/, "", l) }
-    /^## / { insec = (l ~ /^## Checks[ \t]*$/); next }
-    insec && l ~ /[^ \t]/ { print l }
-  ' "$agents")
-  [ -n "$sec" ] || return 0
-  if [ "$(printf '%s\n' "$sec" | wc -l | tr -d ' ')" -eq 1 ] && printf '%s\n' "$sec" | grep -q 'docs/agents/checks\.md'; then
-    [ -f "$repo/docs/agents/checks.md" ] && cat "$repo/docs/agents/checks.md"
-  else
-    printf '%s\n' "$sec"
-  fi
-  return 0
-}
-
-# Normalise "- key: value" lines to "source<TAB>key<TAB>value" with the shared line rule in parse.awk.
-parse() { awk -v src="$1" -f "$here/parse.awk"; }
-
-all=$( { checks_lines | parse checks
-         [ -f "$repo/docs/agents/workflow-settings.md" ] && parse settings < "$repo/docs/agents/workflow-settings.md"
-         [ -f "$defaults_file" ] && parse defaults < "$defaults_file"
-         true; } )
-
-# resolve <key> [flow]: prints "value<TAB>source" for the first source, in order, that has a
-# non-empty value for key.flow, else key (in each file the first line for a key decides); prints nothing when unset everywhere.
-resolve() {
-  printf '%s\n' "$all" | awk -F "$tab" -v k="$1" -v f="${2:-}" -v tab="$tab" '
-    { if (!(($1, $2) in seen)) { seen[$1, $2] = 1; val[$1, $2] = $3 } }
-    END {
-      n = split("checks settings defaults", S, " ")
-      m = 0; if (f != "") C[++m] = k "." f; C[++m] = k
-      for (i = 1; i <= n; i++) for (j = 1; j <= m; j++)
-        if (val[S[i], C[j]] != "") { print val[S[i], C[j]] tab S[i]; exit }
-    }'
-}
+policy_load "$repo"
 
 emit() { # $1 = value<TAB>source line
   v=${1%"$tab"*} s=${1##*"$tab"}
@@ -89,18 +52,18 @@ emit() { # $1 = value<TAB>source line
 
 case "$cmd" in
   get)
-    r=$(resolve "$key" "$flow")
+    r=$(policy_resolve "$key" "$flow")
     [ -z "$r" ] || emit "$r" ""
     ;;
   in-force)
     keys=$( {
-      printf '%s\n' "$all" | awk -F "$tab" '$1 == "defaults"'
-      printf '%s\n' "$all" | awk -F "$tab" '$1 == "checks"'
-      printf '%s\n' "$all" | awk -F "$tab" '$1 == "settings" && $2 ~ /^pr\./'
+      printf '%s\n' "$policy_all" | awk -F "$tab" '$1 == "defaults"'
+      printf '%s\n' "$policy_all" | awk -F "$tab" '$1 == "checks"'
+      printf '%s\n' "$policy_all" | awk -F "$tab" '$1 == "settings" && $2 ~ /^pr\./'
       true; } | awk -F "$tab" '!seen[$2]++ { print $2 }' )
     set -f   # keys hold no glob characters, but never let a word expand
     for k in $keys; do
-      r=$(resolve "$k")
+      r=$(policy_resolve "$k")
       [ -z "$r" ] || emit "$r" "$k:"
     done
     set +f
