@@ -52,3 +52,5 @@ jobs:
         run: sh skills/settings/test.sh
       - name: Git hooks fixture test
         run: sh tools/githooks-test.sh
+      - name: Idea placing helper fixture test
+        run: sh skills/idea/test.sh
