@@ -74,6 +74,7 @@ Skills in `mattpocock-skills:` are Matt Pocock's; the rest are this toolbox's. W
 | `CLAUDE.md` | One line, `@AGENTS.md`: Claude Code imports `AGENTS.md`; other agents read it directly | all |
 | `docs/agents/workflow-settings.md` | Your answers from setup: preset, platform, owner, test command, PR commands | all |
 | `docs/agents/*.md` | Where tickets live, triage labels, domain docs, platform rules (read by Matt Pocock's skills) | all |
+| `docs/agents/briefs.md` | The brief templates for subagents (implementer, reviewer, ticket writer) | all |
 | `docs/LOG.md` | One line per session | all |
 | `workspace/sessions/<branch>.md` | The session note: written by `/save-session`, folded away by `/end-session` | all |
 | `docs/STATUS.md`, `docs/HANDOFF.md`, `docs/PLAN.md`, `docs/phases/P-NN.md` | Where the project is, what to read first, the plan | `full` |
