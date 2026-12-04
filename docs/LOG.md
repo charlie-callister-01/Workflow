@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-04: /idea hook fixed for the batch (home #17); P2 closed, roadmap refreshed and P3 sliced (#111-#113); then P3 run in paired lanes (grilling beside Sonnet implementers): map tickets 01, 02, 03, 05, 08 resolved and P3-j added (#114, #116), P3-a spec agreed (#115), distribute lint gate fixed (#117), P3-g Token trimming (#118), P3-h Lane rules with the shared-plan-files ratchet (#119) and P3-i Batch helper (#120) merged; P3-a ticket 01 built on feature/p3-a-refactor-highs-2; next P3-a ticket 02 beside grilling tickets 04, 06, 07.
+
 ## 2026-12-04: /idea hook fixed for the batch (home #17); P2-d and P2-i live, every P2 slice live (#111); first /idea batch routed all 40 inbox lines; P2 closed and roadmap refreshed (#112): P3 sliced P3-a to P3-i, P3 decisions map with eight tickets and ADR 0026, architecture and phase reviews in REFACTOR; next spec P3-a and grill map ticket 05.
 
 ## 2026-12-04: /idea hook fixed for the batch (home #17); P2-d ticket 3 reviewed and merged (home #18), P2-d live; first /idea batch routed all 40 inbox lines (home #20, #70; five decision rows and the owner's pipeline idea parked for the refresh), P2-i live; every P2 slice live; session PR #111 opened; next merge #111, then the P2 refresh.
