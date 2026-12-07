@@ -1,7 +1,7 @@
 # P3-a Refactor highs 2
 
 Status: agreed 2026-12-04 (grilling, three rounds, 14 questions; `/codebase-design` check the same day)
-Roadmap: P3-a. From: architecture review 2026-12-04 (candidates 1, 2), [`docs/REFACTOR.md`](../../../docs/REFACTOR.md), [map ticket 05](../../maps/p3-decisions/decisions/05-log-lines-every-repo.md#answer).
+Roadmap: P3-a. From: architecture review 2026-12-04 (candidates 1, 2), [`docs/REFACTOR.md`](../../../docs/REFACTOR.md), [map ticket 05](../../archive/maps/p3-decisions/decisions/05-log-lines-every-repo.md#answer).
 
 ## Why
 
