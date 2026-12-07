@@ -51,15 +51,7 @@ resolve() {
   command -v "$cli" >/dev/null 2>&1 || fail "$cli not installed"
 }
 
-# Succeeds when the CLI is signed in.
-cli_signed_in() {
-  case "$platform" in
-    github) gh auth status >/dev/null 2>&1 ;;
-    azure) az account show >/dev/null 2>&1 ;;
-  esac
-}
-
-need_signed_in() { cli_signed_in || fail "$cli not signed in"; }
+need_signed_in() { "${platform}_signed_in" || fail "$cli not signed in"; }
 
 # Run one command; print its stdout (through <filter>, a function or "cat"), or exit 3 with
 # "? (<label> failed: <first error line>)".
@@ -72,25 +64,42 @@ run() { # run <label> <filter> <command...>
   else
     why=$(first_line "$err")
     rm -f "$out" "$err"
-    fail "$label failed: $why"
+    fail "$label failed${why:+: $why}"
   fi
 }
 
 # --- github -------------------------------------------------------------------------------
+github_signed_in() { gh auth status >/dev/null 2>&1; }
 # github_open_prs: no inputs.
 github_open_prs() { gh pr list --state open --json number,title,headRefName --jq '.[] | [.number,.title,.headRefName] | @tsv'; }
 # github_branch_prs <branch>: "number<TAB>state<TAB>head-sha" rows, newest first, every state.
 github_branch_prs() { gh pr list --head "$1" --state all --json number,state,headRefOid --jq '.[] | [.number,.state,.headRefOid] | @tsv'; }
+# github_pr_state <branch>: the state line.
+github_pr_state() { run "$list_label" norm_pr_state github_branch_prs "$1"; }
 # github_create <base> <head> <title> <body-file>
 github_create() { gh pr create --base "$1" --head "$2" --title "$3" --body-file "$4"; }
 
 # --- azure --------------------------------------------------------------------------------
+azure_signed_in() { az account show >/dev/null 2>&1; }
 # azure_open_prs: no inputs.
 azure_open_prs() { az repos pr list --status active --query '[].[pullRequestId,title,sourceRefName]' --output tsv; }
 # azure_branch_prs <branch>: "number<TAB>status" rows. The head sha is read per PR (azure_head_sha).
 azure_branch_prs() { az repos pr list --source-branch "$1" --status all --query '[].[pullRequestId,status]' --output tsv; }
 # azure_head_sha <pr-number>: the PR's source commit, empty when unknown.
 azure_head_sha() { az repos pr show --id "$1" --query lastMergeSourceCommit.commitId --output tsv 2>/dev/null; }
+# azure_pr_state <branch>: the state line, with the picked PR's head sha filled in (rows carry none).
+azure_pr_state() {
+  state=$(run "$list_label" norm_pr_state azure_branch_prs "$1") || { echo "$state"; return 1; }
+  case "$state" in
+    none) ;;
+    *" -")
+      num=${state#* #}; num=${num%% *}
+      sha=$(azure_head_sha "$num")
+      [ -z "$sha" ] || state="${state% -} $sha"
+      ;;
+  esac
+  echo "$state"
+}
 # azure_create <base> <head> <title> <body-file>
 azure_create() {
   az repos pr create --source-branch "$2" --target-branch "$1" --title "$3" \
@@ -123,7 +132,7 @@ norm_pr_state() {
 case "$op" in
   signed_in)
     resolve
-    if cli_signed_in; then echo yes; else echo no; fi
+    if "${platform}_signed_in"; then echo yes; else echo no; fi
     ;;
   open_prs)
     override=$(setting pr_list_command)
@@ -138,19 +147,7 @@ case "$op" in
       run pr_state_command cat env PR_BRANCH="$branch" sh -c "$override"; exit 0
     fi
     resolve; need_signed_in
-    state=$(run "$list_label" norm_pr_state "${platform}_branch_prs" "$branch") || { echo "$state"; exit 3; }
-    # Azure rows carry no sha: ask for it once, for the PR that was picked.
-    if [ "$platform" = azure ]; then
-      case "$state" in
-        none) ;;
-        *" -")
-          num=${state#* #}; num=${num%% *}
-          sha=$(azure_head_sha "$num")
-          [ -z "$sha" ] || state="${state% -} $sha"
-          ;;
-      esac
-    fi
-    echo "$state"
+    "${platform}_pr_state" "$branch" || exit 3
     ;;
   create)
     base=$1 head=$2 title=$3 body=$4
@@ -160,10 +157,9 @@ case "$op" in
       cmd=$(printf '%s\n' "$override" | sed \
         -e 's/"<title>"/<title>/g' -e 's/"<file>"/<file>/g' -e 's/"<base>"/<base>/g' \
         -e 's/<title>/"$PR_TITLE"/g' -e 's/<file>/"$PR_FILE"/g' -e 's/<base>/"$PR_BASE"/g')
-      PR_TITLE=$title PR_FILE=$body PR_BASE=$base sh -c "$cmd" || fail "pr_command failed"
-      exit 0
+      run pr_command cat env PR_TITLE="$title" PR_FILE="$body" PR_BASE="$base" sh -c "$cmd"; exit 0
     fi
     resolve
-    "${platform}_create" "$base" "$head" "$title" "$body" || fail "$create_label failed"
+    run "$create_label" cat "${platform}_create" "$base" "$head" "$title" "$body"
     ;;
 esac

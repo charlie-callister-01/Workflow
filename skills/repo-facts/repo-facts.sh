@@ -54,9 +54,7 @@ fi
 [ -d "$arg_path" ] || die "not a folder: $arg_path"
 repo=$(git -C "$arg_path" rev-parse --show-toplevel 2>/dev/null) || die "not a git repo: $arg_path"
 g() { git -C "$repo" "$@"; }
-in_repo() { (cd "$repo" && "$@"); }
 
-settings_file="$repo/docs/agents/workflow-settings.md"   # existence only, for the wording of messages
 settings_sh="$(cd "$(dirname "$0")" && pwd)/../settings/settings.sh"
 
 # Every setting is read through the shared settings module (../settings), one value per call.
@@ -85,7 +83,7 @@ platform_sh="$(cd "$(dirname "$0")" && pwd)/../platform/platform.sh"
 # the reason (the text inside "? (...)") and the return is 1.
 plat() { # plat <op> [args...]
   plat_out=$(sh "$platform_sh" "$repo" "$@") && return 0
-  why=$(printf '%s\n' "$plat_out" | sed -n '1s/^? (\(.*\))$/\1/p')
+  why=$(printf '%s\n' "$plat_out" | sed -n 's/^? (\(.*\))$/\1/p' | tail -n 1)
   [ -n "$why" ] || why="platform module failed"
   return 1
 }
@@ -125,7 +123,7 @@ pr_create() {
   head=$(g symbolic-ref --short -q HEAD) || die "pr-create: HEAD is detached; check out a branch first"
   [ "$head" != "$base" ] || die "pr-create: on $base; branch first"
   plat create "$base" "$head" "$title" "$body" || die "pr-create: $why"
-  printf '%s\n' "$plat_out"
+  [ -z "$plat_out" ] || printf '%s\n' "$plat_out"
 }
 
 # Print the two track lines: "track: <track>" and "why: <why>".

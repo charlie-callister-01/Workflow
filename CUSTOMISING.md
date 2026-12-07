@@ -64,6 +64,7 @@ Where state lives. Start and end-session read STATUS and HANDOFF only when these
 |---|---|---|---|---|---|
 | `pr_command` | per platform (`platforms/*.md`) | no | open-pr | how a PR is opened; an override of the platform adapter | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
 | `pr_list_command` | per platform (`platforms/*.md`) | no | open-pr, start/end-session, day-log | how open PRs are listed | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
+| `pr_state_command` | none (the platform module's `gh` / `az` call) | no | repo-facts (`pr_state`) | how a branch's PR state is read; prints `<open\|merged\|closed\|none> #<n> <head-sha>`, the branch is in `$PR_BRANCH` | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
 | `azure_org` | (azure only) | no | `New-AzurePr.ps1` | the Azure DevOps organisation URL | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
 | `azure_project` | (azure only) | no | `New-AzurePr.ps1` | the Azure DevOps project | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |
 | `azure_repo` | (azure only) | no | `New-AzurePr.ps1` | the Azure DevOps repo, often the project name | [0010](docs/adr/0010-repo-profile-is-a-seed.md) |

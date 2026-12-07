@@ -27,7 +27,7 @@ case "$1 $2" in
   "pr list") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
     case " $* " in *" --head "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
     printf '12\tFix the thing\tfix/thing\n3\tAdd docs\tchore/docs\n' ;;
-  "pr create") [ "${FAKE_FAIL:-}" = yes ] && exit 1; echo "https://example.invalid/pull/13" ;;
+  "pr create") [ "${FAKE_FAIL:-}" = yes ] && { echo "partial"; echo "boom" >&2; exit 1; }; echo "https://example.invalid/pull/13" ;;
 esac
 EOF
 cat > "$fake/az" <<'EOF'
@@ -85,7 +85,7 @@ check "github pr_state none" 'rc 0 && has none'
 run "$proj" create main feature/x "A title" "$tmp/body.md"
 check "github create" 'rc 0 && has "https://example.invalid/pull/13" && logged "gh [my-project] pr create --base main --head feature/x --title A title --body-file $tmp/body.md"'
 FAKE_FAIL=yes run "$proj" create main feature/x "A title" "$tmp/body.md"
-check "github create failure" 'rc 3 && has "? (gh pr create failed)"'
+check "github create failure keeps only the reason line, with the first error line" 'rc 3 && [ "$(cat "$tmp/out")" = "? (gh pr create failed: boom)" ]'
 
 # 3. azure.
 settings "platform: azure"
@@ -117,9 +117,15 @@ check "pr_state_command replaces pr_state" 'rc 0 && has "merged #3 abc123" && [ 
 run "$proj" create main feature/x 'Say "hi" & $HOME' "$tmp/body.md"
 check "pr_command fills title, file and base safely" 'rc 0 && [ "$(cat "$tmp/created")" = "Say \"hi\" & \$HOME|$tmp/body.md|main|my-project" ]'
 settings "platform: github" "pr_list_command: exit 1" "pr_state_command: echo oops >&2; exit 1" "pr_command: exit 1"
-run "$proj" open_prs; check "failing pr_list_command" 'rc 3 && has "? (pr_list_command failed: )"'
+run "$proj" open_prs; check "failing pr_list_command" 'rc 3 && has "? (pr_list_command failed)"'
 run "$proj" pr_state feature/x; check "failing pr_state_command" 'rc 3 && has "? (pr_state_command failed: oops)"'
 run "$proj" create main feature/x t "$tmp/body.md"; check "failing pr_command" 'rc 3 && has "? (pr_command failed)"'
+settings "platform: github" "pr_command: echo partial; echo nope >&2; exit 1"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "pr_command failing after output: one reason line with the first error line" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command failed: nope)" ]'
+settings "platform: github" "pr_command: true"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "pr_command printing nothing gives empty stdout" 'rc 0 && [ ! -s "$tmp/out" ]'
 
 # 5. Platform problems.
 rm "$proj/docs/agents/workflow-settings.md"

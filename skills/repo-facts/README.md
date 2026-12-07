@@ -49,7 +49,7 @@ pr: #12 Fix the thing (fix/thing)
 | `newer_branches` | remote branches whose last commit is newer than this branch's tip, newest first, without this branch's own `origin/` copy; `-` if none |
 | `main_branch_note` | only when the settings file's `main_branch` disagrees with git; git wins, and `main_branch` is the value to use |
 | `hooks` | only `hooks: off`, when the repo has a `.githooks/` folder and `core.hooksPath` is not `.githooks` (unset or another path); it does not travel with a clone. Left out otherwise. After `main_branch_note` |
-| `pr_state` | the current branch's PR: `open #<n>`, else `merged #<n>`, else `none` (a closed or abandoned PR counts as none); `? (<why>)` when the platform can't answer or HEAD is detached. Always the adapter: `pr_list_command` doesn't change it |
+| `pr_state` | the current branch's PR: `open #<n>`, else `merged #<n>`, else `none` (a closed or abandoned PR counts as none); `? (<why>)` when the platform can't answer or HEAD is detached. Read through the platform module; `pr_state_command` overrides it, `pr_list_command` doesn't |
 | `prs` | the number of open PRs, then one `pr:` line each; or `prs: ? (<why>)` |
 
 `prs` prints the same `prs:` and `pr:` lines on their own.
@@ -60,7 +60,9 @@ The settings module's `guarded-branch` answer (`policy.sh`): `origin/HEAD`, else
 
 ## Platform
 
-Every setting is read through the shared settings module, [`../settings/README.md`](../settings/README.md), one `get` call per key (it looks at the Checks lines, then `docs/agents/workflow-settings.md`, then the defaults; `repo-facts` reads `platform`, `main_branch`, `pr_list_command`, `pr_command` and, for `track`, `pr.track`, `code_pattern`, `pr.fast_code_max_lines` and `pr.track.notes_paths`). The module is a sibling folder: if it is missing, every command (`default-branch` included, since it asks `policy.sh`) stops with `settings module not found` and exit `1` (an installation fault, not a session problem). `repo-facts` only tests whether the settings file exists, for the wording of the failure lines below.
+Every setting is read through the shared settings module, [`../settings/README.md`](../settings/README.md), one `get` call per key (it looks at the Checks lines, then `docs/agents/workflow-settings.md`, then the defaults; `repo-facts` reads `main_branch` and, for `track`, `pr.track`, `code_pattern`, `pr.fast_code_max_lines` and `pr.track.notes_paths`). The module is a sibling folder: if it is missing, every command (`default-branch` included, since it asks `policy.sh`) stops with `settings module not found` and exit `1` (an installation fault, not a session problem). `platform`, `pr_list_command`, `pr_state_command` and `pr_command` are read by the platform module, [`../platform/README.md`](../platform/README.md), which `repo-facts` calls (not sources) for every PR operation; it is a sibling folder too, and `repo-facts` stops with `platform module not found` and exit `1` when it is missing. The failure lines below are the module's `? (<why>)` lines.
+
+The table shows what the module runs for each `platform:`.
 
 | `platform:` | `prs` runs | `pr_state` runs | `pr-create` runs |
 |---|---|---|---|
@@ -69,7 +71,7 @@ Every setting is read through the shared settings module, [`../settings/README.m
 
 Every platform command runs inside the project folder (`gh` has no `-C`; `az` detects the organisation and project from the remote). **Azure is tested with a fake `az` only**, and is unproven on a real Azure repo until a work project uses it.
 
-**Overrides**: `pr_list_command` replaces the adapter's `prs`; its output is formatted when it prints tab-separated `number title branch` rows, and passed on as `pr: <line>` otherwise. `pr_command` replaces `pr-create`: `<title>`, `<file>` and `<base>` (the default branch) are filled in as quoted shell variables, so a title with quotes or `$` is safe. Both run in the project folder. An override bypasses the adapter's sign-in check and the default-branch rule for the base unless it uses `<base>`; the seeded github `pr_command` uses it.
+**Overrides** (run by the platform module): `pr_list_command` replaces the adapter's `prs`; its output is formatted when it prints tab-separated `number title branch` rows, and passed on as `pr: <line>` otherwise. `pr_state_command` replaces `pr_state` (it prints `<open|merged|closed|none> #<n> <sha>`; the branch is in `$PR_BRANCH`). `pr_command` replaces `pr-create`: `<title>`, `<file>` and `<base>` (the default branch) are filled in as quoted shell variables, so a title with quotes or `$` is safe. Both run in the project folder. An override bypasses the adapter's sign-in check and the default-branch rule for the base unless it uses `<base>`; the seeded github `pr_command` uses it.
 
 **Failures** in reads never stop a session: the CLI missing, not signed in or failing, no settings file, no `platform:` line, or an unknown platform each give `prs: ? (<why>)` and `pr_state: ? (<why>)` with exit `0`. In `pr-create` the same problems exit `1`.
 
