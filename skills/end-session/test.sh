@@ -1,0 +1,104 @@
+#!/bin/sh
+# Fixture test for log-lines.sh: throwaway repos with bare remotes in a temp folder, a fake gh first on the PATH
+# (the platform module calls it). Never touches this repo or its origin.
+# Usage: sh skills/end-session/test.sh    (prints one line per check, exit 1 if any fail)
+
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+script="$here/log-lines.sh"
+. "$(cd "$here/../../tools" && pwd)/test-lib.sh"
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+
+# Fake gh: FAKE_PRS holds the open-PR rows "number<TAB>title<TAB>branch"; FAKE_AUTH=no means not signed in.
+fake="$tmp/fakebin"; mkdir -p "$fake"
+cat > "$fake/gh" <<'EOF'
+#!/bin/sh
+case "$1 $2" in
+  "auth status") [ "${FAKE_AUTH:-yes}" = yes ] ;;
+  "pr list") printf '%b' "${FAKE_PRS:-}" ;;
+esac
+EOF
+chmod +x "$fake/gh"
+
+run() { ( PATH="$fake:$PATH"; capture sh "$script" "$@" ); }
+today=$(date +%Y-%m-%d)
+words="Shipped the thing (from a tool session, tool PR #5)"
+want="## $today: $words"
+
+# mkrepo <name> <optin|noopt> <log|nolog>: bare remote + clone on branch feature/x (pushed, dirty tree).
+mkrepo() {
+  r="$tmp/$1-origin.git"; c="$tmp/$1"
+  git init -q --bare -b main "$r"
+  git clone -q "$r" "$c" 2> /dev/null; git -C "$c" config core.autocrlf false
+  git -C "$c" checkout -q -b main 2> /dev/null
+  mkdir -p "$c/scripts" "$c/docs/agents"
+  if [ "$2" = optin ]; then printf '%s\n' 'inbox/' 'docs/LOG.md append' > "$c/scripts/main-paths"
+  else printf '%s\n' 'inbox/' > "$c/scripts/main-paths"; fi
+  printf '%s\n' '- platform: github' '- main_paths_file: scripts/main-paths' > "$c/docs/agents/workflow-settings.md"
+  [ "$3" = log ] && printf '## 2026-01-01: first\n' > "$c/docs/LOG.md"
+  echo readme > "$c/README.md"
+  git -C "$c" add -A; git -C "$c" commit -qm init; git -C "$c" push -q origin main 2> /dev/null
+  git -C "$c" checkout -q -b feature/x
+  echo pr > "$c/pr.txt"; git -C "$c" add -A; git -C "$c" commit -qm pr; git -C "$c" push -q origin feature/x 2> /dev/null
+  echo dirty >> "$c/README.md"; echo scratch > "$c/untracked.txt"
+}
+remote_file() { git -C "$tmp/$1-origin.git" show "$2:docs/LOG.md" 2> /dev/null; }
+snap() { git -C "$1" status --porcelain; git -C "$1" symbolic-ref HEAD; git -C "$1" rev-parse HEAD; cat "$1/README.md"; }
+
+# 1. Opted in: the line lands on main.
+mkrepo a optin log; before=$(snap "$tmp/a")
+FAKE_PRS= run "$tmp/a" "$words"
+check "opted in: exit 0, ok main" 'rc 0 && has "log: a ok main"'
+check "opted in: line on origin main" 'remote_file a main | grep -qxF -- "$want"'
+check "opted in: old line kept" 'remote_file a main | grep -qxF "## 2026-01-01: first"'
+check "opted in: working tree and HEAD untouched" '[ "$(snap "$tmp/a")" = "$before" ]'
+check "opted in: PR branch untouched" '! remote_file a feature/x | grep -qF -- "$today"'
+
+# 2. Not opted in, an open PR named in the words: the line lands on the PR branch.
+mkrepo b noopt log; git -C "$tmp/b" checkout -q main; before=$(snap "$tmp/b"); main_before=$(git -C "$tmp/b-origin.git" rev-parse main)
+FAKE_PRS='5\tAdd thing (v2)\tfeature/x\n9\tOther\tfeature/y\n' run "$tmp/b" "$words"
+check "no opt-in, open PR: exit 0, ok on the PR branch" 'rc 0 && has "log: b ok feature/x"'
+check "no opt-in, open PR: line on origin feature/x" 'remote_file b feature/x | grep -qxF -- "$want"'
+check "no opt-in, open PR: main untouched" '[ "$(git -C "$tmp/b-origin.git" rev-parse main)" = "$main_before" ]'
+check "no opt-in, open PR: working tree untouched" '[ "$(snap "$tmp/b")" = "$before" ]'
+
+# 3. Not opted in, no open PR: skipped, nothing written.
+mkrepo c noopt log; main_before=$(git -C "$tmp/c-origin.git" rev-parse main); br_before=$(git -C "$tmp/c-origin.git" rev-parse feature/x)
+FAKE_PRS= run "$tmp/c" "$words"
+check "no opt-in, no PR: skipped, exit 3" 'rc 3 && has "log: c skipped (no main opt-in, no open PR)"'
+check "no opt-in, no PR: remote unchanged" '[ "$(git -C "$tmp/c-origin.git" rev-parse main)" = "$main_before" ] && [ "$(git -C "$tmp/c-origin.git" rev-parse feature/x)" = "$br_before" ]'
+FAKE_PRS='9\tOther\tfeature/x\n' run "$tmp/c" "$words"
+check "open PR not named in the words: skipped" 'rc 3 && has "log: c skipped (no main opt-in, no open PR)"'
+FAKE_AUTH=no run "$tmp/c" "$words"
+check "platform not signed in: skipped" 'rc 3 && has "log: c skipped (no main opt-in, no open PR)"'
+
+# 4. No docs/LOG.md: skipped, the file is not created anywhere.
+mkrepo d optin nolog
+FAKE_PRS='5\tT\tfeature/x\n' run "$tmp/d" "$words"
+check "no docs/LOG.md: skipped, exit 3" 'rc 3 && has "log: d skipped (no docs/LOG.md)"'
+check "no docs/LOG.md: not created on main or the PR branch" '! remote_file d main > /dev/null && ! remote_file d feature/x > /dev/null && [ ! -e "$tmp/d/docs/LOG.md" ]'
+
+# 5. Push fails: the commit is kept, the line says failed.
+mkrepo e optin log
+git -C "$tmp/e" remote set-url origin "$tmp/does-not-exist.git"
+FAKE_PRS= run "$tmp/e" "$words"
+check "push fails: failed line, exit 1" 'rc 1 && has "log: e failed push failed (commit kept on main, not pushed)"'
+check "push fails: commit kept on local main" 'git -C "$tmp/e" show main:docs/LOG.md | grep -qxF -- "$want"'
+
+# 6. The loop the skill runs: a failing repo does not stop the next one.
+mkrepo f optin log; mkrepo g optin log
+git -C "$tmp/f" remote set-url origin "$tmp/does-not-exist.git"
+loop() { for p in "$tmp/f" "$tmp/g"; do ( PATH="$fake:$PATH"; FAKE_PRS= sh "$script" "$p" "$words" ); done; }
+capture loop
+check "loop: both result lines, first failed, second ok" 'grep -q "^log: f failed " "$tmp/out" && has "log: g ok main"'
+check "loop: second repo has the line on origin" 'remote_file g main | grep -qxF -- "$want"'
+
+# 7. Usage.
+run
+check "no arguments: usage, exit 2" 'rc 2'
+run "$tmp/a" ""
+check "empty words: usage, exit 2" 'rc 2'
+run "$tmp/nothing" "$words"
+check "not a folder: failed, exit 1" 'rc 1 && grep -q "failed (not a folder)" "$tmp/out"'
+
+finish

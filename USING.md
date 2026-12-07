@@ -39,7 +39,7 @@ Skills in `mattpocock-skills:` are Matt Pocock's; the rest are this toolbox's. W
 | Starting a session | `/start-session`: branch, open PRs, next step. See the [Session bookends guide](guides/session-bookends.md) |
 | About to `/clear`, or stopping mid-way | `/save-session` |
 | A change is ready for a PR | `/open-pr` (only ever this; it picks the track and rebases first) |
-| The session is done | `/end-session` (once the branch has a PR): folds the note into one `docs/LOG.md` line |
+| The session is done | `/end-session`: saves first, then (once the branch has a PR) folds the note into one `docs/LOG.md` line, adds a line to each other repo the session opened PRs in, and asks one lesson question |
 | I have an idea but it's vague | `/mattpocock-skills:grilling` until it's clear |
 | I have an idea to park, not work on | `/idea <text>` (in home) |
 | The way from idea to plan is really foggy | `/mattpocock-skills:wayfinder`: it charts a map of decisions first |
