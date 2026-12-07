@@ -23,6 +23,7 @@ sh skills/branch-commit/branch-commit.sh <repo> <branch> sync
 
 - It builds the commit with a temporary index, so no working tree, index or checkout is read or written, then moves the branch ref with a compare-and-swap (`update-ref <new> <old>`), retrying up to three times if the branch moved. A worktree that has the branch checked out is brought along; if that fails the ref stays moved and a line says to run `git reset --keep <branch>` there.
 - When origin has moved on and local has queued commits, it replays the queued commits on origin's tip (an appended line is replayed as an append, a `remove` as the removal of the same lines, anything else as the file as committed; a deleted file stays deleted), so history stays linear. A queued commit counts as a `remove` or `replace` when its message's last line is the trailer `branch-commit: remove` / `branch-commit: replace` (home's older `main-commit: remove` / `main-commit: replace` count the same).
+- Known limit: a queued `replace` (or any non-append change) is replayed as the whole file, so a change origin made to that same file meanwhile is overwritten. Appends and removes are safe. A refusal for this case is a follow-up.
 - A path must be relative, name a file and have no `..` part.
 
 ## The guarded branch
