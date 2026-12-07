@@ -48,6 +48,19 @@ clone_other() { # a second clone of the remote, on main
   git clone -q "$r" "$e/other" 2> /dev/null; git -C "$e/other" config core.autocrlf false; git -C "$e/other" checkout -q main
 }
 other() { sh "$S" "$e/other" main "$@" > /dev/null 2>&1; }
+# hand_commit <path> <file|-> <message>: a commit made by hand on local main, outside the script
+# (the file's contents, or '-' to delete <path>)
+hand_commit() {
+  rm -f "$e/idx"
+  GIT_INDEX_FILE="$e/idx" git -C "$c" read-tree main
+  if [ "$2" = - ]; then
+    GIT_INDEX_FILE="$e/idx" git -C "$c" update-index --force-remove -- "$1"
+  else
+    blob=$(git -C "$c" hash-object -w "$2")
+    GIT_INDEX_FILE="$e/idx" git -C "$c" update-index --add --cacheinfo "100644,$blob,$1"
+  fi
+  git -C "$c" update-ref refs/heads/main "$(git -C "$c" commit-tree -p main -m "$3" "$(GIT_INDEX_FILE="$e/idx" git -C "$c" write-tree)")"
+}
 
 suite() {
   install_script "$1" "$2"
@@ -96,17 +109,17 @@ suite() {
   bc append inbox/ 'nope' -m 'x'
   check "refused: a folder, not a file" "rc 1"
   bc append inbox/a.md
-  check "bad use: missing arguments" "rc 1"
+  check "bad use: missing arguments" "rc 2"
   bc bogus
-  check "bad use: unknown mode" "rc 1"
+  check "bad use: unknown mode" "rc 2"
   bc replace inbox/a.md "$e/missing.txt" -m 'x'
   check "bad use: replace with a missing file" "rc 1"
   capture sh "$S" "$c"
-  check "bad use: no branch or mode" "rc 1"
+  check "bad use: no branch or mode" "rc 2"
   capture sh "$S" "$e/nowhere" main push
   check "bad use: not a folder" "rc 1"
   bcb 'bad branch' push
-  check "bad use: a branch name with a space" "rc 1"
+  check "bad use: a branch name with a space" "rc 2"
   bcb nosuch append inbox/a.md 'x' -m 'x'
   check "bad use: a branch that does not exist locally" "rc 1 && grep -q 'no local nosuch' '$tmp/err'"
   check "refusals write nothing" "[ \"\$(tip)\" = \"\$before2\" ]"
@@ -153,11 +166,11 @@ suite() {
   bc remove inbox/a.md "$e/rm.txt" -m 'chore(inbox): crlf list'
   check "remove: CRLF in the lines file is ignored" "rc 0 && [ \"\$(on_remote inbox/a.md | tr '\n' ,)\" = b, ]"
   bc remove inbox/a.md
-  check "remove: missing arguments is bad use" "rc 1"
+  check "remove: missing arguments is bad use" "rc 2"
 
   # remove: a line appended between the read and the commit survives (the branch moves under the commit)
   racy="$tmp/racy-$2"
-  sed '/^  c=\$(mkcommit/a\
+  sed '/^  commit=\$(mkcommit/a\
 [ -n "${RACE_FLAG:-}" ] \&\& [ ! -e "$RACE_FLAG" ] \&\& { : > "$RACE_FLAG"; sh "$RACE_PLAIN" "$top" "$br" append inbox/a.md late -m late > /dev/null 2>\&1; }' "$1" > "$racy"
   if cmp -s "$1" "$racy"; then bad "race seam did not apply"; fi
   plain=$S
@@ -244,14 +257,70 @@ suite() {
   bc append inbox/a.md 'ok on A' -m 'chore(inbox): A'
   # a commit made by hand outside the script, off the allow-list
   printf 'zzz\n' > "$e/in.txt"
-  blob=$(git -C "$c" hash-object -w "$e/in.txt")
-  GIT_INDEX_FILE="$e/idx" git -C "$c" read-tree main
-  GIT_INDEX_FILE="$e/idx" git -C "$c" update-index --add --cacheinfo "100644,$blob,README.md"
-  git -C "$c" update-ref refs/heads/main "$(git -C "$c" commit-tree -p main -m 'edit readme' "$(GIT_INDEX_FILE="$e/idx" git -C "$c" write-tree)")"
+  hand_commit README.md "$e/in.txt" 'edit readme'
   mv "$e/away.git" "$r"
   other append inbox/a.md 'pushed from B' -m 'chore(inbox): B'
+  local_before=$(git -C "$c" rev-parse main)
   bc push
-  check "diverged: queued commit off the allow-list is refused, nothing pushed" "rc 1 && grep -q 'README.md' '$tmp/err' && ! on_remote README.md | grep -q zzz"
+  check "diverged: queued commit off the allow-list is refused, nothing pushed, local ref not rebuilt" "rc 1 && grep -q 'README.md' '$tmp/err' && ! on_remote README.md | grep -q zzz && [ \"\$(git -C '$c' rev-parse main)\" = \"$local_before\" ]"
+
+  # not diverged: local ahead of an unmoved origin with an off-list hand commit; nothing may push it
+  mkenv
+  printf 'zzz\n' > "$e/in.txt"
+  hand_commit README.md "$e/in.txt" 'edit readme'
+  before=$(tip)
+  bc append inbox/a.md 'fine' -m 'chore(inbox): fine'
+  check "ahead, origin unmoved: an append is refused for the queued off-list commit" "rc 1 && grep -q 'refused on main' '$tmp/err' && grep -q 'README.md' '$tmp/err' && [ \"\$(tip)\" = \"$before\" ]"
+  bc push
+  check "ahead, origin unmoved: push is refused for the queued off-list commit" "rc 1 && grep -q 'README.md' '$tmp/err' && [ \"\$(tip)\" = \"$before\" ] && ! on_remote README.md | grep -q zzz"
+
+  # diverged: each queued commit is checked against its own parent (a drop and a later re-add of an append-only line)
+  mkenv
+  clone_other
+  printf 'l2\n' > "$e/in.txt"
+  hand_commit docs/LOG.md "$e/in.txt" 'drop l1'
+  printf 'l1\nl2\n' > "$e/in.txt"
+  hand_commit docs/LOG.md "$e/in.txt" 'put l1 back'
+  other append inbox/a.md 'pushed from B' -m 'chore(inbox): B'
+  bc push
+  check "diverged: a queued drop and re-add of an append-only line is refused per commit" "rc 1 && grep -q 'append only' '$tmp/err' && [ \"\$(on_remote docs/LOG.md | tr '\n' ,)\" = l1,l2, ]"
+
+  # diverged: a queued commit that deleted a file replays as a deletion
+  mkenv
+  clone_other
+  bc append inbox/gone.md 'x' -m 'chore(inbox): gone'
+  bc append inbox/keep.md 'k' -m 'chore(inbox): keep'
+  git -C "$e/other" pull -q origin main 2> /dev/null
+  hand_commit inbox/gone.md - 'chore(inbox): delete gone'
+  other append inbox/a.md 'pushed from B' -m 'chore(inbox): B'
+  bc push
+  check "diverged: a queued file deletion is replayed as a deletion" "rc 0 && out_is pushed && ! on_remote inbox/gone.md | grep -q . && on_remote inbox/a.md | grep -Fxq 'pushed from B' && on_remote inbox/keep.md | grep -Fxq k"
+
+  # diverged: the trailer counts only as the message's last line, and home's older trailers count too
+  mkenv
+  clone_other
+  for l in a b c; do bc append inbox/a.md "$l" -m "chore(inbox): $l"; done
+  git -C "$e/other" pull -q origin main 2> /dev/null
+  printf 'a\nb\nc\nq\n' > "$e/in.txt"
+  hand_commit inbox/a.md "$e/in.txt" 'chore(inbox): q
+
+The line "branch-commit: replace" is only discussed here.
+
+more text'
+  other append inbox/a.md 'from B' -m 'chore(inbox): B'
+  bc push
+  check "diverged: a trailer inside the message body does not make a replace" "rc 0 && out_is pushed && [ \"\$(on_remote inbox/a.md | tr '\n' ,)\" = a,b,c,'from B',q, ]"
+  mkenv
+  clone_other
+  for l in a b c; do bc append inbox/a.md "$l" -m "chore(inbox): $l"; done
+  git -C "$e/other" pull -q origin main 2> /dev/null
+  printf 'a\nc\n' > "$e/in.txt"
+  hand_commit inbox/a.md "$e/in.txt" 'chore(inbox): clear b
+
+main-commit: remove'
+  other append inbox/a.md 'from B' -m 'chore(inbox): B'
+  bc push
+  check "diverged: a queued commit with home's legacy main-commit: remove trailer replays as a removal" "rc 0 && out_is pushed && [ \"\$(on_remote inbox/a.md | tr '\n' ,)\" = a,c,'from B', ]"
 
   # path names: .. only as a whole component is refused
   mkenv
@@ -322,6 +391,10 @@ echo "== mutations"
 mutate "guarded-branch policy check removed" 's/^  \[ "\$br" = "\$guarded" \] || return 0$/  return 0/'
 mutate "no-guarded-branch refusal removed" 's/^  \[ -n "\$guarded" \] || fail .*$/  :/'
 mutate "unchanged check removed" 's/cmp -s "\$tmpd\/cur" "\$tmpd\/want"/false/'
-mutate "remove: file read once before the retry loop" 's/^    current_content "\$base" "\$path" "\$tmpd\/rcur"$/    [ "$tries" -gt 1 ] || current_content "$base" "$path" "$tmpd\/rcur"/'
+mutate "remove: file read once before the retry loop" 's/^  current_content "\$1" "\$path" "\$tmpd\/rcur"$/  [ "$tries" -gt 1 ] || current_content "$1" "$path" "$tmpd\/rcur"/'
+mutate "append/replace: queued commits not checked before the ref moves" 's/^  check_queue "\$commit" "\$base"$/  :/'
+mutate "push: queued commits not checked before pushing" 's/^  check_queue "refs\/heads\/\$br"$/  :/'
+mutate "rebuild: replayed commits not checked one by one" 's/^      check_commit "\$rebuilt_tip" "\$next_tip"$/      :/'
+mutate "legacy trailers not recognised" 's/ | "\$legacy_remove_trailer")/)/'
 
 finish
