@@ -2,9 +2,13 @@
 # Fixture test for branch-commit.sh: every case builds a throwaway clone plus a bare remote in a
 # temp folder and runs the script against it; it never touches this repo or its origin. A mutation
 # check at the end runs the suite against deliberately broken copies of the script.
-# Usage: sh skills/branch-commit/test.sh    (prints one line per check, exit 1 if any fail)
+# Usage: sh skills/branch-commit/test.sh [--mutations]    (prints one line per check, exit 1 if any fail)
+# The mutation checks are slow (~40 min), so they run only with --mutations or MUTATIONS=1; CI passes the flag.
 
 set -u
+run_mutations=0
+[ "${MUTATIONS:-}" = 1 ] && run_mutations=1
+for a in "$@"; do [ "$a" = --mutations ] && run_mutations=1; done
 here="$(cd "$(dirname "$0")" && pwd)"
 real="$here/branch-commit.sh"
 settings_dir="$(cd "$here/../settings" && pwd)"
@@ -387,6 +391,7 @@ mutate() { # <label> <sed expr>
   fails=$real_fails
   if [ "$caught" -gt 0 ]; then ok "mutation caught: $1 ($caught checks failed)"; else bad "mutation survived: $1"; fi
 }
+if [ "$run_mutations" = 1 ]; then
 echo "== mutations"
 mutate "guarded-branch policy check removed" 's/^  \[ "\$br" = "\$guarded" \] || return 0$/  return 0/'
 mutate "no-guarded-branch refusal removed" 's/^  \[ -n "\$guarded" \] || fail .*$/  :/'
@@ -396,5 +401,8 @@ mutate "append/replace: queued commits not checked before the ref moves" 's/^  c
 mutate "push: queued commits not checked before pushing" 's/^  check_queue "refs\/heads\/\$br"$/  :/'
 mutate "rebuild: replayed commits not checked one by one" 's/^      check_commit "\$rebuilt_tip" "\$next_tip"$/      :/'
 mutate "legacy trailers not recognised" 's/ | "\$legacy_remove_trailer")/)/'
+else
+echo "== mutations skipped (slow; pass --mutations or MUTATIONS=1)"
+fi
 
 finish
