@@ -10,11 +10,11 @@
 ## Status and next
 - Merged: Workflow #130 P3-b 03 wiring, home #21 grill explainer rule. Home skills refreshed (copy-skills); sync-main run by hand on home and `Workflow-p3b` (worked; the spec real run still waits for this branch's PR to merge).
 - P3-a 04 `feature/p3-a-branch-commit` (worktree `Workflow-p3a`): rebased, explainer 18ae0dc (https://claude.ai/artifact/VWvC3CSFM37mLgHbGA6qdT). Test run in flight, output in the scratchpad file `p3a-checks.txt` (if it is gone, rerun `sh skills/branch-commit/test.sh`, ~40 min). Then commit the README known-limit line, `/open-pr` detail (review already done: 64f4f9d fix-ups).
-- P3-c 01 `feature/p3-c-platform` (worktree `Workflow-p3b2`): two-axis review done; a Sonnet agent is applying the approved fix list (docs gaps, dead code, `pr-create` output edges, uniform `${platform}_` dispatch). Then `/open-pr` detail (explainer still to make).
+- Merged: P3-c 01 platform #131. Open: P3-a 04 branch-commit #132 (rebased after #131, AGENTS.md list merged; suite not rerun, docs-only conflict). Worktrees `Workflow-p3b` and `Workflow-p3b2` are free (detached at main).
 - AGENTS.md fixture-test list: whichever of branch-commit and platform merges second needs a rebase (one-line conflict).
 - After merges: P3-b real run (`/start-session wf` reports `deleted <branch>`; `/save-session` on a merged branch saves on a new branch), roadmap rows P3-a/P3-b done; P3-c 02 and 03 implementers in parallel, then 04.
 - P3-j on hold (usage low).
-Next: check `p3a-checks.txt` (or rerun the branch-commit suite) and the platform fix-up commit on `feature/p3-c-platform`; then `/open-pr` both on detail.
+Next: first a small `fix/` PR for fixture-suite speed (from `notes/ideas.md` "Quick mode for slow fixture suites"; owner approved 2026-12-07): mutations behind a `--mutations` flag, evidence runs only the affected suites plus callers, no rerun after a docs-only rebase, full suites in CI on Linux. Then merge #132 (owner) and start P3-c 02 and 03 implementers in parallel.
 
 ## Files and tree
 - Worktrees: `Workflow-p3a` (branch-commit), `Workflow-p3b` (free, detached at main), `Workflow-p3b2` (platform).
