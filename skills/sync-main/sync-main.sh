@@ -7,7 +7,8 @@
 #         "refused: <why>" with exit 1: nothing was changed (only remote-tracking refs are fetched), or
 #         "failed: <why>" with exit 1: it stopped partway, and the lines before it say what was done.
 # Exit codes: 0 done; 1 refused or failed; 2 usage error.
-# Needs POSIX sh, git, awk and gh (github). No python or jq.
+# Needs POSIX sh, git, awk, sed and the platform module (../platform/platform.sh, which calls gh or az).
+# No python or jq.
 
 set -u
 
@@ -32,6 +33,8 @@ repo=$(git -C "$arg_path" rev-parse --show-toplevel 2>/dev/null) || refuse "not 
 wt_git() { git -C "$repo" "$@"; }   # the checkout at <path> (the session's branch)
 policy_sh="$(cd "$(dirname "$0")" && pwd)/../settings/policy.sh"
 [ -f "$policy_sh" ] || refuse "settings module not found: $policy_sh"
+platform_sh="$(cd "$(dirname "$0")" && pwd)/../platform/platform.sh"
+[ -f "$platform_sh" ] || refuse "platform module not found: $platform_sh"
 
 # The first worktree listed is the main clone; $repo may be a linked one.
 primary=$(wt_git worktree list --porcelain | sed -n '1s/^worktree //p')
@@ -47,17 +50,23 @@ main=$(sh "$policy_sh" "$repo" guarded-branch 2>/dev/null) || refuse "no guarded
 wt_git fetch -q --prune origin 2>/dev/null || refuse "fetch origin failed"
 wt_git show-ref --verify --quiet "refs/remotes/origin/$main" || refuse "no origin/$main"
 
-# PR state: any open PR refuses; otherwise the first merged PR; else refuse.
-command -v gh >/dev/null 2>&1 || refuse "gh not installed"
-rows=$(cd "$repo" && gh pr list --head "$branch" --state all --json number,state,headRefOid \
-  --jq '.[] | [.number,.state,.headRefOid] | @tsv' 2>&1) || refuse "gh pr list failed: $(echo "$rows" | head -n 1)"
-rows=$(printf '%s\n' "$rows" | tr -d '\r')
-tab=$(printf '\t')
-open_pr=$(printf '%s\n' "$rows" | awk -F "$tab" 'toupper($2) == "OPEN" { print $1; exit }')
-[ -z "$open_pr" ] || refuse "PR #$open_pr is open"
-merged=$(printf '%s\n' "$rows" | awk -F "$tab" 'toupper($2) == "MERGED" { print $1 "\t" $3; exit }')
-[ -n "$merged" ] || refuse "no merged PR for $branch"
-pr_num=${merged%%"$tab"*}; pr_oid=${merged#*"$tab"}
+# PR state, from the platform module: only "merged" goes on. Platform trouble (exit 3), an
+# unknown answer, or a merged PR with no head commit ("-") refuses, changing nothing.
+pr_out=$(sh "$platform_sh" "$repo" pr_state "$branch" 2>/dev/null); pr_rc=$?
+pr_out=$(printf '%s\n' "$pr_out" | tr -d '\r' | head -n 1)
+if [ "$pr_rc" -eq 3 ]; then
+  refuse "$(printf '%s\n' "$pr_out" | sed 's/^? (\(.*\)).*$/\1/')"
+elif [ "$pr_rc" -ne 0 ]; then
+  refuse "platform module failed (exit $pr_rc)"
+fi
+set -- $pr_out
+pr_word=${1:-}; pr_num=${2:-}; pr_num=${pr_num#"#"}; pr_oid=${3:--}
+case "$pr_word" in
+  open) refuse "PR #$pr_num is open" ;;
+  none|closed) refuse "no merged PR for $branch" ;;
+  merged) [ "$pr_oid" != - ] || refuse "merged PR #$pr_num has no head commit" ;;
+  *) refuse "unexpected pr_state answer: ${pr_out:-nothing}" ;;
+esac
 
 # No commits that are not safe: none ahead of origin/<branch> (when that still exists), and always
 # the local tip must be the merged PR's head commit or an ancestor of it (a reused branch name, or
