@@ -2,7 +2,7 @@
 
 One line per session, newest first, written by `/end-session`.
 
-## 2026-12-07: P3-a tickets 01-03 merged (#122); P3 decisions map grilled and closed (#123); beta naming fix (#124, open); P3-b spec grilled and merged (#126); P3-a ticket 04 branch-commit built and reviewed, fix-ups on feature/p3-a-branch-commit; P3-b ticket 01 repo-facts pr built. Next: /open-pr ticket 04, review P3-b 01, start P3-b 02 sync-main with the P3-c grill.
+## 2026-12-07: P3-a tickets 01-03 merged (#122); P3 decisions map closed (#123); beta naming fix (#124); P3-b spec (#126) and P3-c spec (#127) grilled and merged; P3-b ticket 01 repo-facts pr (#128) and ticket 02 sync-main (#129) built, two-axis reviewed (sync-main merged-PR head check added) and merged; P3-c ticket 01 grill notes. Next: /open-pr P3-a branch-commit, then P3-b ticket 03 wiring.
 
 ## 2026-12-07: P3-a tickets 01-03 (policy module get, guarded-branch, check) built by Sonnet implementers, two-axis review and fix-ups (append-only wins over a folder entry, main_branch setting only when its branch exists), explainer published, merged as PR #122; PR #121 merged and its branch deleted. Next: P3-a ticket 04 (branch-commit); map tickets 04, 06, 07 still to grill.
 
