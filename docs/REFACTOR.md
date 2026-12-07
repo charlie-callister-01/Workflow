@@ -111,14 +111,6 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Size:** S
 - **Fixed:** 2026-12-04 on branch fix/distribute-lint-gate (remove this entry when it merges)
 
-### Medium: repo-facts adapters take their inputs through globals
-
-- **Where:** `skills/repo-facts/repo-facts.sh` lines 104-113, 166, 183.
-- **Problem:** `*_create` reads `$base $head $title $body` set by `pr_create`, `*_branch_prs` reads `$branch` set by `summary`; called as `"${platform}_create"`, so no call site greps.
-- **Why it matters:** a third adapter (P3-c's override) must find the inputs by reading code.
-- **Fix:** pass arguments explicitly, one comment line per adapter naming them. Fold into P3-c.
-- **Size:** S
-
 ### Medium: lint-skills misses a session-project paragraph missing from the first skill
 
 - **Where:** `tools/lint-skills` lines 122-128; `tools/lint-skills-test.sh` 65-67.

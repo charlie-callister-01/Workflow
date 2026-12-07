@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3-c platform module</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient teacher who is also the senior engineer on the change; calm, exact.
+   IDEA: a wall socket. Callers plug into one socket; behind the wall it is wired to gh or az.
+   PICTURE: callers on the left, one blue module in the middle, the two CLIs and the overrides behind it.
+   COLOUR and TYPE: white and black, blue for the new module, green for normal words, red for exit 3; Figtree.
+   LAYOUT: title band, the socket picture, then the sections as a document, with section links. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#e8eaed);--mute:light-dark(#555,#9aa3ad);--line:light-dark(#ddd,#2a313b);--card:light-dark(#f5f6f8,#161b22);
+--blue:light-dark(#0a5cff,#4d8dff);--green:#00a05a;--red:#e6261f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;font-weight:800;margin:40px 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+p,li{max-width:70ch}.lede{font-size:18px;color:var(--mute)}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-block:1px solid var(--line);white-space:nowrap;font-size:14px}
+nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--blue)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+figure{margin:20px 0}figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+pre{background:var(--card);padding:14px;border-radius:6px;font-size:13.5px;line-height:1.5}
+pre,.scroll{overflow-x:auto}code{font-size:.92em;overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.copy{float:right;font:600 13px Figtree,sans-serif;padding:6px 10px;min-height:32px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.copy:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ba div{background:var(--card);padding:14px 16px;border-radius:6px}.ba b{display:block;margin-bottom:4px}
+@media(max-width:600px){.ba{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+<h1>One socket for every pull-request call: GitHub and Azure now live behind a single script</h1>
+<p class="lede">P3-c ticket 01 adds <code>skills/platform/platform.sh</code>, the one place that talks to <code>gh</code> or <code>az repos</code>. <code>repo-facts</code> now asks it instead of holding its own copy, and prints exactly what it printed before.</p>
+<figure>
+<svg class="d" viewBox="0 0 900 300" role="img" aria-labelledby="t1">
+<title id="t1">Architecture. repo-facts calls platform.sh (new, highlighted). sync-main and ci-watch will call it in later tickets. platform.sh reads settings through settings.sh, runs an override command when a setting names one, otherwise runs gh for github or az repos for azure, and answers in normalised words or exit 3 with a reason line.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="13" fill="currentColor">
+<text x="20" y="24" fill="var(--mute)">callers</text>
+<rect x="20" y="40" width="170" height="54" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><text x="34" y="64" font-weight="600">repo-facts</text><text x="34" y="82" fill="var(--mute)">changed: now calls it</text>
+<rect x="20" y="114" width="170" height="54" rx="6" fill="none" stroke="currentColor" stroke-dasharray="5 4"/><text x="34" y="138">sync-main</text><text x="34" y="156" fill="var(--mute)">ticket 03</text>
+<rect x="20" y="188" width="170" height="54" rx="6" fill="none" stroke="currentColor" stroke-dasharray="5 4"/><text x="34" y="212">ci-watch</text><text x="34" y="230" fill="var(--mute)">ticket 02</text>
+<path d="M192 67H318" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/><text x="206" y="58">sh platform.sh</text>
+<path d="M192 141H318M192 215H318" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="322" y="40" width="240" height="210" rx="8" fill="var(--blue)"/>
+<g fill="#fff"><text x="340" y="68" font-weight="800" font-size="15">platform.sh (new)</text>
+<text x="340" y="96">signed_in</text><text x="340" y="118">open_prs</text><text x="340" y="140">pr_state &lt;branch&gt;</text><text x="340" y="162">create &lt;base&gt; &lt;head&gt; …</text>
+<text x="340" y="198" font-weight="600">out: open · merged · closed</text><text x="340" y="220" font-weight="600">or exit 3 + "? (why)"</text></g>
+<path d="M564 70H690" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/><text x="574" y="62">reads</text>
+<rect x="694" y="44" width="190" height="46" rx="6" fill="none" stroke="currentColor"/><text x="708" y="72">settings.sh</text>
+<path d="M564 130H690" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/><text x="574" y="122">if set</text>
+<rect x="694" y="106" width="190" height="46" rx="6" fill="none" stroke="currentColor"/><text x="708" y="134">&lt;op&gt;_command override</text>
+<path d="M564 200H690" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/><text x="574" y="192">else</text>
+<rect x="694" y="170" width="190" height="62" rx="6" fill="none" stroke="currentColor"/><text x="708" y="196">gh  (github)</text><text x="708" y="218">az repos  (azure)</text>
+</g>
+</svg>
+<figcaption>Dashed callers come in later tickets. Blue is the new module; everything right of it is what it hides from callers.</figcaption>
+</figure>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#short">Short version</a><a href="#what">What changed</a><a href="#why">Why this way</a><a href="#fit">Wider system</a><a href="#test">Test and use</a><a href="#next">Next steps</a><a href="#diagrams">Diagrams</a></nav>
+<main class="band"><div class="wrap">
+
+<h2 id="short">The short version</h2>
+<p>Every call the toolbox makes to GitHub or Azure DevOps about pull requests now goes through one script, <code>skills/platform/platform.sh</code>. It speaks the same small vocabulary whichever platform a project is on (<code>open</code>, <code>merged</code>, <code>closed</code>, <code>none</code>) and says "I couldn't ask" in one consistent way (exit code 3 and a <code>? (&lt;why&gt;)</code> line). That means the CI watcher and <code>sync-main</code> coming next can share it, and adding a platform later is one change in one file rather than three.</p>
+
+<h2 id="what">What changed, in plain terms</h2>
+<p>For someone using the toolbox day to day, nothing looks different: <code>/start-session</code>, <code>/open-pr</code> and the <code>repo-facts</code> lines read exactly as before. The change is underneath.</p>
+<div class="ba">
+<div><b>Before</b><code>repo-facts</code> held its own GitHub and Azure code. <code>sync-main</code> talked to GitHub directly, so it only worked on GitHub. A third copy was about to be written for watching CI.</div>
+<div><b>After</b>One shared module does the talking. <code>repo-facts</code> asks it. <code>sync-main</code> and the CI watcher will ask it next. A project can swap any single operation for its own command with a setting.</div>
+</div>
+<p>One new setting appears: <code>pr_state_command</code>, which replaces how a branch's PR state is read (alongside the existing <code>pr_list_command</code> and <code>pr_command</code>). It is listed in <code>CUSTOMISING.md</code>.</p>
+
+<h2 id="why">Why it was done this way</h2>
+<h3>One module, not a copy per caller</h3>
+<p>The spec (<code>workspace/specs/p3-c-shipping-2/spec.md</code>, decision 1) set the goal: every new platform should be one change. With the platform code inside <code>repo-facts</code>, <code>sync-main</code> stuck on GitHub, and a CI watcher about to add another copy, that would have been three places to keep in step.</p>
+<h3>Called, not sourced</h3>
+<p>The spec wording says callers "source" the module (load its functions into their own shell). The build instead <em>calls</em> it as a separate process (<code>sh platform.sh &lt;path&gt; &lt;op&gt;</code>), the same pattern as <code>skills/settings/policy.sh</code> and decision 0024 (one <code>sh</code> body per shared script folder). The trade: a little process start-up cost per call, in exchange for a clean boundary. The caller sees only stdout and an exit code, and no variable or function in one script can leak into the other. This difference from the spec text is worth a look in review.</p>
+<h3>Inputs as arguments, not globals</h3>
+<p>The old adapters read <code>$branch</code>, <code>$base</code>, <code>$title</code> and <code>$body</code> from variables set somewhere else, so you had to read the whole file to see what they used. Each function now takes its inputs as arguments, with one comment line naming them. That closes the <code>docs/REFACTOR.md</code> entry "repo-facts adapters take their inputs through globals", which this branch removes.</p>
+<h3>Normalised words</h3>
+<p>GitHub says <code>OPEN</code>/<code>MERGED</code>/<code>CLOSED</code>; Azure says <code>active</code>/<code>completed</code>/<code>abandoned</code>. The module translates these into <code>open</code>/<code>merged</code>/<code>closed</code> so no caller ever needs to know which platform it is on. <code>pr_state</code> now also returns the PR's head commit (<code>&lt;head-sha&gt;</code>, or <code>-</code> when unknown) and reports <code>closed</code> PRs, which the old code dropped; <code>sync-main</code> needs both later. <code>repo-facts</code> still prints only <code>open #n</code>, <code>merged #n</code> or <code>none</code> (a closed PR counts as none), so its output is unchanged.</p>
+<h3>Exit 3 for "the platform could not answer"</h3>
+<p>Exit 2 is a usage mistake (wrong arguments); exit 3 means the question was fine but the platform could not answer: CLI missing, not signed in, a failing call, or no <code>platform:</code> line. Stdout then holds exactly one <code>? (&lt;why&gt;)</code> line, which callers lift into their own messages (<code>repo-facts</code> turns it into <code>prs: ? (gh not signed in)</code>). Reads never stop a session; only <code>pr-create</code> treats it as fatal.</p>
+<h3>Overrides per operation, not a third adapter</h3>
+<p>Decision 2 rejected a "custom platform" adapter. Instead a setting <code>&lt;op&gt;_command</code> replaces just one operation on any platform. In <code>pr_command</code>, the <code>&lt;title&gt;</code>, <code>&lt;file&gt;</code> and <code>&lt;base&gt;</code> placeholders become quoted shell variables, so a title like <code>Say "hi" &amp; $HOME</code> passes through safely (a test checks exactly that).</p>
+<h3>Left out on purpose</h3>
+<p>No PowerShell port and no REST fallbacks (<code>gh api</code>, <code>az devops invoke</code>), per spec decision 9. The CI operations <code>ci_checks</code> and <code>ci_log</code> belong to ticket 02.</p>
+
+<h2 id="fit">How it fits the wider system</h2>
+<p>The toolbox's session skills ask small shell scripts for facts rather than running git and CLI commands themselves. <code>/start-session</code>, <code>/save-session</code> and <code>/open-pr</code> ask <code>repo-facts</code>; <code>repo-facts</code> reads settings through the <strong>settings module</strong> and now reaches the platform only through the <strong>platform module</strong>. Both modules are sibling folders under <code>skills/</code>; if <code>skills/platform/</code> is missing, <code>repo-facts</code> stops with <code>platform module not found</code> and exit 1, an installation fault rather than a session problem.</p>
+<table class="stack">
+<thead><tr><th>File</th><th>What happened</th></tr></thead>
+<tbody>
+<tr><td><code>skills/platform/platform.sh</code></td><td>New. Four operations for github and azure, overrides, normalising and exit 3.</td></tr>
+<tr><td><code>skills/platform/README.md</code></td><td>New. Usage, output words, exit codes, overrides, what is not here.</td></tr>
+<tr><td><code>skills/platform/test.sh</code></td><td>New. Fixture test with a fake <code>gh</code> and <code>az</code> for each operation, each override and each failure line.</td></tr>
+<tr><td><code>skills/repo-facts/repo-facts.sh</code></td><td>About 100 lines lighter: its adapters, platform picker and listing runner are gone, replaced by one <code>plat</code> helper that calls the module.</td></tr>
+<tr><td><code>skills/repo-facts/README.md</code></td><td>Platform section now points to the module; <code>pr_state_command</code> documented.</td></tr>
+<tr><td><code>AGENTS.md</code>, <code>DEVELOPING.md</code></td><td>The new test listed (DEVELOPING also gains a missing <code>session-facts</code> test line).</td></tr>
+<tr><td><code>CUSTOMISING.md</code>, <code>CHANGELOG.md</code></td><td>The <code>pr_state_command</code> row; the change line.</td></tr>
+<tr><td><code>docs/REFACTOR.md</code></td><td>The "adapters take their inputs through globals" entry removed.</td></tr>
+</tbody></table>
+
+<h2 id="test">How to test and use it</h2>
+<p>This repo has no build or <code>test_command</code>; the shared script folders carry fixture tests. Run from the Workflow clone root:</p>
+<pre><button class="copy" type="button">Copy</button><code>sh skills/platform/test.sh
+sh skills/repo-facts/test.sh
+sh tools/lint-skills</code></pre>
+<p><b>Passing</b> looks like one <code>ok   &lt;check&gt;</code> line per check, then <code>all checks passed</code> and exit 0. The platform test covers usage errors; github and azure for <code>signed_in</code>, <code>open_prs</code>, <code>pr_state</code> (open wins, merged beats closed, closed, none, Azure's head sha read per PR) and <code>create</code>; the three overrides; and the platform problems (no settings file, no <code>platform:</code> line, an unknown platform such as <code>gitlab</code>, the CLI not installed). <code>repo-facts/test.sh</code> passing untouched is the proof that its output did not change. <b>Failing</b> prints <code>FAIL &lt;check&gt;</code> for each broken check, then <code>&lt;n&gt; check(s) failed</code>, and exits 1.</p>
+<h3>Trying it by hand</h3>
+<pre><button class="copy" type="button">Copy</button><code>sh skills/platform/platform.sh . signed_in
+sh skills/platform/platform.sh . open_prs
+sh skills/platform/platform.sh . pr_state feature/p3-c-platform; echo "exit $?"</code></pre>
+<table class="stack">
+<thead><tr><th>Situation</th><th>Output</th><th>Exit</th></tr></thead>
+<tbody>
+<tr><td>Signed in, PR open on the branch</td><td><code>open #123 &lt;head-sha&gt;</code></td><td>0</td></tr>
+<tr><td>No PR for the branch</td><td><code>none</code></td><td>0</td></tr>
+<tr><td><code>gh</code> not signed in</td><td><code>? (gh not signed in)</code></td><td>3</td></tr>
+<tr><td>The listing call failed</td><td><code>? (gh pr list failed: HTTP 502)</code></td><td>3</td></tr>
+<tr><td>Wrong arguments</td><td>usage line on stderr</td><td>2</td></tr>
+</tbody></table>
+
+<h2 id="next">Next steps</h2>
+<ul>
+<li><b>Ticket 02</b>: <code>skills/ci-watch/</code> adds <code>ci_checks</code> and <code>ci_log</code> to this module and waits for a PR's checks (<code>ci: pass</code>, <code>ci: fail</code>, <code>ci: pending</code>, <code>ci: none</code>).</li>
+<li><b>Ticket 03</b>: <code>sync-main</code> moves onto <code>pr_state</code>, which gives it Azure for free.</li>
+<li><b>Ticket 04</b>: <code>/open-pr</code>'s CI fix loop, the <code>CI:</code> line in <code>## Verification</code>, and the four <code>ship.ci_*</code> defaults.</li>
+<li><b>Caveat</b>: Azure is tested against a fake <code>az</code> only. A real Azure run is a follow-up in an Azure project, not part of this ticket.</li>
+<li><b>Review point</b>: the module is called, not sourced as the spec text says; confirm that reading is the intended one.</li>
+<li><b>Done when</b> (spec): no script outside <code>skills/platform/</code> calls <code>gh</code> or <code>az</code>. After this ticket <code>sync-main</code> still does, until ticket 03.</li>
+</ul>
+
+<h2 id="diagrams">Diagrams</h2>
+<p>The architecture picture is at the top of the page. This one follows one question through the new path.</p>
+<figure>
+<svg class="d" viewBox="0 0 900 420" role="img" aria-labelledby="t2">
+<title id="t2">Sequence for pr_state. repo-facts runs platform.sh with pr_state and the branch. platform.sh asks settings.sh for pr_state_command; it is empty, so it asks for platform, gets github, checks gh is signed in, runs gh pr list for the branch, gets raw rows such as 5 MERGED ddd and 6 CLOSED eee, normalises them to merged #5 ddd, and prints that. repo-facts prints pr_state: merged #5. On any platform problem platform.sh instead prints a question-mark reason line with exit 3 and repo-facts prints pr_state: ? with that reason.</title>
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="12.5" fill="currentColor">
+<g font-weight="600" text-anchor="middle"><text x="100" y="24">repo-facts</text><text x="340" y="24" fill="var(--blue)">platform.sh</text><text x="580" y="24">settings.sh</text><text x="800" y="24">gh</text></g>
+<path d="M100 34V400M580 34V400M800 34V400" stroke="var(--line)" stroke-width="2"/>
+<path d="M340 34V400" stroke="var(--blue)" stroke-width="3"/>
+<path d="M100 60H334" stroke="currentColor" stroke-width="1.6" marker-end="url(#b)"/><text x="112" y="53">pr_state feature/x</text>
+<path d="M340 95H574" stroke="currentColor" stroke-width="1.6" marker-end="url(#b)"/><text x="352" y="88">get pr_state_command</text>
+<path d="M580 120H346" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#b)"/><text x="460" y="113" fill="var(--mute)">(empty)</text>
+<path d="M340 155H574" stroke="currentColor" stroke-width="1.6" marker-end="url(#b)"/><text x="352" y="148">get platform</text>
+<path d="M580 180H346" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#b)"/><text x="460" y="173" fill="var(--mute)">github</text>
+<path d="M340 215H794" stroke="currentColor" stroke-width="1.6" marker-end="url(#b)"/><text x="352" y="208">auth status, then pr list --head feature/x --state all</text>
+<path d="M800 250H346" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#b)"/><text x="560" y="243" fill="var(--mute)">5 MERGED ddd · 6 CLOSED eee</text>
+<rect x="352" y="264" width="200" height="34" rx="5" fill="none" stroke="var(--blue)" stroke-width="2"/><text x="364" y="286">normalise: open &gt; merged &gt; closed</text>
+<path d="M334 325H106" stroke="var(--green)" stroke-width="2" marker-end="url(#b)"/><text x="124" y="318" fill="var(--green)">merged #5 ddd  (exit 0)</text>
+<rect x="20" y="338" width="230" height="28" rx="5" fill="none" stroke="currentColor"/><text x="30" y="357">prints pr_state: merged #5</text>
+<path d="M334 388H106" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#b)"/><text x="124" y="381" fill="var(--red)">or: ? (gh not signed in)  (exit 3)</text>
+</g>
+</svg>
+<figcaption>One <code>pr_state</code> question end to end. Blue is the new module. When <code>pr_state_command</code> is set, the settings answer is that command and the module runs it instead of <code>gh</code>, with the branch in <code>$PR_BRANCH</code>.</figcaption>
+</figure>
+<p style="color:var(--mute);font-size:14px">Branch <code>feature/p3-c-platform</code>, commits <code>9018124</code> and <code>fecdef7</code>. Spec: <code>workspace/specs/p3-c-shipping-2/spec.md</code>, ticket 01.</p>
+</div></main>
+<script>{for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1500)})}</script>
+</body>
+</html>

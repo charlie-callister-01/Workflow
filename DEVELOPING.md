@@ -61,6 +61,8 @@ It picks the first open ticket (or name one), works it with you, records the ans
    - Changed `setup-workflow` or `refit-workflow`: once the PR is merged, `powershell -File tools/Install-GlobalSkills.ps1` (it installs from `origin/main`; add `-DryRun` to see the copy plan first)
    - Changed `skills/distribute/`: `sh skills/distribute/test.sh`
    - Changed `skills/repo-facts/`: `sh skills/repo-facts/test.sh`
+   - Changed `skills/platform/`: `sh skills/platform/test.sh` (and `sh skills/repo-facts/test.sh`, which calls it)
+   - Changed `skills/session-facts/`: `sh skills/session-facts/test.sh`
    - Changed `skills/settings/` or `CUSTOMISING.md`: `sh skills/settings/test.sh` (CI runs it on PRs that touch either)
    - Changed `skills/repos-registry/`: `sh skills/repos-registry/test.sh`
    - Changed `skills/map-repo/`: `sh skills/map-repo/test.sh`
