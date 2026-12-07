@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3-b sync-main</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient teacher who is also the senior engineer on the change; calm, exact.
+   IDEA: a set of gates. A branch only reaches the shredder after every gate is green.
+   PICTURE: the gate line, checks in a row, the delete at the end in blue.
+   COLOUR and TYPE: white and black, green for a passed check, red for refused, blue for the actions; Figtree.
+   LAYOUT: title band, the gate picture, then the sections as a document, with section links. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#e8eaed);--mute:light-dark(#555,#9aa3ad);--line:light-dark(#ddd,#2a313b);--card:light-dark(#f5f6f8,#161b22);
+--blue:light-dark(#0a5cff,#4d8dff);--green:#00a05a;--red:#e6261f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;font-weight:800;margin:40px 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+p,li{max-width:70ch}.lede{font-size:18px;color:var(--mute)}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-block:1px solid var(--line);white-space:nowrap;font-size:14px}
+nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--blue)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+figure{margin:20px 0}figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+pre{background:var(--card);padding:14px;border-radius:6px;font-size:13.5px;line-height:1.5}
+pre,.scroll{overflow-x:auto}code{font-size:.92em;overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.copy{float:right;font:600 13px Figtree,sans-serif;padding:6px 10px;min-height:32px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.copy:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ba div{background:var(--card);padding:14px 16px;border-radius:6px}.ba b{display:block;margin-bottom:4px}
+@media(max-width:600px){.ba{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+<h1>A merged branch cleans itself up, and nothing unmerged is ever lost</h1>
+<p class="lede">P3-b ticket 02 adds <code>skills/sync-main/</code>: after a PR merges, it moves the clone back to an up-to-date main and deletes the branch, but only after every safety check passes.</p>
+<figure>
+<svg class="d" viewBox="0 0 900 230" role="img" aria-labelledby="t1">
+<title id="t1">Six checks in a row: clean tree, not on main, PR merged and none open, every commit pushed, every commit in the merged PR, main free to move. Only after all six: switch or detach, pull main, delete the branch. Any failed check refuses and changes nothing.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="12.5" fill="currentColor">
+<rect x="10" y="40" width="112" height="60" rx="6" fill="none" stroke="var(--green)" stroke-width="2"/><text x="20" y="66">clean tree</text><text x="20" y="84" fill="var(--mute)">no edits</text>
+<rect x="132" y="40" width="112" height="60" rx="6" fill="none" stroke="var(--green)" stroke-width="2"/><text x="142" y="66">PR merged</text><text x="142" y="84" fill="var(--mute)">none open</text>
+<rect x="254" y="40" width="112" height="60" rx="6" fill="none" stroke="var(--green)" stroke-width="2"/><text x="264" y="66">all pushed</text><text x="264" y="84" fill="var(--mute)">to origin</text>
+<rect x="376" y="40" width="112" height="60" rx="6" fill="none" stroke="var(--green)" stroke-width="2"/><text x="386" y="66">all in the</text><text x="386" y="84">merged PR</text>
+<rect x="498" y="40" width="112" height="60" rx="6" fill="none" stroke="var(--green)" stroke-width="2"/><text x="508" y="66">main free</text><text x="508" y="84" fill="var(--mute)">to move</text>
+<rect x="650" y="30" width="240" height="80" rx="8" fill="var(--blue)"/><text x="666" y="58" fill="#fff" font-weight="600">switch or detach</text><text x="666" y="78" fill="#fff" font-weight="600">pull main</text><text x="666" y="98" fill="#fff" font-weight="600">delete branch</text>
+<path d="M612 70H646" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<path d="M66 100V150M188 100V150M310 100V150M432 100V150M554 100V150" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M66 150H554" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="190" y="160" width="250" height="40" rx="6" fill="none" stroke="var(--red)" stroke-width="2"/><text x="206" y="185">refused: why · nothing changed</text>
+</g>
+</svg>
+<figcaption>Every gate is checked before anything moves. One red gate and the script stops with one line, and the repo is as it was.</figcaption>
+</figure>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#short">Short version</a><a href="#what">What changed</a><a href="#why">Why this way</a><a href="#fits">Wider system</a><a href="#test">Test and use</a><a href="#next">Next steps</a><a href="#diagrams">Diagrams</a></nav>
+<main class="band"><div class="wrap">
+
+<h2 id="short">The short version</h2>
+<p>After the owner merges a PR, the agent used to switch to main, pull, and delete the branch by hand, and only once told "merged". <code>sync-main</code> does it in one call, asking GitHub whether the PR really merged, because git alone can't see a squash merge. It refuses, changing nothing, unless every commit on the branch is safely inside that merged PR.</p>
+
+<h2 id="what">What changed, in plain terms</h2>
+<div class="ba">
+<div><b>Before</b>Cleanup after a merge was manual: switch, pull, delete, free the worktree. Easy to forget, and easy to delete the wrong thing.</div>
+<div><b>After</b>One command prints one line per thing it did, or one line saying why it did nothing.</div>
+</div>
+<table class="stack">
+<thead><tr><th>Line</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>switched main</code></td><td>The main clone moved from the branch to main</td></tr>
+<tr><td><code>detached &lt;worktree&gt;</code></td><td>A lane worktree now sits at origin/main, kept for reuse</td></tr>
+<tr><td><code>removed &lt;worktree&gt;</code></td><td>The same, with <code>--remove-worktree</code>: the worktree is gone</td></tr>
+<tr><td><code>pulled main a..b</code></td><td>Main fast-forwarded (or <code>up to date</code>)</td></tr>
+<tr><td><code>deleted &lt;branch&gt;</code></td><td>The local branch is gone</td></tr>
+<tr><td><code>refused: &lt;why&gt;</code></td><td>A check failed; nothing changed</td></tr>
+<tr><td><code>failed: &lt;why&gt;</code></td><td>A git step failed partway; the lines above say what was already done</td></tr>
+</tbody></table>
+
+<h2 id="why">Why it was done this way</h2>
+<h3>The platform decides "merged"</h3>
+<p>A squash merge writes a new commit on main, so the branch never looks merged to git. Only the PR's state (<code>gh pr list --head &lt;branch&gt;</code>) can say so. Spec decision 3: delete only on <code>merged #&lt;n&gt;</code>.</p>
+<h3>Every commit must be inside the merged PR</h3>
+<p>The review found a hole: a reused branch name, or commits pushed after the merge, would still find "a merged PR" and the newer work would be deleted locally. Now the branch tip must always equal, or come before, the head commit of the merged PR. If it doesn't, or that commit isn't known locally, the script refuses.</p>
+<h3>Refused means untouched</h3>
+<p>All checks run first; only then does anything move. The one exception is the fetch at the start, which refreshes remote-tracking refs (and prunes deleted ones), never your branches or files. A git failure after acting says <code>failed:</code>, never <code>refused:</code>, so the words never lie.</p>
+<h3>Worktrees are kept by default</h3>
+<p>Decision 4: lanes reuse their worktree, so it is detached at origin/main rather than removed. <code>--remove-worktree</code> opts in to removal. Git can't check one branch out twice, so "the branch is in another worktree" means the caller passes that worktree's path.</p>
+<h3>Rejected for now</h3>
+<p>Asking <code>repo-facts</code> for the PR state, as the spec first said: it needs the head commit too, and P3-c moves every platform call into one shared module, Azure included. Until then <code>sync-main</code> is GitHub-only.</p>
+
+<h2 id="fits">How it fits the wider system</h2>
+<ul>
+<li><b>Ticket 01:</b> <code>repo-facts pr</code> (PR #128), the facts card.</li>
+<li><b>Ticket 02 (this PR):</b> <code>sync-main</code>, the cleanup.</li>
+<li><b>Ticket 03:</b> wiring. <code>/start-session</code> runs it when the branch's PR has merged; <code>/save-session</code> runs it and saves on a new branch.</li>
+<li><b>P3-c:</b> the shared <code>platform</code> module replaces the direct <code>gh</code> call.</li>
+</ul>
+<p>It finds main through the settings module's <code>policy.sh guarded-branch</code>, like the hooks and <code>repo-facts</code>, and refuses when there is none.</p>
+
+<h2 id="test">How to test and use it</h2>
+<pre><button class="copy" data-c="t">Copy</button><code id="t">sh skills/sync-main/test.sh
+sh tools/lint-skills
+sh skills/sync-main/sync-main.sh &lt;clone or worktree path&gt; [--remove-worktree]</code></pre>
+<p>Expected: the test ends with <code>all checks passed</code> (25 checks: squash-merged branch deleted; unpushed, dirty, open PR, reused branch name, commits after merge, main in another worktree and no guarded branch each refused with the repo unchanged; worktree detached; <code>--remove-worktree</code>). The lint prints nothing. A real run on a merged branch prints the action lines; on anything else, one <code>refused:</code> line.</p>
+
+<h2 id="next">Next steps</h2>
+<ul>
+<li>Ticket 03 wires it into the session skills; then the real-run Check in the spec.</li>
+<li>P3-c ticket 03 moves the PR lookup onto the platform module and adds Azure.</li>
+<li><code>sync-main --sweep</code> (tags for old unmerged branches) stays parked.</li>
+</ul>
+
+<h2 id="diagrams">Diagrams</h2>
+<h3>Where sync-main sits</h3>
+<figure>
+<svg class="d" viewBox="0 0 900 220" role="img" aria-labelledby="t2">
+<title id="t2">Session skills call sync-main, which asks policy.sh for main, gh for the PR state, and git to act. New parts in blue.</title>
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="14" fill="currentColor">
+<rect x="20" y="30" width="200" height="40" rx="6" fill="none" stroke="var(--mute)" stroke-dasharray="5 3"/><text x="36" y="55">/start-session (ticket 03)</text>
+<rect x="20" y="120" width="200" height="40" rx="6" fill="none" stroke="var(--mute)" stroke-dasharray="5 3"/><text x="36" y="145">/save-session (ticket 03)</text>
+<rect x="330" y="75" width="180" height="44" rx="6" fill="var(--blue)"/><text x="350" y="102" fill="#fff" font-weight="600">sync-main.sh</text>
+<rect x="640" y="20" width="230" height="40" rx="6" fill="none" stroke="var(--mute)"/><text x="656" y="45">settings/policy.sh (main)</text>
+<rect x="640" y="85" width="230" height="40" rx="6" fill="none" stroke="var(--mute)"/><text x="656" y="110">gh (PR state, head commit)</text>
+<rect x="640" y="150" width="230" height="40" rx="6" fill="none" stroke="var(--mute)"/><text x="656" y="175">git (check, then act)</text>
+</g>
+<g stroke="currentColor" stroke-width="1.5" fill="none">
+<path d="M220 50L326 92" marker-end="url(#b)"/><path d="M220 140L326 104" marker-end="url(#b)"/>
+<path d="M510 90L636 42" marker-end="url(#b)"/><path d="M510 97L636 105" marker-end="url(#b)"/><path d="M510 104L636 168" marker-end="url(#b)"/>
+</g>
+</svg>
+<figcaption>Dashed: callers that ticket 03 adds. Blue: this PR.</figcaption>
+</figure>
+<h3>A lane cleaned up, step by step</h3>
+<figure>
+<svg class="d" viewBox="0 0 900 330" role="img" aria-labelledby="t3">
+<title id="t3">Sequence for a lane worktree: sync-main fetches with prune, asks gh for the PR, checks the tip is in the merged PR's head, fast-forwards main in the main clone, detaches the worktree, and deletes the branch.</title>
+<g font-size="14" font-weight="600" fill="currentColor"><text x="30" y="26">sync-main</text><text x="270" y="26">git (lane)</text><text x="500" y="26">gh</text><text x="690" y="26">git (main clone)</text></g>
+<g stroke="var(--line)" stroke-width="2"><path d="M60 36V320"/><path d="M300 36V320"/><path d="M515 36V320"/><path d="M740 36V320"/></g>
+<g font-size="13" fill="currentColor">
+<path d="M60 60H296" stroke="var(--green)" stroke-width="2" marker-end="url(#b)"/><text x="72" y="54">clean? fetch --prune</text>
+<path d="M60 95H511" stroke="var(--green)" stroke-width="2" marker-end="url(#b)"/><text x="72" y="89">PRs for branch: none open, one merged, its head</text>
+<path d="M60 130H296" stroke="var(--green)" stroke-width="2" marker-end="url(#b)"/><text x="72" y="124">tip pushed and inside PR head</text>
+<path d="M60 165H736" stroke="var(--green)" stroke-width="2" marker-end="url(#b)"/><text x="72" y="159">main can fast-forward, not in a third worktree</text>
+<path d="M60 215H736" stroke="var(--blue)" stroke-width="2" marker-end="url(#b)"/><text x="72" y="209">fast-forward main</text>
+<path d="M60 250H296" stroke="var(--blue)" stroke-width="2" marker-end="url(#b)"/><text x="72" y="244">detach at origin/main</text>
+<path d="M60 285H736" stroke="var(--blue)" stroke-width="2" marker-end="url(#b)"/><text x="72" y="279">delete branch</text>
+</g>
+</svg>
+<figcaption>Green: checks, which change nothing. Blue: actions, which only start once every check has passed.</figcaption>
+</figure>
+</div></main>
+<script>{for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.c).textContent;navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.textContent='Select and copy'})})}</script>
+</body>
+</html>
