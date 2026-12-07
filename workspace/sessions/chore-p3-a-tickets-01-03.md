@@ -18,4 +18,4 @@ Next: P3-a ticket 04 (`skills/branch-commit/`) with a Sonnet implementer on a ne
 Check: workspace/specs/p3-a-refactor-highs-2/spec.md
 
 ## Open questions
-- Map tickets 04, 06, 07 still to grill.
+- None: map tickets 04, 06, 07 grilled 2026-12-07 and the map closed.

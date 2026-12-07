@@ -2,6 +2,9 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-07
+- P3 decisions map closed and archived (`workspace/archive/maps/p3-decisions/`): ticket 06, a beta folder keeps the plain skill name and `lint-skills` changes to match (a `fix/` PR); ticket 07, a `pr.explainer: ask | always | off` setting with a one-line recommendation in `/open-pr` (P3-d); ticket 04, review once per PR plus one `/code-review max` over the phase diff at phase close (P3-h). Why: every parked P2 decision now has a home.
+
 ## 2026-12-04
 - P3-h Lane rules: one brief template for subagents (`docs/agents/briefs.md`, copied to `templates/docs/agents/briefs.md`) with implementer, reviewer and ticket-writer briefs (split past about two pieces, Windows shell rules, Write tool over heredocs, reviewer time bound, no edits to shared plan files (roadmap, bundle records, ideas, maps), stop and ask when a ticket has no `Check:` line, Sonnet for implementers); a Check: Working-rules line in `AGENTS.md` and its template. Why: map tickets 01 and 03 and five ratchet ideas from the P2-e build.
 - P3 decisions map tickets 02 and 03 resolved: `save-session`, `start-session` and `map-repo` become agent-callable and a `skills.agent_callable` setting lets the installer unlock `to-spec` and `to-tickets` on the owner's ask (new roadmap slice P3-j, interim until the toolbox redoes those skills); a fresh Sonnet subagent writes tickets from the spec and returns a checked table (a ticket-writer brief in P3-h). Why: no open ticket now blocks a P3 slice.
