@@ -1,0 +1,60 @@
+# P3-c Shipping 2
+
+Status: agreed 2026-12-07 (grilling, two rounds, 17 questions)
+Roadmap: P3-c. From: [decision 15](../../archive/maps/toolbox-roadmap/decisions/15-after-implementation.md#answer) points 5, 8, 9, 10 and 11 (stage 3), the P2 architecture review's candidate 5 (complete platform adapters) and the medium [`docs/REFACTOR.md`](../../../docs/REFACTOR.md) entry "repo-facts adapters take their inputs through globals". Depends on P3-b (building starts once P3-b tickets 01 and 02 have merged; this spec can merge before).
+
+## Why
+
+After `/open-pr` opens a PR, nobody watches CI: a red check is found later by the owner. The platform calls are spread out: `repo-facts` holds github and azure adapters that read their inputs from globals and answer only some operations, and `sync-main` calls `gh` directly, so it is GitHub-only. A third copy for CI would make every new platform three changes.
+
+## What it is
+
+1. **A shared `platform` module** (`skills/platform/platform.sh`), sourced by `repo-facts`, `sync-main` and `ci-watch`, with one function per operation for each platform.
+2. **`skills/ci-watch/`** (new shared script folder, one `sh` body): one blocking run that waits for a PR's checks and prints the result in a line or a few.
+3. **The CI fix loop in `/open-pr`**, with four `ship.*` defaults and a `CI:` line in the PR's `## Verification`.
+
+## Decisions
+
+1. **One `platform` module.** Operations: `signed_in`, `open_prs`, `pr_state`, `create`, `ci_checks`, `ci_log`, for `github` (`gh`) and `azure` (`az repos`, `az pipelines`). Each function takes its inputs as arguments (one comment line per function naming them), which closes the REFACTOR entry. They return **normalised** words: `open` / `merged` / `closed` for a PR, `pass` / `fail` / `pending` / `none` for CI. Callers never see platform words (`MERGED`, `completed`, `active`).
+2. **Overrides per operation**, not a third adapter. Any one operation can be replaced on any platform by an `<op>_command` setting run in the project folder. `pr_list_command` (prs) and `pr_command` (create) keep their names; new: `pr_state_command`, `ci_command`. An override must print the same normalised words.
+3. **`ci-watch` is its own folder** (it waits, unlike `repo-facts`' quick read-only views; one more observable module). Usage: `sh skills/ci-watch/ci-watch.sh <path> [<pr>]`. One blocking call, run in the background so the session is notified when it ends (no polling turns). It prints exactly one of:
+   - `ci: pass`
+   - `ci: fail` plus one `check: <name>` line per failing check and the last ~30 lines of the failing log
+   - `ci: pending (timed out after <n>m)`
+   - `ci: none`
+4. **Azure CI depth:** status, failing check names and the run URL from the PR's build policies; no log tail (it needs REST, see 9).
+5. **`ship.ci_watch: auto | on | off`.** `auto` watches only when checks appear within `ship.ci_grace` seconds of the start, else `ci: none`. `on` waits for checks until `ship.ci_timeout` (for platforms whose checks register slowly). `off` never watches (slow or flaky CI, or no automatic fixes wanted).
+6. **The loop lives in `/open-pr`**, `ci-watch` reports one run. On `ci: fail`, `/open-pr` fixes, pushes and watches again, up to `ship.ci_tries`, then stops and reports. On a timeout it stops and reports without a fix. On the `fast` or `notes` track with `ci.skip_docs: on` it skips `ci-watch` entirely.
+7. **The trace:** `/open-pr` adds one `CI:` line to the PR's `## Verification`: `CI: pass after <n> tries, <m>m`, `CI: none`, `CI: skipped (docs, ci.skip_docs)`, `CI: gave up after <n> tries (<checks>)` or `CI: timed out after <m>m`. It is the evidence decision 15's stage-3 trial is measured on.
+8. **Defaults** in `skills/settings/defaults.md` under a new `## Shipping` section: `ship.ci_watch: auto`, `ship.ci_tries: 3`, `ship.ci_timeout: 20` (minutes), `ship.ci_grace: 90` (seconds). `ship.mode` and `ship.automerge.docs` wait for P3-d.
+9. **`sh` only:** no `ps1` port, no `gh api` or `az devops invoke` REST fallback (P3-b decision 9).
+10. **`sync-main` moves onto `pr_state`**, which gives it Azure.
+
+## Tickets
+
+| # | Ticket | Depends on |
+|---|---|---|
+| 01 | `skills/platform/`: the module (decisions 1, 2), README, `test.sh` with fake `gh` and `az` for every operation and override; `repo-facts` sources it with its output unchanged (its `test.sh` passes untouched); remove the REFACTOR entry | P3-b 01, 02 merged |
+| 02 | `skills/ci-watch/`: decisions 3-5, README, `test.sh` with fake `gh` and `az` (pass, fail with log tail, azure fail without log, pending timeout, `auto` with no checks, `on`, `off`, `ci_command` override) | 01 |
+| 03 | `sync-main` calls `pr_state` (decision 10); `test.sh` gains azure cases with a fake `az` | 01 |
+| 04 | Wiring: `/open-pr` loop, docs skip and `CI:` line (decisions 6, 7); the four defaults (decision 8) and their rows in `skills/settings/README.md`; CHANGELOG; Shipping lines in `guides/systems-map.md` and `USING.md` | 02 |
+
+## Check
+
+Check: `sh skills/platform/test.sh`, `sh skills/repo-facts/test.sh`, `sh skills/ci-watch/test.sh`, `sh skills/sync-main/test.sh` and `sh tools/lint-skills` pass. Then the real run in Workflow:
+1. A code PR that touches `skills/` (so `lint-skills` CI runs) shows `CI: pass after 1 tries, <m>m` (or more tries) in its `## Verification`.
+2. A docs PR shows `CI: skipped (docs, ci.skip_docs)`.
+
+## Done when
+
+- [ ] The Check above passes and its output is in the PR.
+- [ ] No script outside `skills/platform/` calls `gh` or `az` directly.
+- [ ] The REFACTOR entry "repo-facts adapters take their inputs through globals" is removed.
+- [ ] Roadmap row P3-c marked done.
+
+## Not doing
+
+- `ship.mode`, `ship.automerge.docs`, Show / Ask (P3-d).
+- Acting on review comments (only when the owner asks, decision 15 point 5).
+- A `ps1` port; REST fallbacks.
+- A real Azure run: follow-up in an Azure project, not a Done-when row.
