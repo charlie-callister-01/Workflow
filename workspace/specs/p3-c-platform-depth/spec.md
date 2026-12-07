@@ -1,6 +1,6 @@
 # P3-c Platform depth (architecture pass)
 
-Status: draft 2026-12-07, decisions proposed, not yet grilled
+Status: agreed 2026-12-07 (grilling, two rounds, 10 questions; see Grill notes)
 Roadmap: P3-c, the architecture pass its spec plans after ticket 04 ([P3-c spec](../p3-c-shipping-2/spec.md), "Tickets 02 and 03 notes" item 7). From: the architecture review of 2026-12-07 over `platform`, `ci-watch`, `sync-main`, `repo-facts`, `session-facts` and `settings`, read at `ae68368` (candidates 1-4). Depends on P3-c ticket 04 (with its review fix-ups, which add `pr_edit`) being merged.
 
 ## Why
@@ -47,7 +47,8 @@ Because the module does not guarantee its answers, its callers each read them th
    - `pr_state`: exactly `open|merged|closed #<digits> <sha or ->`, or `none`.
    - `open_prs`: rows of `<digits><TAB><title><TAB><branch>`. `refs/heads/` is stripped here, once.
    - `ci_checks`: rows of `<pass|fail|pending><TAB><name><TAB><link>` after normalising (P3-c note 4 still lets `ci_command` print raw platform words).
-   - `create` and `pr_edit`: as today, so `pr_command` keeps printing the link (P3-c ticket 01 note 4).
+   - `create`: exactly one non-empty line (the PR's link or id), so `pr_command` keeps printing the link (P3-c ticket 01 note 4).
+   - `pr_edit`: only its exit code counts; any output is passed through.
 6. **The exit-code interface is strict:**
    - exit 0: answer on stdout;
    - exit 2: usage error, message on stderr;
@@ -69,14 +70,14 @@ Because the module does not guarantee its answers, its callers each read them th
 
 ### Settings (ticket 04)
 
-12. **`defaults.md` declares each key's kind** in one fixed form the parser reads (the exact syntax is the grill's call, see Open questions):
-   - one of a list (`auto, on, off`);
-   - whole number with optional bounds;
-   - path list;
-   - free text.
+12. **`defaults.md` declares each key's kind** in a bracket at the start of the key's own comment: `- ship.ci_watch: auto  # [auto|on|off] auto watches only when…`. The kinds:
+   - `[a|b|c]`: one of a list;
+   - `[n]` or `[n 1..60]`: a whole number, optionally bounded;
+   - `[paths]`: space-separated path prefixes;
+   - `[text]`: free text.
 
-   Defaults stay in `defaults.md` only ([0020](../../../docs/adr/0020-one-home-per-fact.md)). The two `.githooks` copies stay byte-identical.
-13. **The settings module checks on read.** A value that breaks its kind is exit 2 with `bad setting: <key> must be <kind>, got '<value>' (from <source>)`. A key with no value anywhere, defaults included, is exit 2 with `no value for <key>; is skills/settings/defaults.md installed?`. `settings.sh <path> get` takes several keys and prints `<key>: <value>` lines, so `ci-watch` and `platform` read in one process per run, not one per key per poll.
+   Every key carries a bracket; `skills/settings/test.sh` fails on a key without one. Unset (empty or `<...>`) always passes the check, and there is no `required` marker: every key that needs a value has a default. Defaults and kinds stay in `defaults.md` only ([0020](../../../docs/adr/0020-one-home-per-fact.md)); `CUSTOMISING.md` links there rather than repeating kinds. `parse.awk` already drops comments, so the hooks' parser copy is unchanged; the two `.githooks` copies of `defaults.md` stay byte-identical.
+13. **The settings module checks on read.** A value that breaks its kind is exit 2 with `bad setting: <key> must be <kind>, got '<value>' (from <source>)`. A key with no value anywhere, defaults included, is exit 2 with `no value for <key>; is skills/settings/defaults.md installed?`. `settings.sh <path> get` with one key prints the bare value (today's callers unchanged); with several keys it prints `<key>: <value>` lines in the order asked, and any bad or missing value fails the whole call with exit 2 naming the first bad key, so `ci-watch` and `platform` read in one process per run, not one per key per poll.
 14. **Callers drop their own checks:** `ci-watch` (lines 35-43 at `ae68368`) and `repo-facts` (`pr.track`, `pr.fast_code_max_lines`, lines 136-154). `repo-facts` still prints `track: ?`, with the settings module's reason. Markdown skills that need a checked value (`/open-pr`'s `ship.*`) call `settings.sh get` the same way.
 
 ### Shape
@@ -91,7 +92,7 @@ Because the module does not guarantee its answers, its callers each read them th
 | 01 | Dispatch: table and runner (decisions 1-4); `ci_log_command`; `pr_edit` and `create` moved onto the runner; platform README rewritten around the table; `skills/platform/test.sh` gains the new override and sign-in cases; caller suites pass unchanged | P3-c 04 merged |
 | 02 | Answers: checks in the runner (5), strict exit interface in the README (6); `repo-facts`, `sync-main`, `ci-watch` simplified (7); `ci-watch` timeout reason and `/open-pr` step updated (8); malformed-answer cases in `skills/platform/test.sh` | 01 |
 | 03 | Tests: `tools/fakes/` gh and az (10); `skills/platform/test.sh` moves onto them; `repo-facts`, `session-facts`, `sync-main`, `ci-watch` tests move onto overrides with no fake CLI (9, 11) | 02 |
-| 04 | Settings: kinds in `defaults.md` and its copies (12); checks, the missing-value message and multi-key `get` (13); `ci-watch`, `repo-facts`, `platform` and `/open-pr` use them (14); `skills/settings/test.sh` bad-value cases; CUSTOMISING rows show each key's kind | 02 |
+| 04 | Settings: kinds in `defaults.md` and its copies (12); checks, the missing-value message and multi-key `get` (13); `ci-watch`, `repo-facts`, `platform` and `/open-pr` use them (14); `skills/settings/test.sh` bad-value cases and the every-key-has-a-kind check; CUSTOMISING links to `defaults.md` for kinds | 02 |
 | 05 | Wrap-up: CHANGELOG line, systems map and USING lines where an interface changed, REFACTOR entries closed, P3-c roadmap row notes the pass | 01-04 |
 
 ## Check
@@ -137,9 +138,17 @@ P3-d (Shipping 3: Show for docs, Ask for code, the three-question check, `pr.exp
 - The distribution module and installs taking every script folder a skill calls (Refit and migrations).
 - Session skills' fallback prose for a missing script folder.
 
-## Open questions (for the grill)
+## Grill notes
 
-1. The kind syntax in `defaults.md` (decision 12): a trailing comment form like `# kind: one-of auto on off`, or a separate kinds table under each section? It must parse in `parse.awk` and stay readable.
-2. Caller tests through overrides (decision 9), or a stand-in `platform.sh` picked up by a `PLATFORM_SH` variable? Overrides need no test hook but cannot exercise the sign-in path. A stand-in can, but adds a seam used only by tests.
-3. Should `create` and `pr_edit` outputs get a check too (decision 5), for example `create` must print one non-empty line? Today they keep their output unchanged by P3-c ticket 01 note 4.
-4. Ticket 04 (settings) touches the hooks' installed parser copy. Ship it in this PR, or split it into its own `fix/` PR so the hooks change can be reverted alone?
+Grilled 2026-12-07, two rounds; every recommendation accepted.
+
+1. **Kind syntax:** a bracket at the start of the key's comment (decision 12), not a kinds table or a separate file.
+2. **Caller tests:** through overrides only, no `PLATFORM_SH` stand-in. Callers only ever see "not signed in" as a `?` line, which an override that fails or prints garbage produces (decision 9).
+3. **Light output checks:** `create` must print one non-empty line; `pr_edit` is judged by its exit code (decision 5).
+4. **Log tail:** "at most the last 30 lines" stays in `ci_log`'s interface, applied by the runner (decision 3).
+5. **Multi-key `get`:** one key gives a bare value; several give `key: value` lines; any bad key fails the call (decision 13).
+6. **Uniform sign-in:** every `gh`/`az` operation checks it, `create` and `pr_edit` included (decision 4).
+7. **Settings in this PR:** kinds sit in comments, so the hooks' parser is unchanged; ticket 04 stays in `fix/p3-c-platform-depth` (decision 16).
+8. **Every key has a kind:** `[text]` for free text, enforced by `skills/settings/test.sh` (decision 12).
+9. **No kinds in CUSTOMISING:** it links to `defaults.md` (decision 12, ticket 04).
+10. **Unset passes:** no `required` marker (decision 12).
