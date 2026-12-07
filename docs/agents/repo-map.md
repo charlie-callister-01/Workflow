@@ -23,6 +23,7 @@ Layers: 0 `AGENTS.md`; 1 settings, LOG tail, workspace routing, active map, sess
 | `platforms/` | `github.md`, `azure.md` | toolbox-only | repos-registry |
 | `presets/` | `lite.md`, `full.md`, `team.md`, `fast-lane.md` | off layout | - |
 | `skills/` | The toolbox's skills (folders with `SKILL.md`) and shared script folders (no `SKILL.md`, decision 0024); the one source `copy-skills` installs from | toolbox-only (2 once installed) | distribute, repo-facts, repos-registry, session-facts |
+| `skills/branch-commit/` | Script folder: commits one file change to a named branch without touching a working tree, then pushes (guarded branch checked by `policy.sh`) | 2 | - |
 | `skills/day-log/` | Skill: end-of-day log note for an Obsidian vault | 2 | - |
 | `skills/distribute/` | Script folder: the distribution module that installs skills (home, global targets), with lint refusal | 2 | - |
 | `skills/end-session/` | Skill: close a session, folding the session note into one LOG line once the PR exists | 2 | - |

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3-a branch-commit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient teacher who is also the senior engineer on the change; calm, exact.
+   IDEA: a letter posted through a slot. The line goes onto the branch without anyone opening the door (the working tree).
+   PICTURE: the side door: a temporary index builds the commit beside the repo, a gate (policy check) and a swap move the ref.
+   COLOUR and TYPE: white and black, blue for the new path, green for a passed check, red for refused; Figtree.
+   LAYOUT: title band with the picture, section links, then the sections as a document. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#e8eaed);--mute:light-dark(#555,#9aa3ad);--line:light-dark(#ddd,#2a313b);--card:light-dark(#f5f6f8,#161b22);
+--blue:light-dark(#0a5cff,#4d8dff);--green:#00a05a;--red:#e6261f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;font-weight:800;margin:40px 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+p,li{max-width:70ch}.lede{font-size:18px;color:var(--mute)}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-block:1px solid var(--line);white-space:nowrap;font-size:14px}
+nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--blue)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+figure{margin:20px 0}figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+pre{background:var(--card);padding:14px;border-radius:6px;font-size:13.5px;line-height:1.5}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{font-size:.92em;overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.copy{float:right;font:600 13px Figtree,sans-serif;padding:6px 10px;min-height:32px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.copy:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ba div{background:var(--card);padding:14px 16px;border-radius:6px}.ba b{display:block;margin-bottom:4px}
+@media(max-width:600px){.ba{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+<h1>One line onto a branch, without opening the working tree</h1>
+<p class="lede">P3-a ticket 04 adds <code>skills/branch-commit/</code>: a shared script that commits one file change to a named branch and pushes it, never touching any checkout, and never making a commit the pre-push hook would refuse.</p>
+<figure>
+<svg class="d" viewBox="0 0 900 250" role="img" aria-labelledby="t0">
+<title id="t0">The caller asks for one change on one branch. The script builds the commit in a temporary index, checks it with policy.sh on the guarded branch, swaps the branch ref only if it has not moved, then pushes. The working tree and the checked-out branch are never read or written.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="12.5" fill="currentColor">
+<rect x="10" y="70" width="130" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="22" y="96">caller</text><text x="22" y="116" fill="var(--mute)">append a line</text>
+<rect x="180" y="70" width="150" height="64" rx="6" fill="none" stroke="var(--blue)" stroke-width="2"/><text x="192" y="96">temporary index</text><text x="192" y="116" fill="var(--mute)">builds the commit</text>
+<rect x="370" y="70" width="150" height="64" rx="6" fill="none" stroke="var(--green)" stroke-width="2"/><text x="382" y="96">policy.sh check</text><text x="382" y="116" fill="var(--mute)">guarded branch only</text>
+<rect x="560" y="70" width="150" height="64" rx="6" fill="none" stroke="var(--blue)" stroke-width="2"/><text x="572" y="96">compare-and-swap</text><text x="572" y="116" fill="var(--mute)">move the ref</text>
+<rect x="750" y="70" width="140" height="64" rx="8" fill="var(--blue)"/><text x="764" y="96" fill="#fff" font-weight="600">push</text><text x="764" y="116" fill="#fff">print one line</text>
+<path d="M140 102H176M330 102H366M520 102H556M710 102H746" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<path d="M445 134V170" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="355" y="172" width="180" height="34" rx="6" fill="none" stroke="var(--red)" stroke-width="2"/><text x="368" y="194">refused · exit 1</text>
+<rect x="180" y="14" width="530" height="34" rx="6" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="5 4"/><text x="196" y="36" fill="var(--mute)">working tree and checked-out branch: never read or written</text>
+<path d="M635 134V170" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="572" y="190" fill="var(--mute)">branch moved? retry (3 tries)</text>
+</g>
+</svg>
+<figcaption>The change goes in through a side door: a throwaway index next to the repo, a policy gate, and a ref swap that only succeeds if nobody else moved the branch first.</figcaption>
+</figure>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#short">Short version</a><a href="#what">What changed</a><a href="#why">Why this way</a><a href="#fits">Wider system</a><a href="#test">Test and use</a><a href="#next">Next steps</a><a href="#diagrams">Diagrams</a></nav>
+<main class="band"><div class="wrap">
+
+<h2 id="short">The short version</h2>
+<p>Some small writes (an idea line in an inbox, a LOG line) need to land on a branch the agent is not standing on, usually <code>main</code>. Home already had a script for that, <code>main-commit</code>, but it only knew <code>main</code> and only home's folders. <code>branch-commit</code> is that script made general and shared through the toolbox: any named branch, any repo, and on the protected branch it asks the same policy the git hooks use, so it can never create a commit the pre-push hook would refuse.</p>
+
+<h2 id="what">What changed, in plain terms</h2>
+<div class="ba">
+<div><b>Before</b>Only home could post a line straight to <code>main</code>, and only into its own <code>inbox/</code>, <code>markers/</code> and <code>machines/</code> folders. The rules for what was allowed lived inside that one script. Another repo that wanted a LOG line on <code>main</code> had to switch branches or open a PR.</div>
+<div><b>After</b>Any toolbox skill can say "add this line to this file on that branch" in one call, whatever branch the session is on, with uncommitted work left alone. What may be written to the protected branch is decided by the same allow-list the git hooks read, so the script and the hooks can never disagree.</div>
+</div>
+<p>Five things you can ask it to do:</p>
+<table class="stack">
+<thead><tr><th>Mode</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>append</code></td><td>Adds one line to the end of a file (creating the file if needed).</td></tr>
+<tr><td><code>replace</code></td><td>Sets the file to the contents of another file.</td></tr>
+<tr><td><code>remove</code></td><td>Takes out each listed line. If a listed line is missing it writes nothing at all.</td></tr>
+<tr><td><code>push</code></td><td>Sends commits that were saved earlier but could not be pushed (for example while offline).</td></tr>
+<tr><td><code>sync</code></td><td>Brings the local branch level with the remote one, quietly.</td></tr>
+</tbody></table>
+<p>It always answers with one line: <code>pushed</code>, <code>queued: push failed, retries next time</code>, <code>unchanged</code> or <code>nothing queued</code>. Exit code <code>0</code> means written or nothing to do, <code>1</code> means nothing written (the reason is on stderr), <code>2</code> means the call itself was wrong.</p>
+
+<h2 id="why">Why it was done this way</h2>
+<h3>A temporary index instead of a checkout</h3>
+<p>Git builds every commit from an <em>index</em> (the staging area). Pointing <code>GIT_INDEX_FILE</code> at a throwaway file lets the script build a commit from the branch's last commit plus one changed file, without ever looking at the folder you are working in. That is why it works with a dirty working tree, and on a branch nobody has checked out.</p>
+<h3>Compare-and-swap on the ref</h3>
+<p>A branch is just a pointer to a commit (a <em>ref</em>). <code>git update-ref refs/heads/&lt;branch&gt; &lt;new&gt; &lt;old&gt;</code> moves it only if it still points at <code>&lt;old&gt;</code>. Two sessions writing at once cannot overwrite each other: the loser sees the branch moved, rebuilds on the new tip and tries again, up to three times. <code>remove</code> re-reads the file inside that loop, so a line someone appended meanwhile is kept.</p>
+<h3>One policy, shared with the hooks</h3>
+<p>The protected ("guarded") branch and its allow-list come from the settings module, <code>skills/settings/policy.sh</code> (tickets 01 to 03). Before the ref moves, every commit between <code>origin/&lt;branch&gt;</code> and the new tip is checked with <code>policy.sh check &lt;parent&gt; &lt;commit&gt;</code>, one commit at a time, exactly like the pre-push hook. Hand-made queued commits are checked too. The spec rejected a second copy of the rules inside the script: two bodies would drift, which is the copied code this slice exists to remove (spec decision 1, <a href="../adr/0024-one-sh-body-shared-script-folders.md">decision 0024</a> for shared script folders).</p>
+<h3>Linear history when offline commits pile up</h3>
+<p>If a push failed, the commit stays on the local branch ("queued"). When origin has moved on too, the script <em>replays</em> the queued commits on origin's tip rather than merging: an appended line is re-appended, a remove removes the same lines, anything else writes the file as it was committed, and a deleted file stays deleted. A trailer line in the commit message (<code>branch-commit: remove</code> / <code>branch-commit: replace</code>, or home's older <code>main-commit:</code> ones) tells it which kind a commit was. The rebuilt commits pass the policy check one by one as well.</p>
+<h3>Refuse when unsure</h3>
+<p>If no guarded branch can be found at all, every write is refused, on any branch: the script cannot tell which branch to protect, so it protects all of them. <code>push</code> and <code>sync</code> still work. Paths must be relative, name a file, and contain no <code>..</code>.</p>
+<h3>Review fix-ups (second commit)</h3>
+<p>Review tightened five things: the policy check runs per commit rather than once over a range, queued commits are checked on <code>push</code> too, deletions replay correctly, the trailer match is exact (last message line), and usage errors exit <code>2</code>.</p>
+
+<h2 id="fits">How it fits the wider system</h2>
+<p>P3-a ("Refactor highs 2") pulls repeated logic into shared modules. Ticket order: <code>policy.sh</code> operations <code>get</code>, <code>guarded-branch</code>, <code>check</code> (01 to 03), then this writer (04), then rollout in Workflow (05) and the home follow-up where <code>main-commit</code> becomes a thin caller (06).</p>
+<figure>
+<svg class="d" viewBox="0 0 900 300" role="img" aria-labelledby="t1">
+<title id="t1">Architecture: the settings module policy.sh is read by the git hooks and by the new branch-commit script. Callers: home's main-commit (ticket 06), and later end-session LOG lines (P3-e). branch-commit writes to the branch ref and pushes to origin. The new parts are highlighted in blue.</title>
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="12.5" fill="currentColor">
+<rect x="20" y="30" width="190" height="56" rx="6" fill="none" stroke="currentColor" stroke-dasharray="5 4"/><text x="32" y="54">home main-commit</text><text x="32" y="72" fill="var(--mute)">caller, ticket 06</text>
+<rect x="20" y="110" width="190" height="56" rx="6" fill="none" stroke="currentColor" stroke-dasharray="5 4"/><text x="32" y="134">/end-session LOG line</text><text x="32" y="152" fill="var(--mute)">caller, P3-e</text>
+<rect x="20" y="190" width="190" height="56" rx="6" fill="none" stroke="currentColor"/><text x="32" y="214">test.sh + CI step</text><text x="32" y="232" fill="var(--mute)">lint-skills.yml</text>
+<rect x="290" y="100" width="220" height="76" rx="8" fill="none" stroke="var(--blue)" stroke-width="3"/><text x="304" y="128" font-weight="600">skills/branch-commit/</text><text x="304" y="148" fill="var(--mute)">branch-commit.sh (new)</text>
+<rect x="600" y="20" width="270" height="60" rx="6" fill="none" stroke="currentColor"/><text x="614" y="46">skills/settings/policy.sh</text><text x="614" y="66" fill="var(--mute)">guarded-branch, check</text>
+<rect x="600" y="120" width="270" height="56" rx="6" fill="none" stroke="currentColor"/><text x="614" y="144">local branch ref</text><text x="614" y="162" fill="var(--mute)">plus any worktree on it</text>
+<rect x="600" y="210" width="270" height="56" rx="6" fill="none" stroke="currentColor"/><text x="614" y="234">origin</text><text x="614" y="252" fill="var(--mute)">fetch, push</text>
+<rect x="290" y="10" width="220" height="50" rx="6" fill="none" stroke="currentColor"/><text x="304" y="40">.githooks pre-push</text>
+<path d="M210 58C250 58 260 120 286 125M210 138H286M210 218C250 218 260 160 286 155" stroke="currentColor" stroke-width="1.5" marker-end="url(#b)"/>
+<text x="222" y="98" fill="var(--mute)">calls</text>
+<path d="M510 115L596 62" stroke="var(--blue)" stroke-width="2" marker-end="url(#b)"/><text x="530" y="80" fill="var(--blue)">asks</text>
+<path d="M510 35H596" stroke="currentColor" stroke-width="1.5" marker-end="url(#b)"/><text x="530" y="28" fill="var(--mute)">same rules</text>
+<path d="M510 145H596" stroke="var(--blue)" stroke-width="2" marker-end="url(#b)"/><text x="524" y="139" fill="var(--blue)">swap</text>
+<path d="M510 165L596 230" stroke="var(--blue)" stroke-width="2" marker-end="url(#b)"/><text x="540" y="214" fill="var(--blue)">push</text>
+</g>
+</svg>
+<figcaption>Blue is new in this branch. The script and the pre-push hook read the same <code>policy.sh</code>; dashed callers come in later tickets.</figcaption>
+</figure>
+<p>Files touched: <code>skills/branch-commit/branch-commit.sh</code>, <code>README.md</code>, <code>test.sh</code> (new); a CI step in <code>.github/workflows/lint-skills.yml</code>; the folder list in <code>AGENTS.md</code>; a row in <code>docs/agents/repo-map.md</code>; one <code>CHANGELOG.md</code> line. It needs POSIX <code>sh</code>, <code>git</code>, <code>awk</code> and <code>sed</code> (all in Git for Windows) and finds <code>policy.sh</code> at <code>../settings/</code>, a layout the installed skills copy keeps.</p>
+
+<h2 id="test">How to test and use it</h2>
+<h3>Run the fixture test</h3>
+<p>The repo has no build (<code>test_command: none</code>); each shared script folder carries its own fixture test. This one builds throwaway clones and a bare remote in a temp folder and never touches the repo you run it from.</p>
+<pre><button class="copy" type="button">Copy</button><code>sh skills/branch-commit/test.sh</code></pre>
+<p><b>Pass:</b> an <code>== suite</code> block and an <code>== mutations</code> block of <code>ok   …</code> lines, ending in exit code 0. The mutation block runs the whole suite against deliberately broken copies of the script (policy check removed, no-guarded-branch refusal removed, push not checking queued commits, legacy trailers ignored, and so on) and expects each one to be caught: <code>ok   mutation caught: … (N checks failed)</code>.<br><b>Failure:</b> any <code>FAIL …</code> line, followed by the captured <code>out:</code> and <code>err:</code> lines, and exit code 1. <code>mutation survived</code> means a test is too weak to notice a real bug.</p>
+<p>The slice check (spec) runs it with the others:</p>
+<pre><button class="copy" type="button">Copy</button><code>for f in settings repo-facts repos-registry session-facts branch-commit distribute map-repo; do sh skills/$f/test.sh; done
+sh tools/githooks-test.sh
+sh tools/lint-skills</code></pre>
+<h3>Use it</h3>
+<pre><button class="copy" type="button">Copy</button><code>sh skills/branch-commit/branch-commit.sh . main append docs/LOG.md "2026-12-07 · example line" -m "docs(log): example"
+sh skills/branch-commit/branch-commit.sh . feature/x replace notes/todo.md /path/to/new-todo.md -m "chore: refresh todo"
+sh skills/branch-commit/branch-commit.sh . main push</code></pre>
+<table class="stack">
+<thead><tr><th>Situation</th><th>Output</th><th>Exit</th></tr></thead>
+<tbody>
+<tr><td>Written and pushed</td><td><code>pushed</code></td><td>0</td></tr>
+<tr><td>Written, push failed (offline)</td><td><code>queued: push failed, retries next time</code></td><td>0</td></tr>
+<tr><td>The file already says that</td><td><code>unchanged</code></td><td>0</td></tr>
+<tr><td>Guarded branch, path not in the allow-list</td><td>stderr: <code>branch-commit: refused on main (not allowed by the allow-list), commit …</code></td><td>1</td></tr>
+<tr><td>No guarded branch found</td><td>stderr: policy's reason, then <code>refusing to commit</code></td><td>1</td></tr>
+<tr><td>Branch kept moving</td><td>stderr: <code>… kept moving, gave up after 3 tries (nothing written)</code></td><td>1</td></tr>
+<tr><td>Wrong arguments or unknown mode</td><td>usage on stderr</td><td>2</td></tr>
+</tbody></table>
+<p>If a worktree has the branch checked out and could not be brought along, the ref still moves and stderr says <code>run git reset --keep &lt;branch&gt; there</code>.</p>
+
+<h2 id="next">Next steps</h2>
+<ul>
+<li><b>Ticket 05, rollout in Workflow:</b> install <code>policy.sh</code> and <code>parse.awk</code>, add <code>docs/LOG.md append</code> to <code>main_paths_file</code>, set <code>private_terms_file</code>, then the real run: <code>branch-commit append docs/LOG.md "&lt;line&gt;"</code> onto <code>main</code> must print <code>pushed</code>.</li>
+<li><b>Ticket 06, home follow-up:</b> home's <code>scripts/main-commit</code> becomes a thin caller; its <code>inbox/</code>, <code>markers/</code> and <code>machines/</code> behaviour stays the same.</li>
+<li><b>Later (P3-e):</b> <code>/end-session</code> writes per-repo LOG lines through this script.</li>
+<li><b>Caveats:</b> the allow-list is read from the repo's working tree, like the hooks; a commit that only edits the middle of a file is replayed as the whole file, so a concurrent edit to that file on origin would be overwritten (appends and removes merge cleanly).</li>
+</ul>
+
+<h2 id="diagrams">Diagrams</h2>
+<p>The architecture view is under <a href="#fits">Wider system</a>. This one follows a single <code>append</code> to the guarded branch, step by step.</p>
+<figure>
+<svg class="d" viewBox="0 0 900 400" role="img" aria-labelledby="t2">
+<title id="t2">Sequence of an append to the guarded branch: fetch origin; settle the base (fast-forward, keep, or replay queued commits); build the new file and commit in a temporary index; policy.sh check on every commit from origin's tip; update-ref compare-and-swap, retry up to three times if the ref moved; push and print pushed or queued.</title>
+<defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="12.5" fill="currentColor" text-anchor="middle">
+<text x="90" y="24" font-weight="600">branch-commit</text><text x="290" y="24" font-weight="600">temp index</text><text x="490" y="24" font-weight="600">policy.sh</text><text x="680" y="24" font-weight="600">local ref</text><text x="840" y="24" font-weight="600">origin</text>
+<path d="M90 34V390M290 34V390M490 34V390M680 34V390M840 34V390" stroke="var(--line)" stroke-width="1.5"/>
+<path d="M90 60H834" stroke="currentColor" stroke-width="1.5" marker-end="url(#c)"/><text x="460" y="54">1 fetch origin/branch</text>
+<path d="M90 100H674" stroke="currentColor" stroke-width="1.5" marker-end="url(#c)"/><text x="380" y="94">2 settle: fast-forward, keep, or replay queued commits</text>
+<path d="M90 140H284" stroke="var(--blue)" stroke-width="2" marker-end="url(#c)"/><text x="190" y="134">3 build file + commit</text>
+<path d="M90 190H484" stroke="var(--green)" stroke-width="2" marker-end="url(#c)"/><text x="290" y="184">4 check each commit vs parent</text>
+<path d="M484 214H96" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#c)"/><text x="290" y="230" fill="var(--red)">refusal: exit 1, nothing moved</text>
+<path d="M90 270H674" stroke="var(--blue)" stroke-width="2" marker-end="url(#c)"/><text x="380" y="264">5 update-ref new old (compare-and-swap)</text>
+<path d="M674 292H96" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#c)"/><text x="380" y="308" fill="var(--mute)">moved meanwhile: back to 2 (3 tries)</text>
+<path d="M90 350H834" stroke="var(--blue)" stroke-width="2" marker-end="url(#c)"/><text x="460" y="344">6 push branch</text>
+<text x="460" y="378" fill="var(--mute)">prints pushed, or queued: push failed, retries next time</text>
+</g>
+</svg>
+<figcaption>Step 4 runs only on the guarded branch. Nothing reaches the ref or origin until every commit has passed it.</figcaption>
+</figure>
+</div></main>
+<script>{for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{const t=b.parentElement.querySelector('code').textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1500)})}</script>
+</body>
+</html>
