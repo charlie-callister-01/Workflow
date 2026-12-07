@@ -38,4 +38,4 @@ The branch to protect comes from the settings module: `policy.sh guarded-branch`
 
 ## Test
 
-`sh skills/branch-commit/test.sh`: fixture repos with a bare remote in a temp folder (never this repo), the modes, the offline and diverged cases, parallel runs, the guarded and non-guarded branch rules, and a mutation check against deliberately broken copies of the script.
+`sh skills/branch-commit/test.sh`: fixture repos with a bare remote in a temp folder (never this repo), the modes, the offline and diverged cases, parallel runs, the guarded and non-guarded branch rules, and a mutation check against deliberately broken copies of the script. The mutation check is slow (about 40 minutes), so it is opt-in: `sh skills/branch-commit/test.sh --mutations` (or `MUTATIONS=1`). The default run skips it; CI runs it.

@@ -1,0 +1,37 @@
+# Full fixture test run: every skills/*/test.sh (branch-commit with its slow mutation checks), the
+# git hooks test and the lint test. Local runs are quick and partial (see DEVELOPING.md); this is
+# the full run. The suites fake gh and az themselves, so the runner needs only sh, git and the
+# core tools that ubuntu-latest ships.
+name: fixture-tests
+
+on:
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'beta/skills/**'
+      - 'tools/**'
+      - 'templates/.githooks/**'
+      - '.github/workflows/fixture-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fixture-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skill fixture suites
+        run: |
+          for t in skills/*/test.sh; do
+            echo "== $t"
+            if grep -q -e '--mutations' "$t"; then sh "$t" --mutations; else sh "$t"; fi
+          done
+      - name: Git hooks fixture test
+        run: sh tools/githooks-test.sh
+      - name: Lint fixture test
+        run: sh tools/lint-skills-test.sh

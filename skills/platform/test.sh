@@ -17,6 +17,16 @@ done
 fake="$tmp/fakebin"; nobin="$tmp/nobin"; mkdir -p "$fake" "$nobin"
 log="$tmp/calls.log"
 
+# For the not-installed case: a folder of wrappers that exec the real tools by absolute path, so
+# the PATH holds no folder that might also hold gh or az (on ubuntu runners they sit in /usr/bin).
+wrap="$tmp/wrapbin"; mkdir -p "$wrap"
+for t in git sh awk sed mktemp cat basename dirname grep cut tr chmod rm env head tail sort wc mkdir ls tee; do
+  p=$(command -v "$t") || continue
+  case "$p" in /*|[A-Za-z]:*) ;; *) continue ;; esac
+  printf '#!/bin/sh\nexec "%s" "$@"\n' "$p" > "$wrap/$t"
+  chmod +x "$wrap/$t"
+done
+
 # Fake gh and az: log the folder and arguments; FAKE_AUTH=no means not signed in, FAKE_FAIL=yes
 # makes a listing fail; FAKE_HEAD holds the rows a per-branch listing prints.
 cat > "$fake/gh" <<'EOF'
@@ -46,7 +56,7 @@ chmod +x "$fake/gh" "$fake/az"
 export FAKE_LOG="$log"
 
 run() { : > "$log"; ( PATH="$fake:$base"; capture sh "$script" "$@" ); }
-run_nobin() { : > "$log"; ( PATH="$nobin:$base"; capture sh "$script" "$@" ); }
+run_nobin() { : > "$log"; ( PATH="$nobin:$wrap"; capture sh "$script" "$@" ); }
 logged() { grep -qF -- "$1" "$log"; }
 
 proj="$tmp/my-project"; mkdir -p "$proj/docs/agents"; git_ init -q "$proj"

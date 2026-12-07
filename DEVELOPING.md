@@ -69,6 +69,7 @@ It picks the first open ticket (or name one), works it with you, records the ans
    - Changed `skills/sync-main/`: `sh skills/sync-main/test.sh`
    - Changed `templates/.githooks/` or `tools/githooks-test.sh`: `sh tools/githooks-test.sh` (CI runs it via `lint-skills.yml`)
    - Changed `tools/test-lib.sh`: every `skills/*/test.sh` and `sh tools/lint-skills-test.sh` (CI runs only the lint, settings and githooks tests; the rest are by hand)
+   - Evidence rule: run only the suites for folders the diff touches plus their callers (platform -> repo-facts, sync-main; settings or policy -> its callers); add `--mutations` when the script or its tests changed (branch-commit; slow, off by default); no rerun after a rebase whose conflicts were docs-only (the PR says so). CI (`fixture-tests.yml`) runs every suite with mutations on PRs touching `skills/**`, `beta/skills/**`, `tools/**` or `templates/.githooks/**`.
    - Changed any `SKILL.md` or `tools/lint-skills`: `sh tools/lint-skills` and `sh tools/lint-skills-test.sh` (CI runs both on PRs that touch `skills/**`, `beta/skills/**` or the lint)
    - Changed any skill in `skills/`: once the PR is merged, `sh scripts/copy-skills` in home (it copies from `origin/main`; add `--dry-run` to see the copy plan first)
    - Changed the install script: dry run into an empty temp folder with `-DryRun`.
