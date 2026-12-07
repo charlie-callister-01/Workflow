@@ -8,7 +8,7 @@ script="$(cd "$(dirname "$0")" && pwd)/sync-main.sh"
 . "$(cd "$(dirname "$0")/../../tools" && pwd)/test-lib.sh"
 
 fake="$tmp/fakebin"; mkdir -p "$fake"
-# Fake gh: a PR list prints FAKE_HEAD rows ("number<TAB>STATE<TAB>oid"); FAKE_OID is appended to merged rows.
+# Fake gh: a PR list prints FAKE_HEAD rows ("number<TAB>STATE<TAB>oid").
 cat > "$fake/gh" <<'EOF'
 #!/bin/sh
 case "$1 $2" in
@@ -96,6 +96,36 @@ mk f; git_ -C "$tmp/f" checkout -q main
 git_ -C "$tmp/f" worktree add -q "$tmp/f-wt" feature/x 2>/dev/null; squash f
 FAKE_HEAD="7\tMERGED\t$(tip f-wt)\n" run "$tmp/f-wt" --remove-worktree
 check "worktree removed" 'rc 0 && has "removed f-wt" && has "deleted feature/x" && [ ! -d "$tmp/f-wt" ]'
+
+# 6b. Branch name reused after an old PR merged: new commits, pushed, not in the merged PR.
+mk h; squash h
+oldtip=$(tip h)
+git_ -C "$tmp/h" checkout -q -B feature/x origin/main
+echo new > "$tmp/h/n.txt"; git_ -C "$tmp/h" add -A; git_ -C "$tmp/h" commit -qm "new work"
+git_ -C "$tmp/h" push -q -f origin feature/x 2>/dev/null
+before=$(snap "$tmp/h")
+FAKE_HEAD="7\tMERGED\t$oldtip\n" run "$tmp/h"
+check "reused branch name refused" 'rc 1 && has "refused: feature/x has commits not in merged PR #7"'
+check "reused branch: repo unchanged" '[ "$(snap "$tmp/h")" = "$before" ]'
+
+# 6c. Commits pushed after the merge: remote branch holds them, the PR head does not.
+mk i; squash i
+oldtip=$(tip i)
+echo late > "$tmp/i/l.txt"; git_ -C "$tmp/i" add -A; git_ -C "$tmp/i" commit -qm late
+git_ -C "$tmp/i" push -q origin feature/x 2>/dev/null
+before=$(snap "$tmp/i")
+FAKE_HEAD="7\tMERGED\t$oldtip\n" run "$tmp/i"
+check "commits pushed after merge refused" 'rc 1 && has "refused: feature/x has commits not in merged PR #7"'
+check "pushed after merge: repo unchanged" '[ "$(snap "$tmp/i")" = "$before" ]'
+
+# 6d. Main is checked out in another linked worktree: refused before acting.
+mk j; git_ -C "$tmp/j" checkout -q --detach
+git_ -C "$tmp/j" worktree add -q "$tmp/j-main" main 2>/dev/null
+git_ -C "$tmp/j" worktree add -q "$tmp/j-wt" feature/x 2>/dev/null; squash j
+before=$(snap "$tmp/j-wt")
+FAKE_HEAD="7\tMERGED\t$(tip j-wt)\n" run "$tmp/j-wt"
+check "main in another worktree refused" 'rc 1 && grep -q "^refused: main is checked out in .*j-main$" "$tmp/out"'
+check "main elsewhere: repo unchanged" '[ "$(snap "$tmp/j-wt")" = "$before" ]'
 
 # 7. No guarded branch: no origin/HEAD, no main or master.
 mk g; squash g
