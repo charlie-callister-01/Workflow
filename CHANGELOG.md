@@ -3,6 +3,7 @@
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
 ## 2026-12-07
+- P3-b Shipping 1 spec agreed (`workspace/specs/p3-b-shipping-1/spec.md`): `repo-facts <path> pr` and a new `skills/sync-main/` (deletes a branch only when its PR merged, detaches a worktree holding it); `/start-session` runs it, `/save-session` checks first and saves on a new branch, `/open-pr` stops on merged; roadmap P3-b, P3-e (end-session always saves first) and P3-f (`CHANGELOG.md merge=union`) updated, `--sweep` parked. Why: no more manual cleanup after a merge, and no saves on dead branches.
 - P3 decisions map closed and archived (`workspace/archive/maps/p3-decisions/`): ticket 06, a beta folder keeps the plain skill name and `lint-skills` changes to match (a `fix/` PR); ticket 07, a `pr.explainer: ask | always | off` setting with a one-line recommendation in `/open-pr` (P3-d); ticket 04, review once per PR plus one `/code-review max` over the phase diff at phase close (P3-h). Why: every parked P2 decision now has a home.
 - `tools/lint-skills`: a beta skill folder keeps the plain skill name (`beta/skills/<x>`, matching an existing `skills/<x>`); neither folder nor `name:` may end in `-beta`, distribute adds it on install. Why: the old rule would install as `<x>-beta-beta` (decision 06).
 
