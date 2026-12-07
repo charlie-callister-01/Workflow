@@ -7,15 +7,17 @@
 #   sh platform.sh <path> open_prs                                   prints "<number><TAB><title><TAB><branch>" rows
 #   sh platform.sh <path> pr_state <branch>                          prints "<open|merged|closed> #<n> <head-sha>" or "none"
 #   sh platform.sh <path> create <base> <head> <title> <body-file>   prints what the CLI prints (the PR's URL or id)
+#   sh platform.sh <path> ci_checks <pr>                             prints "<pass|fail|pending><TAB><name><TAB><link>" rows (none = no checks yet)
+#   sh platform.sh <path> ci_log <link>                              prints the last 30 lines of the failing run's log
 # Exit codes: 0 done; 2 usage error; 3 platform problem (stdout: one "? (<why>)" line).
 # Operations run in the project folder. A setting <op>_command replaces an operation:
-# pr_list_command (open_prs), pr_state_command (pr_state), pr_command (create).
+# pr_list_command (open_prs), pr_state_command (pr_state), pr_command (create), ci_command (ci_checks).
 # Needs POSIX sh, awk and sed.
 
 set -u
 
 usage() {
-  echo "usage: sh platform.sh <path> signed_in | open_prs | pr_state <branch> | create <base> <head> <title> <body-file>" >&2
+  echo "usage: sh platform.sh <path> signed_in | open_prs | pr_state <branch> | create <base> <head> <title> <body-file> | ci_checks <pr> | ci_log <link>" >&2
   exit 2
 }
 fail() { echo "? ($*)"; exit 3; }
@@ -24,7 +26,7 @@ fail() { echo "? ($*)"; exit 3; }
 repo=$1 op=$2; shift 2
 case "$op" in
   signed_in|open_prs) [ $# -eq 0 ] || usage ;;
-  pr_state) [ $# -eq 1 ] || usage ;;
+  pr_state|ci_checks|ci_log) [ $# -eq 1 ] || usage ;;
   create) [ $# -eq 4 ] || usage ;;
   *) usage ;;
 esac
@@ -106,6 +108,51 @@ azure_create() {
     --description "$(cat "$4")" --query pullRequestId --output tsv
 }
 
+# github_ci_checks <pr>: "state<TAB>name<TAB>link" rows in gh's words. gh exits non-zero while checks
+# are pending or failed (rows still print), and when there are none ("no checks reported": no rows).
+# Prints its own "? (<why>)" line and returns 1 on trouble (the caller redirects stdout).
+github_ci_checks() {
+  out=$(mktemp) err=$(mktemp)
+  gh pr checks "$1" --json name,state,link --jq '.[] | [.state,.name,.link] | @tsv' > "$out" 2> "$err"
+  code=$?
+  if [ -s "$out" ] || [ $code -eq 0 ] || grep -qi "no checks" "$err"; then
+    cat "$out"; rm -f "$out" "$err"; return 0
+  fi
+  why=$(first_line "$err"); rm -f "$out" "$err"
+  echo "? (gh pr checks failed${why:+: $why})"; return 1
+}
+# github_ci_log <link>: the run id comes from the link (.../runs/<id>/...).
+github_ci_log() {
+  id=$(printf '%s\n' "$1" | sed -n 's|.*/runs/\([0-9][0-9]*\).*|\1|p')
+  [ -n "$id" ] || fail "no run id in link: $1"
+  run "gh run view" last30 gh run view "$id" --log-failed
+}
+# azure_ci_checks <pr>: the PR's build policies as "status<TAB>name<TAB>build-url" rows (azure words).
+azure_ci_checks() {
+  base=$(az repos pr show --id "$1" --query repository.webUrl --output tsv 2>/dev/null)
+  base=$(printf '%s\n' "$base" | sed 's|/_git/.*||')
+  raw=$(run "az repos pr policy list" cat az repos pr policy list --id "$1" \
+    --query "[?configuration.type.displayName=='Build'].[status,configuration.settings.displayName,context.buildId]" \
+    --output tsv) || { echo "$raw"; return 1; }
+  printf '%s\n' "$raw" | awk -F '\t' -v base="$base" '
+    { sub(/\r$/, "") } NF == 0 { next }
+    { n = ($2 == "" || $2 == "None") ? "build" : $2
+      l = ($3 == "" || $3 == "None" || base == "") ? "" : base "/_build/results?buildId=" $3
+      print $1 "\t" n "\t" l }'
+}
+last30() { tail -n 30; }
+
+# ci_checks rows: state words of both platforms become pass, fail or pending.
+norm_ci_checks() {
+  awk -F '\t' '
+    { sub(/\r$/, "") } NF == 0 { next }
+    { s = tolower($1)
+      if (s ~ /^(success|skipped|skipping|neutral|stale|approved|notapplicable|pass)$/) w = "pass"
+      else if (s ~ /^(failure|error|cancelled|canceled|timed_out|action_required|startup_failure|rejected|expired|broken|fail)$/) w = "fail"
+      else w = "pending"
+      print w "\t" $2 "\t" $3 }'
+}
+
 # open_prs rows: "number<TAB>title<TAB>branch", refs/heads/ stripped; other lines pass as-is.
 norm_open_prs() {
   awk -F '\t' '{ sub(/\r$/, "") } NF == 0 { next } NF >= 3 { sub(/^refs\/heads\//, "", $3); print $1 "\t" $2 "\t" $3; next } { print }'
@@ -161,5 +208,23 @@ case "$op" in
     fi
     resolve
     run "$create_label" cat "${platform}_create" "$base" "$head" "$title" "$body"
+    ;;
+  ci_checks)
+    pr=$1
+    override=$(setting ci_command)
+    if [ -n "$override" ]; then
+      run ci_command norm_ci_checks env PR_NUMBER="$pr" sh -c "$override"; exit 0
+    fi
+    resolve; need_signed_in
+    rows=$(mktemp)
+    "${platform}_ci_checks" "$pr" > "$rows" || { cat "$rows"; rm -f "$rows"; exit 3; }
+    norm_ci_checks < "$rows"; rm -f "$rows"
+    ;;
+  ci_log)
+    resolve; need_signed_in
+    case "$platform" in
+      azure) fail "no log on azure" ;;
+      *) "${platform}_ci_log" "$1" ;;
+    esac
     ;;
 esac

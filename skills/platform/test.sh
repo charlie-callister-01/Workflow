@@ -37,6 +37,9 @@ case "$1 $2" in
   "pr list") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
     case " $* " in *" --head "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
     printf '12\tFix the thing\tfix/thing\n3\tAdd docs\tchore/docs\n' ;;
+  "pr checks") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
+    printf "%b" "${FAKE_CHECKS:-}"; [ -n "${FAKE_CHECKS:-}" ] && exit 8; echo "no checks reported on the PR" >&2; exit 1 ;;
+  "run view") for i in $(seq 1 40); do echo "line $i"; done ;;
   "pr create") [ "${FAKE_FAIL:-}" = yes ] && { echo "partial"; echo "boom" >&2; exit 1; }; echo "https://example.invalid/pull/13" ;;
 esac
 EOF
@@ -48,7 +51,8 @@ case "$1 $2 $3" in
   "repos pr list")
     case " $* " in *" --source-branch "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
     printf '41\tAzure change\trefs/heads/feature/az\n' ;;
-  "repos pr show") echo "cafe0001" ;;
+  "repos pr show") case " $* " in *" repository.webUrl "*) case "${FAKE_WEB:-}" in fail) exit 1 ;; none) ;; *) echo "https://dev.azure.com/org/proj/_git/repo" ;; esac ;; *) echo "cafe0001" ;; esac ;;
+  "repos pr policy") printf "%b" "${FAKE_CHECKS:-}" ;;
   "repos pr create") echo 42 ;;
 esac
 EOF
@@ -116,6 +120,33 @@ check "azure pr_state none, no sha call" 'rc 0 && has none && ! logged "pr show"
 run "$proj" create main feature/x "Az title" "$tmp/body.md"
 check "azure create" 'rc 0 && has 42 && logged "az [my-project] repos pr create --source-branch feature/x --target-branch main --title Az title --description body"'
 
+# 3b. CI checks and logs.
+run "$proj" ci_checks; check "ci_checks without a pr is usage" 'rc 2'
+settings "platform: github"
+FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\nSKIPPING\tdocs\t\nCANCELLED\tlint\thttps://x/runs/6/job/2\nIN_PROGRESS\ttest\thttps://x/runs/7/job/3\n' run "$proj" ci_checks 12
+check "github ci_checks maps gh states to pass, fail, pending" 'rc 0 && has "$(printf "pass\tbuild\thttps://x/runs/5/job/1")" && has "$(printf "pass\tdocs\t")" && has "$(printf "fail\tlint\thttps://x/runs/6/job/2")" && has "$(printf "pending\ttest\thttps://x/runs/7/job/3")" && logged "gh [my-project] pr checks 12 --json name,state,link"'
+FAKE_CHECKS='STALE\told\thttps://x/runs/8/job/1\n' run "$proj" ci_checks 12
+check "github STALE is pass" 'rc 0 && has "$(printf "pass\told\thttps://x/runs/8/job/1")"'
+run "$proj" ci_checks 12
+check "github ci_checks with no checks prints no rows" 'rc 0 && [ ! -s "$tmp/out" ]'
+FAKE_FAIL=yes run "$proj" ci_checks 12
+check "github ci_checks CLI failure" 'rc 3 && has "? (gh pr checks failed: HTTP 502)"'
+run "$proj" ci_log "https://github.com/o/r/actions/runs/987/job/55"
+check "github ci_log is the last 30 lines of the run's failed log" 'rc 0 && [ "$(wc -l < "$tmp/out" | tr -d " ")" = 30 ] && has "line 40" && ! has "line 10" && logged "gh [my-project] run view 987 --log-failed"'
+run "$proj" ci_log "https://example.invalid/none"
+check "github ci_log without a run id" 'rc 3 && has "? (no run id in link: https://example.invalid/none)"'
+settings "platform: azure"
+FAKE_CHECKS='approved\tBuild\t77\nrejected\t\t78\nqueued\tSlow\t\n' run "$proj" ci_checks 41
+check "azure ci_checks maps policy states and builds the run URL" 'rc 0 && has "$(printf "pass\tBuild\thttps://dev.azure.com/org/proj/_build/results?buildId=77")" && has "$(printf "fail\tbuild\thttps://dev.azure.com/org/proj/_build/results?buildId=78")" && has "$(printf "pending\tSlow\t")" && logged "az [my-project] repos pr policy list --id 41"'
+FAKE_CHECKS='expired\tOld\t79\n' run "$proj" ci_checks 41
+check "azure expired is fail" 'rc 0 && has "$(printf "fail\tOld\thttps://dev.azure.com/org/proj/_build/results?buildId=79")"'
+FAKE_WEB=fail FAKE_CHECKS='approved\tBuild\t77\n' run "$proj" ci_checks 41
+check "azure run URL is empty when the PR lookup fails" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "pass\tBuild\t")" ]'
+FAKE_WEB=none FAKE_CHECKS='approved\tBuild\t77\n' run "$proj" ci_checks 41
+check "azure run URL is empty when the PR has no web URL" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "pass\tBuild\t")" ]'
+run "$proj" ci_log "https://dev.azure.com/org/proj/_build/results?buildId=77"
+check "azure ci_log has no log" 'rc 3 && has "? (no log on azure)"'
+
 # 4. Overrides run in the project folder and replace the platform call.
 settings "platform: github" "pr_list_command: printf '7\tOverride PR\trefs/heads/feat/o\n'  # a note" \
   "pr_state_command: printf 'merged %s abc123\n' '#3'" \
@@ -126,6 +157,11 @@ FAKE_AUTH=no run "$proj" pr_state feature/x
 check "pr_state_command replaces pr_state" 'rc 0 && has "merged #3 abc123" && [ ! -s "$log" ]'
 run "$proj" create main feature/x 'Say "hi" & $HOME' "$tmp/body.md"
 check "pr_command fills title, file and base safely" 'rc 0 && [ "$(cat "$tmp/created")" = "Say \"hi\" & \$HOME|$tmp/body.md|main|my-project" ]'
+settings "platform: github" "ci_command: printf 'SUCCESS\tunit\thttp://ci/1\nfailure\te2e\t\n'; echo \"pr=\$PR_NUMBER\" >&2"
+FAKE_AUTH=no run "$proj" ci_checks 12
+check "ci_command replaces ci_checks and its rows are normalised" 'rc 0 && has "$(printf "pass\tunit\thttp://ci/1")" && has "$(printf "fail\te2e\t")" && [ ! -s "$log" ]'
+settings "platform: github" "ci_command: exit 1"
+run "$proj" ci_checks 12; check "failing ci_command" 'rc 3 && has "? (ci_command failed)"'
 settings "platform: github" "pr_list_command: exit 1" "pr_state_command: echo oops >&2; exit 1" "pr_command: exit 1"
 run "$proj" open_prs; check "failing pr_list_command" 'rc 3 && has "? (pr_list_command failed)"'
 run "$proj" pr_state feature/x; check "failing pr_state_command" 'rc 3 && has "? (pr_state_command failed: oops)"'
