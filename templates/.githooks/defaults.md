@@ -39,6 +39,6 @@ Read by the hooks in `templates/.githooks/` (seeded into `.githooks/`), not by t
 Read by `ci-watch` and `/open-pr` (the CI loop after a PR is opened).
 
 - ship.ci_watch: auto  # auto: watch only when checks appear within ship.ci_grace; on: wait for checks until ship.ci_timeout; off: never watch
-- ship.ci_tries: 3  # fix-and-push rounds /open-pr tries after a failed CI run before it stops and reports
+- ship.ci_tries: 3  # CI runs (one ci-watch each) /open-pr watches before it gives up: green first time is 1 try; after this many red runs it stops and reports
 - ship.ci_timeout: 20  # minutes to wait for pending checks
 - ship.ci_grace: 90  # seconds auto waits for checks to appear

@@ -41,6 +41,7 @@ case "$1 $2" in
     printf "%b" "${FAKE_CHECKS:-}"; [ -n "${FAKE_CHECKS:-}" ] && exit 8; echo "no checks reported on the PR" >&2; exit 1 ;;
   "run view") for i in $(seq 1 40); do echo "line $i"; done ;;
   "pr create") [ "${FAKE_FAIL:-}" = yes ] && { echo "partial"; echo "boom" >&2; exit 1; }; echo "https://example.invalid/pull/13" ;;
+  "pr edit") [ "${FAKE_FAIL:-}" = yes ] && { echo "boom" >&2; exit 1; }; echo "https://example.invalid/pull/12" ;;
 esac
 EOF
 cat > "$fake/az" <<'EOF'
@@ -54,6 +55,7 @@ case "$1 $2 $3" in
   "repos pr show") case " $* " in *" repository.webUrl "*) case "${FAKE_WEB:-}" in fail) exit 1 ;; none) ;; *) echo "https://dev.azure.com/org/proj/_git/repo" ;; esac ;; *) echo "cafe0001" ;; esac ;;
   "repos pr policy") printf "%b" "${FAKE_CHECKS:-}" ;;
   "repos pr create") echo 42 ;;
+  "repos pr update") echo 41 ;;
 esac
 EOF
 chmod +x "$fake/gh" "$fake/az"
@@ -120,6 +122,8 @@ check "azure pr_state none, no sha call" 'rc 0 && has none && ! logged "pr show"
 run "$proj" create main feature/x "Az title" "$tmp/body.md"
 check "azure create" 'rc 0 && has 42 && logged "az [my-project] repos pr create --source-branch feature/x --target-branch main --title Az title --description body"'
 
+run "$proj" pr_edit 12; check "pr_edit without a body file is usage" 'rc 2'
+
 # 3b. CI checks and logs.
 run "$proj" ci_checks; check "ci_checks without a pr is usage" 'rc 2'
 settings "platform: github"
@@ -135,6 +139,16 @@ run "$proj" ci_log "https://github.com/o/r/actions/runs/987/job/55"
 check "github ci_log is the last 30 lines of the run's failed log" 'rc 0 && [ "$(wc -l < "$tmp/out" | tr -d " ")" = 30 ] && has "line 40" && ! has "line 10" && logged "gh [my-project] run view 987 --log-failed"'
 run "$proj" ci_log "https://example.invalid/none"
 check "github ci_log without a run id" 'rc 3 && has "? (no run id in link: https://example.invalid/none)"'
+settings "platform: github"
+run "$proj" pr_edit 12 "$tmp/body.md"
+check "github pr_edit" 'rc 0 && logged "gh [my-project] pr edit 12 --body-file $tmp/body.md"'
+FAKE_AUTH=no run "$proj" pr_edit 12 "$tmp/body.md"
+check "pr_edit not signed in" 'rc 3 && has "? (gh not signed in)"'
+FAKE_FAIL=yes run "$proj" pr_edit 12 "$tmp/body.md"
+check "github pr_edit failure" 'rc 3 && has "? (gh pr edit failed: boom)"'
+settings "platform: azure"
+run "$proj" pr_edit 41 "$tmp/body.md"
+check "azure pr_edit reads the body file into --description" 'rc 0 && logged "az [my-project] repos pr update --id 41 --description body"'
 settings "platform: azure"
 FAKE_CHECKS='approved\tBuild\t77\nrejected\t\t78\nqueued\tSlow\t\n' run "$proj" ci_checks 41
 check "azure ci_checks maps policy states and builds the run URL" 'rc 0 && has "$(printf "pass\tBuild\thttps://dev.azure.com/org/proj/_build/results?buildId=77")" && has "$(printf "fail\tbuild\thttps://dev.azure.com/org/proj/_build/results?buildId=78")" && has "$(printf "pending\tSlow\t")" && logged "az [my-project] repos pr policy list --id 41"'
@@ -172,6 +186,11 @@ check "pr_command failing after output: one reason line with the first error lin
 settings "platform: github" "pr_command: true"
 run "$proj" create main feature/x t "$tmp/body.md"
 check "pr_command printing nothing gives empty stdout" 'rc 0 && [ ! -s "$tmp/out" ]'
+settings "platform: github" "pr_edit_command: printf '%s|%s|%s\n' \"\$PR_NUMBER\" \"\$PR_FILE\" \"\$(basename \"\$(pwd)\")\" > \"$tmp/edited\""
+FAKE_AUTH=no run "$proj" pr_edit 12 "$tmp/body.md"
+check "pr_edit_command replaces pr_edit and gets PR_NUMBER and PR_FILE" 'rc 0 && [ "$(cat "$tmp/edited")" = "12|$tmp/body.md|my-project" ] && [ ! -s "$log" ]'
+settings "platform: github" "pr_edit_command: echo nope >&2; exit 1"
+run "$proj" pr_edit 12 "$tmp/body.md"; check "failing pr_edit_command" 'rc 3 && has "? (pr_edit_command failed: nope)"'
 
 # 5. Platform problems.
 rm "$proj/docs/agents/workflow-settings.md"

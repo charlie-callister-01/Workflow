@@ -61,6 +61,13 @@ settings "platform: github"
 CI_WATCH_INTERVAL=fast run "$proj" 12
 check "bad CI_WATCH_INTERVAL exits 2 naming key and value" 'rc 2 && grep -q "CI_WATCH_INTERVAL" "$tmp/err" && grep -q "fast" "$tmp/err"'
 
+# Without defaults.md (an incomplete install) a ship.* value comes back empty.
+cwd="$(dirname "$script")"
+mkdir -p "$tmp/tb/skills"; cp -R "$cwd/../settings" "$cwd/../platform" "$cwd" "$tmp/tb/skills/"; rm "$tmp/tb/skills/settings/defaults.md"
+settings "platform: github"
+( PATH="$fake:$PATH"; capture sh "$tmp/tb/skills/ci-watch/ci-watch.sh" "$proj" 12 )
+check "empty ship.* value says the defaults were not found" 'rc 2 && grep -q "no value for ship.ci_watch" "$tmp/err" && grep -q "defaults.md" "$tmp/err"'
+
 settings "platform: github"
 FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\nSKIPPING\tdocs\t\n' run "$proj" 12
 check "pass: one line" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pass" ] && logged "gh pr checks 12"'

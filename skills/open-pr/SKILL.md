@@ -4,7 +4,7 @@ description: "[wf] Open a pull request in the session project: pick a PR track (
 tier: core
 ---
 
-**Session project:** the repo named in the conversation (a name, or its `short` from an `## Other repos` table); else the current folder if it has `docs/agents/workflow-settings.md`; else ask. Never guess between two repos. Make the first line of your output `Session project: <name> (<path>)`. Every git command is `git -C <path>`. Read the project's `docs/agents/workflow-settings.md` first; names in `backticks` below are its settings. Platform detail (merge type, text rules) is in its `docs/agents/platform.md`. `repo-facts`, `session-facts` and `settings` are script folders next to this skill's folder (`sh <this skill's folder>/../repo-facts/repo-facts.sh`, `.../session-facts/session-facts.sh`, `.../settings/settings.sh`); if `repo-facts` isn't installed, run `pr_command` instead of `pr-create` (fill `<base>` with `<main>`). Defaults (thresholds, paths, track rules) are not stated here: `settings <path> get <key>`, or the settings module's `defaults.md`. `<main>` is the `main_branch:` line of the facts output (git's answer; `repo-facts <path> default-branch` prints it alone), never the `main_branch` setting.
+**Session project:** the repo named in the conversation (a name, or its `short` from an `## Other repos` table); else the current folder if it has `docs/agents/workflow-settings.md`; else ask. Never guess between two repos. Make the first line of your output `Session project: <name> (<path>)`. Every git command is `git -C <path>`. Read the project's `docs/agents/workflow-settings.md` first; names in `backticks` below are its settings. Platform detail (merge type, text rules) is in its `docs/agents/platform.md`. `repo-facts`, `session-facts`, `settings`, `ci-watch` and `platform` are script folders next to this skill's folder (`sh <this skill's folder>/../repo-facts/repo-facts.sh`, `.../session-facts/session-facts.sh`, `.../settings/settings.sh`, `.../ci-watch/ci-watch.sh`, `.../platform/platform.sh`). Without `repo-facts`, run `pr_command` instead of `pr-create` (fill `<base>` with `<main>`). Without `ci-watch` or `platform`, skip steps 8 and 9 and write `CI: none (ci-watch not installed)` in the report. Defaults (thresholds, paths, track rules) are not stated here: `settings <path> get <key>`, or the settings module's `defaults.md`. `<main>` is the `main_branch:` line of the facts output (git's answer; `repo-facts <path> default-branch` prints it alone), never the `main_branch` setting.
 
 **When to open.** One session branch carries the session's docs and notes to one PR at session end. A separate PR only for code, a second repo, or a merge `owner` wants mid-session. A session branch merges by session end or within 2 days, never carrying unmerged into a third session.
 
@@ -25,13 +25,21 @@ tier: core
 
    When `settings <path> get verify.evidence` is `required` and there is no evidence (the check failed or can't run), refuse: report why, open nothing.
 7. **Open it.** `repo-facts <path> pr-create --title <title> --body-file <file>`, the title in `commit_format`.
-8. **CI.** `fast` or `notes` track with `settings <path> get ci.skip_docs` `on`: skip ci-watch, line `CI: skipped (docs, ci.skip_docs)`. Else run `sh <this skill's folder>/../ci-watch/ci-watch.sh <path> <pr>` in the background (the session is told when it ends; no polling turns), each watch counting as one try (`<n>`), and act on its one result:
-   - `ci: pass`: `CI: pass after <n> tries, <m>m` (`<m>`: minutes since step 7). `ci: none`: `CI: none`.
-   - `ci: fail`: fix the cause named by the `check:` and log lines, commit, `git -C <path> push`, watch again. After `ship.ci_tries` tries still red: stop, `CI: gave up after <n> tries (<checks>)`, report. A `?` line (exit 3): `CI: none`, say why.
-   - `ci: pending (timed out after <m>m)`: stop with no fix, `CI: timed out after <m>m`; when `sh <this skill's folder>/../platform/platform.sh <path> ci_checks <pr>` prints no rows, add ` (no checks registered)`.
+8. **Watch CI.** `fast` or `notes` track with `settings <path> get ci.skip_docs` `on`: skip this step and step 9 reads `CI: skipped (docs, ci.skip_docs)`. `settings <path> get ship.ci_watch` `off`: skip, `CI: skipped (ship.ci_watch off)`. Else run `sh <this skill's folder>/../ci-watch/ci-watch.sh <path> <pr>` in the background (the session is told when it ends; no polling turns). Each run is one try (`<n>`), and `ship.ci_tries` is how many red runs you accept. Act on its one result:
+   - `ci: pass` or `ci: none`: done.
+   - `ci: fail`: fix the cause named by the `check:` and log lines, commit, `git -C <path> push`, watch again. After `ship.ci_tries` red runs: stop and report.
+   - `ci: pending (timed out after <m>m)`: stop with no fix. Run `sh <this skill's folder>/../platform/platform.sh <path> ci_checks <pr>` once: no rows means no checks registered.
+   - A `?` line (exit 3) or exit 2 (a bad `ship.*` setting): stop, say why.
+9. **Record the CI line.** Pick it (`<n>` = runs watched, `<m>` = minutes since step 7):
+   - `CI: pass after <n> tries, <m>m` (green the first time is 1 try)
+   - `CI: none`
+   - `CI: skipped (docs, ci.skip_docs)` or `CI: skipped (ship.ci_watch off)`
+   - `CI: gave up after <n> tries (<checks>)`
+   - `CI: timed out after <m>m`, plus ` (no checks registered)` when step 8 found no rows
+   - `CI: none (<why>)` for a `?` line or a bad setting
 
-   Then add the `CI:` line to the body file's `## Verification` (the section is created holding only that line when the track has none) and update the PR: `gh pr edit <pr> --body-file <file>` (github), `az repos pr update --id <pr> --description "$(cat <file>)"` (azure), else `pr_command`'s platform equivalent.
-9. **Report** the PR link, the merge type (the platform file says which) and the `CI:` line. Do not complete or merge the PR; `owner` does.
+   Put it in the body file's `## Verification`; on the `fast` and `notes` tracks create that section holding only this line. Then update the PR: `sh <this skill's folder>/../platform/platform.sh <path> pr_edit <pr> <file>`.
+10. **Report** the PR link, the merge type (the platform file says which) and the `CI:` line. Do not complete or merge the PR; `owner` does.
 
 ## Verification
 
@@ -44,5 +52,5 @@ Run before reporting done; fix a failure.
 | Track | `track:` and `why:` were printed before the body was written |
 | PR body | `## Verification` holds the `Check:` line, the real command output tail and the `settings in-force` output (code tracks only; `fast` and `notes` have none) |
 | PR created | `repo-facts pr-create` printed a PR link |
-| CI | ci-watch ran in the background (or was skipped on `fast`/`notes` with `ci.skip_docs: on`), it fixed at most `ship.ci_tries` times, a timeout got no fix, and one `CI:` line is in the PR's `## Verification` |
+| CI | ci-watch ran in the background (or was skipped for `ci.skip_docs` or `ship.ci_watch: off`), it was run again after a fix up to `ship.ci_tries` red runs, a timeout got no fix, and one `CI:` line is in the PR's `## Verification` and the PR was updated via `pr_edit` |
 | Report | the PR link, the merge type and the `CI:` line were reported; the PR was not merged |

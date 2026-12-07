@@ -27,7 +27,7 @@ Any pending check keeps it waiting; any failed check (cancelled counts) makes th
 | `ship.ci_grace` | `90` | seconds `auto` waits for checks to appear |
 | `ship.ci_timeout` | `20` | minutes to wait for pending checks |
 
-The defaults live in `skills/settings/defaults.md` (`## Shipping`); the script has no fallbacks of its own. `ship.ci_tries` is read by `/open-pr`, not here. A project's `ci_command` setting replaces `ci_checks` (see the platform README).
+The defaults live in `skills/settings/defaults.md` (`## Shipping`); the script has no fallbacks of its own: an empty value exits 2 with `no value for <key>; is skills/settings/defaults.md installed?`. `ship.ci_tries` is read by `/open-pr`, not here. A project's `ci_command` setting replaces `ci_checks` (see the platform README).
 
 ## Test
 

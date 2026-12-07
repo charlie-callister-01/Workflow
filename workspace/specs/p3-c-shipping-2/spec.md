@@ -25,7 +25,7 @@ After `/open-pr` opens a PR, nobody watches CI: a red check is found later by th
 4. **Azure CI depth:** status, failing check names and the run URL from the PR's build policies; no log tail (it needs REST, see 9).
 5. **`ship.ci_watch: auto | on | off`.** `auto` watches only when checks appear within `ship.ci_grace` seconds of the start, else `ci: none`. `on` waits for checks until `ship.ci_timeout` (for platforms whose checks register slowly). `off` never watches (slow or flaky CI, or no automatic fixes wanted).
 6. **The loop lives in `/open-pr`**, `ci-watch` reports one run. On `ci: fail`, `/open-pr` fixes, pushes and watches again, up to `ship.ci_tries`, then stops and reports. On a timeout it stops and reports without a fix. On the `fast` or `notes` track with `ci.skip_docs: on` it skips `ci-watch` entirely.
-7. **The trace:** `/open-pr` adds one `CI:` line to the PR's `## Verification`: `CI: pass after <n> tries, <m>m`, `CI: none`, `CI: skipped (docs, ci.skip_docs)`, `CI: gave up after <n> tries (<checks>)` or `CI: timed out after <m>m`. It is the evidence decision 15's stage-3 trial is measured on.
+7. **The trace:** `/open-pr` adds one `CI:` line to the PR's `## Verification`: `CI: pass after <n> tries, <m>m`, `CI: none`, `CI: skipped (docs, ci.skip_docs)`, `CI: skipped (ship.ci_watch off)`, `CI: none (<why>)` (platform trouble or a bad `ship.*` setting), `CI: gave up after <n> tries (<checks>)` or `CI: timed out after <m>m`. It is the evidence decision 15's stage-3 trial is measured on.
 8. **Defaults** in `skills/settings/defaults.md` under a new `## Shipping` section: `ship.ci_watch: auto`, `ship.ci_tries: 3`, `ship.ci_timeout: 20` (minutes), `ship.ci_grace: 90` (seconds). `ship.mode` and `ship.automerge.docs` wait for P3-d.
 9. **`sh` only:** no `ps1` port, no `gh api` or `az devops invoke` REST fallback (P3-b decision 9).
 10. **`sync-main` moves onto `pr_state`**, which gives it Azure.
@@ -38,6 +38,12 @@ After `/open-pr` opens a PR, nobody watches CI: a red check is found later by th
 | 02 | `skills/ci-watch/`: decisions 3-5, README, `test.sh` with fake `gh` and `az` (pass, fail with log tail, azure fail without log, pending timeout, `auto` with no checks, `on`, `off`, `ci_command` override) | 01 |
 | 03 | `sync-main` calls `pr_state` (decision 10); `test.sh` gains azure cases with a fake `az` | 01 |
 | 04 | Wiring: `/open-pr` loop, docs skip and `CI:` line (decisions 6, 7); the four defaults (decision 8) and their rows in `skills/settings/README.md`; CHANGELOG; Shipping lines in `guides/systems-map.md` and `USING.md` | 02 |
+
+## Ticket 04 notes (review, owner 2026-12-07)
+
+- `ship.ci_tries` counts watches: one try is one `ci-watch` run, "CI: pass after 1 tries" is green first time, and `/open-pr` gives up after `ship.ci_tries` red runs.
+- New platform operation `pr_edit <pr> <body-file>` (github `gh pr edit`, azure `az repos pr update`) with a `pr_edit_command` override (`$PR_NUMBER`, `$PR_FILE`); `/open-pr` calls it instead of naming `gh` or `az`.
+- Distinct `CI:` lines: `ship.ci_watch: off` is `CI: skipped (ship.ci_watch off)`; ci-watch exit 3 or 2 is `CI: none (<why>)`.
 
 ## Check
 

@@ -9,15 +9,17 @@
 #   sh platform.sh <path> create <base> <head> <title> <body-file>   prints what the CLI prints (the PR's URL or id)
 #   sh platform.sh <path> ci_checks <pr>                             prints "<pass|fail|pending><TAB><name><TAB><link>" rows (none = no checks yet)
 #   sh platform.sh <path> ci_log <link>                              prints the last 30 lines of the failing run's log
+#   sh platform.sh <path> pr_edit <pr> <body-file>                   replaces the PR's body with the file; prints what the CLI prints
 # Exit codes: 0 done; 2 usage error; 3 platform problem (stdout: one "? (<why>)" line).
 # Operations run in the project folder. A setting <op>_command replaces an operation:
-# pr_list_command (open_prs), pr_state_command (pr_state), pr_command (create), ci_command (ci_checks).
+# pr_list_command (open_prs), pr_state_command (pr_state), pr_command (create), ci_command (ci_checks),
+# pr_edit_command (pr_edit; the PR number is in $PR_NUMBER, the body file in $PR_FILE).
 # Needs POSIX sh, awk and sed.
 
 set -u
 
 usage() {
-  echo "usage: sh platform.sh <path> signed_in | open_prs | pr_state <branch> | create <base> <head> <title> <body-file> | ci_checks <pr> | ci_log <link>" >&2
+  echo "usage: sh platform.sh <path> signed_in | open_prs | pr_state <branch> | create <base> <head> <title> <body-file> | ci_checks <pr> | ci_log <link> | pr_edit <pr> <body-file>" >&2
   exit 2
 }
 fail() { echo "? ($*)"; exit 3; }
@@ -28,6 +30,7 @@ case "$op" in
   signed_in|open_prs) [ $# -eq 0 ] || usage ;;
   pr_state|ci_checks|ci_log) [ $# -eq 1 ] || usage ;;
   create) [ $# -eq 4 ] || usage ;;
+  pr_edit) [ $# -eq 2 ] || usage ;;
   *) usage ;;
 esac
 [ -d "$repo" ] || usage
@@ -46,8 +49,8 @@ resolve() {
   platform=$(setting platform)
   case "$platform" in
     "") fail "no platform: line in workflow-settings.md" ;;
-    github) cli=gh list_label="gh pr list" create_label="gh pr create" ;;
-    azure) cli=az list_label="az repos pr list" create_label="az repos pr create" ;;
+    github) cli=gh list_label="gh pr list" create_label="gh pr create" edit_label="gh pr edit" ;;
+    azure) cli=az list_label="az repos pr list" create_label="az repos pr create" edit_label="az repos pr update" ;;
     *) fail "unknown platform: $platform" ;;
   esac
   command -v "$cli" >/dev/null 2>&1 || fail "$cli not installed"
@@ -107,6 +110,11 @@ azure_create() {
   az repos pr create --source-branch "$2" --target-branch "$1" --title "$3" \
     --description "$(cat "$4")" --query pullRequestId --output tsv
 }
+
+# github_pr_edit <pr> <body-file>
+github_pr_edit() { gh pr edit "$1" --body-file "$2"; }
+# azure_pr_edit <pr> <body-file>
+azure_pr_edit() { az repos pr update --id "$1" --description "$(cat "$2")" --query pullRequestId --output tsv; }
 
 # github_ci_checks <pr>: "state<TAB>name<TAB>link" rows in gh's words. gh exits non-zero while checks
 # are pending or failed (rows still print), and when there are none ("no checks reported": no rows).
@@ -219,6 +227,15 @@ case "$op" in
     rows=$(mktemp)
     "${platform}_ci_checks" "$pr" > "$rows" || { cat "$rows"; rm -f "$rows"; exit 3; }
     norm_ci_checks < "$rows"; rm -f "$rows"
+    ;;
+  pr_edit)
+    pr=$1 body=$2
+    override=$(setting pr_edit_command)
+    if [ -n "$override" ]; then
+      run pr_edit_command cat env PR_NUMBER="$pr" PR_FILE="$body" sh -c "$override"; exit 0
+    fi
+    resolve; need_signed_in
+    run "$edit_label" cat "${platform}_pr_edit" "$pr" "$body"
     ;;
   ci_log)
     resolve; need_signed_in

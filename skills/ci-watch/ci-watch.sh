@@ -37,6 +37,10 @@ grace=$(setting ship.ci_grace)
 timeout_min=$(setting ship.ci_timeout)
 interval=${CI_WATCH_INTERVAL:-15}
 bad() { echo "bad setting: $1 must be $2, got '$3'" >&2; exit 2; }
+for k in ship.ci_watch ship.ci_grace ship.ci_timeout; do
+  case $k in ship.ci_watch) v=$mode ;; ship.ci_grace) v=$grace ;; *) v=$timeout_min ;; esac
+  [ -n "$v" ] || { echo "no value for $k; is skills/settings/defaults.md installed?" >&2; exit 2; }
+done
 case "$mode" in auto|on|off) ;; *) bad ship.ci_watch "auto, on or off" "$mode" ;; esac
 case "$grace" in ''|*[!0-9]*) bad ship.ci_grace "a whole number of seconds" "$grace" ;; esac
 case "$timeout_min" in ''|*[!0-9]*) bad ship.ci_timeout "a whole number of minutes" "$timeout_min" ;; esac
