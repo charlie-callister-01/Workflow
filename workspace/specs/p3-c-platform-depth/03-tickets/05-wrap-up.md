@@ -15,6 +15,8 @@ Repo: Workflow
 
 ## Check
 
+Run the suites in parallel, not one after another (stopgap until the suite-speed ratchet lands): one background job per suite in a single shell command, then `wait`, then each log's tail, for example `T=$(mktemp -d); for s in platform repo-facts session-facts sync-main ci-watch; do sh skills/$s/test.sh > "$T/$s.log" 2>&1 & done; wait; tail -n 3 "$T"/*.log`. While iterating, run only the suite you are changing.
+
 All of these pass:
 - `sh skills/platform/test.sh`, `sh skills/repo-facts/test.sh`, `sh skills/session-facts/test.sh`, `sh skills/sync-main/test.sh`, `sh skills/ci-watch/test.sh`, `sh skills/settings/test.sh`, `sh tools/githooks-test.sh` and `sh tools/lint-skills`;
 - spec Check items 1-3;

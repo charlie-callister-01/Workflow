@@ -26,4 +26,6 @@ The settings module checks every value against the kind `defaults.md` declares, 
 
 ## Check
 
+Run the suites in parallel, not one after another (stopgap until the suite-speed ratchet lands): one background job per suite in a single shell command, then `wait`, then each log's tail, for example `T=$(mktemp -d); for s in platform repo-facts session-facts sync-main ci-watch; do sh skills/$s/test.sh > "$T/$s.log" 2>&1 & done; wait; tail -n 3 "$T"/*.log`. While iterating, run only the suite you are changing.
+
 `sh skills/settings/test.sh` passes, with cases for a bad value per kind, a missing value, multi-key `get` (order, and failing on the first bad key) and a check that every key in `defaults.md` has a kind. `sh tools/githooks-test.sh`, `sh skills/ci-watch/test.sh`, `sh skills/repo-facts/test.sh`, `sh skills/platform/test.sh` and `sh tools/lint-skills` pass. A fixture with `ship.ci_tries: lots` makes `ci-watch` exit 2 with the `bad setting:` line, and a bad `pr.track` makes `repo-facts` print `track: ?` with the same reason. `cmp` shows the three `defaults.md` copies are identical.

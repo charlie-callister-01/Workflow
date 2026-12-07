@@ -23,6 +23,8 @@ Not doing: moving caller tests onto overrides (03), settings checks (04).
 
 ## Check
 
+Run the suites in parallel, not one after another (stopgap until the suite-speed ratchet lands): one background job per suite in a single shell command, then `wait`, then each log's tail, for example `T=$(mktemp -d); for s in platform repo-facts session-facts sync-main ci-watch; do sh skills/$s/test.sh > "$T/$s.log" 2>&1 & done; wait; tail -n 3 "$T"/*.log`. While iterating, run only the suite you are changing.
+
 `sh skills/platform/test.sh` passes with one malformed-answer case per check in decision 5 and the `refs/heads/` strip. `sh skills/repo-facts/test.sh`, `sh skills/session-facts/test.sh`, `sh skills/sync-main/test.sh`, `sh skills/ci-watch/test.sh` (including a timeout-with-no-checks case) and `sh tools/lint-skills` pass.
 
 Then, in a fixture project whose `pr_state_command` prints `garbage`:
