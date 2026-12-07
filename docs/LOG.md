@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-07: P3-a tickets 01-03 merged (#122); P3 decisions map grilled and closed (#123); beta naming fix (#124, open); P3-b spec grilled and merged (#126); P3-a ticket 04 branch-commit built and reviewed, fix-ups on feature/p3-a-branch-commit; P3-b ticket 01 repo-facts pr built. Next: /open-pr ticket 04, review P3-b 01, start P3-b 02 sync-main with the P3-c grill.
+
 ## 2026-12-07: P3-a tickets 01-03 (policy module get, guarded-branch, check) built by Sonnet implementers, two-axis review and fix-ups (append-only wins over a folder entry, main_branch setting only when its branch exists), explainer published, merged as PR #122; PR #121 merged and its branch deleted. Next: P3-a ticket 04 (branch-commit); map tickets 04, 06, 07 still to grill.
 
 ## 2026-12-04: /idea hook fixed for the batch (home #17); P2 closed, roadmap refreshed and P3 sliced (#111-#113); then P3 run in paired lanes, grilling beside Sonnet implementers: map tickets 01, 02, 03, 05, 08 resolved and P3-j Agent-callable skills added (PR #114, PR #116); P3-a Refactor highs 2 spec agreed after a codebase-design check (PR #115); distribute lint gate fixed (PR #117); P3-g Token trimming (PR #118), P3-h Lane rules with the ratchet that implementers never edit shared plan files (PR #119) and P3-i Batch helper (PR #120) merged after two-axis reviews and fix-ups; P3-a ticket 01 (policy.sh get) built on feature/p3-a-refactor-highs-2, its New-AzurePr dry run passed; session saved (PR #121). Next: P3-a ticket 02 (guarded-branch) beside grilling map tickets 04, 06, 07.
