@@ -1,23 +1,26 @@
 # Session note: chore/p3-lanes-2026-12-07
 
 ## Scope and decisions
-- P3 lanes from home. Done today: P3-a 01-03 (#122), P3 decisions map closed (#123), beta naming (#124), P3-b spec (#126), P3-c spec (#127), P3-b ticket 01 `repo-facts pr` (#128) and ticket 02 `sync-main` (#129).
-- The P3-c spec was grilled in two rounds (`workspace/specs/p3-c-shipping-2/spec.md`). The ticket 01 grill (the platform module) is recorded under its "Ticket 01 notes". "Called, not sourced" is provisional: revisit it now that P3-b 01 and 02 have merged.
-- sync-main deletes a branch only when its tip is inside the merged PR's head commit. That was a review fix. The P3-b spec's output-line list is updated to match.
-- New home rule: an explainer comes before any grill round (home branch `chore/grill-explainer-rule`, pushed, no PR yet).
+- P3 lanes from home. Merged today: P3-a 01-03 (#122), P3 decisions map (#123), beta naming (#124), P3-b spec (#126), P3-c spec (#127), P3-b 01 `repo-facts pr` (#128), 02 `sync-main` (#129).
+- P3-c spec: ticket 01 note 1 "called, not sourced" confirmed; note 2 allows a bare `none`; new "Tickets 02 and 03 notes" (wait loop in `ci-watch`, 15 s; `ci_checks` rows `<pass|fail|pending> name link`; `sync-main` refuses when `pr_state` can't answer or the sha is `-`).
+- branch-commit: a queued `replace` replayed onto a moved origin overwrites origin's change to that file. Owner chose known limit (README line, uncommitted in `Workflow-p3a`) plus a follow-up idea (in home inbox with target `?`: route it to Workflow).
+- Ideas batch: 3 Workflow ideas routed to `notes/ideas.md` (0 rows changed); the knowledge idea is held (knowledge has no `ideas_file`).
+- Cleaned up worktrees `Workflow-beta`, `-p3c`, `-p3i` and their local branches.
 
 ## Status and next
-- P3-a ticket 04 `feature/p3-a-branch-commit` (worktree `Workflow-p3a`): origin is still at b677d9e. Check the worktree for the fix-up commit, then run `/open-pr` (detail).
-- P3-b ticket 03 (wiring: /start-session, /save-session, /open-pr, systems-map, USING) is unblocked now that 01 and 02 have merged. P3-c building is unblocked once 03 is in, or now for ticket 01.
-- Open owner calls, written in #128 and #129: `repo-facts pr` fetches by default; sync-main never deletes the remote branch.
-Next: check `Workflow-p3a` for the branch-commit fix-up and run `/open-pr` on it; then start P3-b ticket 03 (Sonnet), with the P3-c ticket 01 Q1 revisit alongside it.
+- PRs open, for the owner: Workflow #130 P3-b 03 wiring (merge commit), home #21 grill explainer rule (squash).
+- P3-a 04 `feature/p3-a-branch-commit` (worktree `Workflow-p3a`): rebased, explainer 18ae0dc (https://claude.ai/artifact/VWvC3CSFM37mLgHbGA6qdT). Test run in flight, output in the scratchpad file `p3a-checks.txt` (if it is gone, rerun `sh skills/branch-commit/test.sh`, ~40 min). Then commit the README known-limit line, `/open-pr` detail (review already done: 64f4f9d fix-ups).
+- P3-c 01 `feature/p3-c-platform` (worktree `Workflow-p3b2`): two-axis review done; a Sonnet agent is applying the approved fix list (docs gaps, dead code, `pr-create` output edges, uniform `${platform}_` dispatch). Then `/open-pr` detail (explainer still to make).
+- AGENTS.md fixture-test list: whichever of branch-commit and platform merges second needs a rebase (one-line conflict).
+- After merges: P3-b real run (`/start-session wf` reports `deleted <branch>`; `/save-session` on a merged branch saves on a new branch), roadmap rows P3-a/P3-b done; P3-c 02 and 03 implementers in parallel, then 04.
+- Offered, not answered: start P3-j (agent-callable skills) alongside.
+Next: check `p3a-checks.txt` (or rerun the branch-commit suite) and the platform fix-up commit on `feature/p3-c-platform`; then `/open-pr` both on detail.
 
 ## Files and tree
-- Worktrees `Workflow-p3b`, `Workflow-p3b2` and `Workflow-beta` hold merged branches. Clean them up with sync-main (pass each worktree's path) or by hand. `Workflow-p3c` holds `chore/p3-c-ticket-01-notes`, now folded into this branch, so it can be deleted.
-- `skills/idea/README.md` still links ticket 08 at the old map path; fix it on `feature/p3-i-batch-helper`.
+- Worktrees: `Workflow-p3a` (branch-commit), `Workflow-p3b` (wiring, PR #130), `Workflow-p3b2` (platform).
 
 ## Checks run
-Check: workspace/specs/p3-b-shipping-1/spec.md
+Check: workspace/specs/p3-c-shipping-2/spec.md
 
 ## Open questions
-- Slow suites (distribute ~25 min, repo-facts ~15, branch-commit ~10, sync-main ~1): the idea is in the home inbox.
+- Start P3-j now? P3-e can start once branch-commit merges.
