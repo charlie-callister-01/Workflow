@@ -41,9 +41,9 @@ After `/open-pr` opens a PR, nobody watches CI: a red check is found later by th
 
 ### Ticket 01 notes
 
-Grilled 2026-12-07, one round.
+Grilled 2026-12-07, one round; note 1 confirmed in a second.
 
-1. **Called, not sourced** (provisional, revisit once P3-b's tickets and their review fix-ups have merged): `sh ../platform/platform.sh <path> <op> [args]`, the same pattern as `settings/policy.sh`, so the module can be run by hand and tested alone. A caller stops with exit 1 when the folder is not installed next to it.
+1. **Called, not sourced** (confirmed 2026-12-07 after P3-b merged: `sync-main` and `repo-facts` both call `policy.sh` this way): `sh ../platform/platform.sh <path> <op> [args]`, the same pattern as `settings/policy.sh`, so the module can be run by hand and tested alone, and its names stay out of the caller's. A caller stops with exit 1 when the folder is not installed next to it.
 2. **`pr_state` prints `<open|merged|closed|none> #<n> <head-sha>`** (azure: `lastMergeSourceCommit`). `sync-main` needs the sha when the remote branch is gone; `repo-facts` drops it.
 3. **Exit codes:** 0 with the result; 2 usage; 3 a platform problem (no `platform:` line, CLI missing, not signed in, the call failed), with one `? (<why>)` line on stdout. Callers keep their own wording around it (`prs: ? (...)`, `refused: ...`).
 4. **Existing overrides keep their output:** `pr_list_command` prints `number<TAB>title<TAB>branch` rows and `pr_command` prints the PR link, as today. Only the new `pr_state_command` and `ci_command` print the normalised words.
