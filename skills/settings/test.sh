@@ -133,7 +133,11 @@ pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/
 pr.fast_code_max_lines: 100
 log_file: docs/LOG.md
 ideas_file: workspace/ideas.md
-private_terms_check: off" "$tmp/c3" in-force
+private_terms_check: off
+ship.ci_watch: auto
+ship.ci_tries: 3
+ship.ci_timeout: 20
+ship.ci_grace: 90" "$tmp/c3" in-force
 run "$tmp/b" in-force --source
 want="verify.check_line: required  (defaults)
 verify.evidence: required  (defaults)
@@ -145,7 +149,11 @@ pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  (defaults)
 pr.fast_code_max_lines: 100  (defaults)
 log_file: docs/LOG.md  (defaults)
 ideas_file: workspace/ideas.md  (defaults)
-private_terms_check: off  (defaults)"
+private_terms_check: off  (defaults)
+ship.ci_watch: auto  (defaults)
+ship.ci_tries: 3  (defaults)
+ship.ci_timeout: 20  (defaults)
+ship.ci_grace: 90  (defaults)"
 check "in-force --source: each line names its source" 'rc 0 && [ "$out" = "$want" ]'
 run "$tmp/c" in-force --source
 check "in-force: extra Checks keys are listed" 'has "extra.knob: 1  (checks)"'

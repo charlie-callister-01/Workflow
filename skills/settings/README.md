@@ -45,7 +45,7 @@ The rule is written once, in [`parse.awk`](parse.awk) (optional `src` and `sect`
 
 ## The defaults file
 
-[`defaults.md`](defaults.md) holds the toolbox's defaults in the same `- key: value  # reason` form, grouped under headings: the four seeded Checks settings plus `review.small-change` (the flow line for review), and the PR track settings (`pr.track` is written as `<unset>`, so it parses as unset). Defaults are changed only in the toolbox, in one place.
+[`defaults.md`](defaults.md) holds the toolbox's defaults in the same `- key: value  # reason` form, grouped under headings: the four seeded Checks settings plus `review.small-change` (the flow line for review), the PR track settings (`pr.track` is written as `<unset>`, so it parses as unset), and the four `ship.*` Shipping settings (`ship.ci_watch: auto`, `ship.ci_tries: 3`, `ship.ci_timeout: 20` minutes, `ship.ci_grace: 90` seconds; read by `ci-watch` and `/open-pr`). Defaults are changed only in the toolbox, in one place.
 
 ## How to see and change a value
 

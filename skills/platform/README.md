@@ -13,6 +13,7 @@ sh skills/platform/platform.sh <path> pr_state <branch>
 sh skills/platform/platform.sh <path> create <base> <head> <title> <body-file>
 sh skills/platform/platform.sh <path> ci_checks <pr>
 sh skills/platform/platform.sh <path> ci_log <link>
+sh skills/platform/platform.sh <path> pr_edit <pr> <body-file>
 ```
 
 Inputs are arguments only. The platform comes from the project's `platform:` setting (`github` or `azure`); every call runs in the project folder.
@@ -25,8 +26,9 @@ Inputs are arguments only. The platform comes from the project's `platform:` set
 | `create` | what the CLI prints: the new PR's URL (github) or id (azure) |
 | `ci_checks <pr>` | one `<pass\|fail\|pending><TAB><name><TAB><link>` row per check (none: no checks yet). github: `gh pr checks`; azure: the PR's build policies, the link is the run URL. Skipped, neutral and github `STALE` (a superseded check) are `pass`; cancelled and azure `expired` (never finishes) are `fail`; unknown words stay `pending`. |
 | `ci_log <link>` | the last 30 lines of the failing run's log. github: `gh run view <id> --log-failed`, the id from the link. azure: exit 3, `? (no log on azure)` |
+| `pr_edit <pr> <body-file>` | replaces the PR's body with the file's text; prints what the CLI prints. github: `gh pr edit <pr> --body-file <file>`; azure: `az repos pr update --id <pr> --description` with the file read in |
 
-`open_prs` and `pr_state` need a signed-in CLI; `create` lets the CLI report its own failure.
+`open_prs`, `pr_state`, `ci_checks`, `ci_log` and `pr_edit` need a signed-in CLI; `create` lets the CLI report its own failure.
 
 ## Exit codes
 
@@ -44,6 +46,7 @@ A setting `<op>_command` replaces one operation on any platform. It runs in the 
 | `pr_state_command` | `pr_state` | the `pr_state` words; the branch is in `$PR_BRANCH` |
 | `pr_command` | `create` | anything; `<title>`, `<file>` and `<base>` become quoted variables |
 | `ci_command` | `ci_checks` | the `ci_checks` rows (any platform words; the PR number is in `$PR_NUMBER`) |
+| `pr_edit_command` | `pr_edit` | anything; the PR number is in `$PR_NUMBER`, the body file's path in `$PR_FILE` |
 
 An override that fails gives `? (<setting> failed: <first error line>)`.
 

@@ -33,3 +33,12 @@ Read by the hooks in `templates/.githooks/` (seeded into `.githooks/`), not by t
 
 - main_paths_file: <unset>  # unset: no exceptions on the guarded branch; else a file of allowed paths, one per line: a folder (inbox/), an exact file (docs/LOG.md), or "<path> append" for append-only (only added lines may reach the branch)
 - private_terms_check: off  # on: pre-push refuses commits that mention a term in the private deny-list
+
+## Shipping
+
+Read by `ci-watch` and `/open-pr` (the CI loop after a PR is opened).
+
+- ship.ci_watch: auto  # auto: watch only when checks appear within ship.ci_grace; on: wait for checks until ship.ci_timeout; off: never watch
+- ship.ci_tries: 3  # CI runs (one ci-watch each) /open-pr watches before it gives up: green first time is 1 try; after this many red runs it stops and reports
+- ship.ci_timeout: 20  # minutes to wait for pending checks
+- ship.ci_grace: 90  # seconds auto waits for checks to appear
