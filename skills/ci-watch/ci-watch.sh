@@ -31,10 +31,10 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT TERM
 rows="$tmp/rows"
 
-# Settings. The defaults are hardcoded here until defaults.md has a ## Shipping section (ticket 04).
-mode=$(setting ship.ci_watch); mode=${mode:-auto}
-grace=$(setting ship.ci_grace); grace=${grace:-90}
-timeout_min=$(setting ship.ci_timeout); timeout_min=${timeout_min:-20}
+# Settings. The defaults are in skills/settings/defaults.md (## Shipping); no fallbacks here.
+mode=$(setting ship.ci_watch)
+grace=$(setting ship.ci_grace)
+timeout_min=$(setting ship.ci_timeout)
 interval=${CI_WATCH_INTERVAL:-15}
 bad() { echo "bad setting: $1 must be $2, got '$3'" >&2; exit 2; }
 case "$mode" in auto|on|off) ;; *) bad ship.ci_watch "auto, on or off" "$mode" ;; esac

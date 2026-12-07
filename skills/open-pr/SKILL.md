@@ -25,7 +25,13 @@ tier: core
 
    When `settings <path> get verify.evidence` is `required` and there is no evidence (the check failed or can't run), refuse: report why, open nothing.
 7. **Open it.** `repo-facts <path> pr-create --title <title> --body-file <file>`, the title in `commit_format`.
-8. **Report** the PR link and the merge type (the platform file says which). Do not complete or merge the PR; `owner` does.
+8. **CI.** `fast` or `notes` track with `settings <path> get ci.skip_docs` `on`: skip ci-watch, line `CI: skipped (docs, ci.skip_docs)`. Else run `sh <this skill's folder>/../ci-watch/ci-watch.sh <path> <pr>` in the background (the session is told when it ends; no polling turns), each watch counting as one try (`<n>`), and act on its one result:
+   - `ci: pass`: `CI: pass after <n> tries, <m>m` (`<m>`: minutes since step 7). `ci: none`: `CI: none`.
+   - `ci: fail`: fix the cause named by the `check:` and log lines, commit, `git -C <path> push`, watch again. After `ship.ci_tries` tries still red: stop, `CI: gave up after <n> tries (<checks>)`, report. A `?` line (exit 3): `CI: none`, say why.
+   - `ci: pending (timed out after <m>m)`: stop with no fix, `CI: timed out after <m>m`; when `sh <this skill's folder>/../platform/platform.sh <path> ci_checks <pr>` prints no rows, add ` (no checks registered)`.
+
+   Then add the `CI:` line to the body file's `## Verification` (the section is created holding only that line when the track has none) and update the PR: `gh pr edit <pr> --body-file <file>` (github), `az repos pr update --id <pr> --description "$(cat <file>)"` (azure), else `pr_command`'s platform equivalent.
+9. **Report** the PR link, the merge type (the platform file says which) and the `CI:` line. Do not complete or merge the PR; `owner` does.
 
 ## Verification
 
@@ -38,4 +44,5 @@ Run before reporting done; fix a failure.
 | Track | `track:` and `why:` were printed before the body was written |
 | PR body | `## Verification` holds the `Check:` line, the real command output tail and the `settings in-force` output (code tracks only; `fast` and `notes` have none) |
 | PR created | `repo-facts pr-create` printed a PR link |
-| Report | the PR link and the merge type were reported; the PR was not merged |
+| CI | ci-watch ran in the background (or was skipped on `fast`/`notes` with `ci.skip_docs: on`), it fixed at most `ship.ci_tries` times, a timeout got no fix, and one `CI:` line is in the PR's `## Verification` |
+| Report | the PR link, the merge type and the `CI:` line were reported; the PR was not merged |
