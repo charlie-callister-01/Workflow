@@ -1,0 +1,134 @@
+#!/bin/sh
+# Fixture test for platform.sh: a throwaway project folder with a fake gh and az first on the
+# PATH (the real ones are left off it). Checks each operation on both platforms, each override
+# and the failure lines.
+# Usage: sh skills/platform/test.sh    (prints one line per check, exit 1 if any fail)
+
+set -u
+script="$(cd "$(dirname "$0")" && pwd)/platform.sh"
+. "$(cd "$(dirname "$0")/../../tools" && pwd)/test-lib.sh"
+
+# A PATH with sh and the core tools but not the real gh or az.
+base=
+for t in git sh awk sed mktemp cat basename dirname grep cut tr chmod rm env; do
+  d=$(dirname "$(command -v "$t")")
+  case ":$base:" in *":$d:"*) ;; *) base="$base${base:+:}$d" ;; esac
+done
+fake="$tmp/fakebin"; nobin="$tmp/nobin"; mkdir -p "$fake" "$nobin"
+log="$tmp/calls.log"
+
+# Fake gh and az: log the folder and arguments; FAKE_AUTH=no means not signed in, FAKE_FAIL=yes
+# makes a listing fail; FAKE_HEAD holds the rows a per-branch listing prints.
+cat > "$fake/gh" <<'EOF'
+#!/bin/sh
+echo "gh [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
+case "$1 $2" in
+  "auth status") [ "${FAKE_AUTH:-yes}" = yes ] ;;
+  "pr list") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
+    case " $* " in *" --head "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
+    printf '12\tFix the thing\tfix/thing\n3\tAdd docs\tchore/docs\n' ;;
+  "pr create") [ "${FAKE_FAIL:-}" = yes ] && exit 1; echo "https://example.invalid/pull/13" ;;
+esac
+EOF
+cat > "$fake/az" <<'EOF'
+#!/bin/sh
+echo "az [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
+case "$1 $2 $3" in
+  "account show "*) [ "${FAKE_AUTH:-yes}" = yes ] ;;
+  "repos pr list")
+    case " $* " in *" --source-branch "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
+    printf '41\tAzure change\trefs/heads/feature/az\n' ;;
+  "repos pr show") echo "cafe0001" ;;
+  "repos pr create") echo 42 ;;
+esac
+EOF
+chmod +x "$fake/gh" "$fake/az"
+export FAKE_LOG="$log"
+
+run() { : > "$log"; ( PATH="$fake:$base"; capture sh "$script" "$@" ); }
+run_nobin() { : > "$log"; ( PATH="$nobin:$base"; capture sh "$script" "$@" ); }
+logged() { grep -qF -- "$1" "$log"; }
+
+proj="$tmp/my-project"; mkdir -p "$proj/docs/agents"; git_ init -q "$proj"
+settings() { # settings <lines...>
+  printf '# Workflow settings\n\n## Repo\n\n' > "$proj/docs/agents/workflow-settings.md"
+  for l in "$@"; do printf -- '- %s\n' "$l" >> "$proj/docs/agents/workflow-settings.md"; done
+}
+printf 'body\n' > "$tmp/body.md"
+
+# 1. Usage.
+run; check "no arguments is usage" 'rc 2'
+run "$proj" nope; check "unknown operation is usage" 'rc 2'
+run "$proj" pr_state; check "pr_state without a branch is usage" 'rc 2'
+run "$tmp/missing" signed_in; check "missing folder is usage" 'rc 2'
+
+# 2. github.
+settings "platform: github"
+run "$proj" signed_in
+check "github signed_in yes" 'rc 0 && has yes && logged "gh [my-project] auth status"'
+FAKE_AUTH=no run "$proj" signed_in
+check "github signed_in no" 'rc 0 && has no'
+run "$proj" open_prs
+check "github open_prs rows" 'rc 0 && has "$(printf "12\tFix the thing\tfix/thing")" && logged "gh [my-project] pr list --state open --json number,title,headRefName"'
+FAKE_AUTH=no run "$proj" open_prs
+check "open_prs not signed in" 'rc 3 && has "? (gh not signed in)"'
+FAKE_FAIL=yes run "$proj" open_prs
+check "open_prs CLI failure names the first error line" 'rc 3 && has "? (gh pr list failed: HTTP 502)"'
+FAKE_HEAD='9\tOPEN\taaa\n7\tMERGED\tbbb\n' run "$proj" pr_state feature/x
+check "github pr_state open wins" 'rc 0 && has "open #9 aaa" && logged "gh [my-project] pr list --head feature/x --state all"'
+FAKE_HEAD='8\tCLOSED\tccc\n5\tMERGED\tddd\n' run "$proj" pr_state feature/x
+check "github pr_state merged beats closed" 'rc 0 && has "merged #5 ddd"'
+FAKE_HEAD='6\tCLOSED\teee\n' run "$proj" pr_state feature/x
+check "github pr_state closed" 'rc 0 && has "closed #6 eee"'
+run "$proj" pr_state feature/x
+check "github pr_state none" 'rc 0 && has none'
+run "$proj" create main feature/x "A title" "$tmp/body.md"
+check "github create" 'rc 0 && has "https://example.invalid/pull/13" && logged "gh [my-project] pr create --base main --head feature/x --title A title --body-file $tmp/body.md"'
+FAKE_FAIL=yes run "$proj" create main feature/x "A title" "$tmp/body.md"
+check "github create failure" 'rc 3 && has "? (gh pr create failed)"'
+
+# 3. azure.
+settings "platform: azure"
+run "$proj" signed_in
+check "azure signed_in yes" 'rc 0 && has yes && logged "az [my-project] account show"'
+FAKE_AUTH=no run "$proj" signed_in
+check "azure signed_in no" 'rc 0 && has no'
+run "$proj" open_prs
+check "azure open_prs strips refs/heads/" 'rc 0 && has "$(printf "41\tAzure change\tfeature/az")" && logged "az [my-project] repos pr list --status active --query [].[pullRequestId,title,sourceRefName] --output tsv"'
+FAKE_HEAD='44\tactive\n43\tcompleted\n' run "$proj" pr_state feature/x
+check "azure pr_state active is open, with the PR's sha" 'rc 0 && has "open #44 cafe0001" && logged "az [my-project] repos pr show --id 44"'
+FAKE_HEAD='45\tabandoned\n43\tcompleted\n' run "$proj" pr_state feature/x
+check "azure pr_state completed is merged" 'rc 0 && has "merged #43 cafe0001"'
+FAKE_HEAD='45\tabandoned\n' run "$proj" pr_state feature/x
+check "azure pr_state abandoned is closed" 'rc 0 && has "closed #45 cafe0001"'
+run "$proj" pr_state feature/x
+check "azure pr_state none, no sha call" 'rc 0 && has none && ! logged "pr show"'
+run "$proj" create main feature/x "Az title" "$tmp/body.md"
+check "azure create" 'rc 0 && has 42 && logged "az [my-project] repos pr create --source-branch feature/x --target-branch main --title Az title --description body"'
+
+# 4. Overrides run in the project folder and replace the platform call.
+settings "platform: github" "pr_list_command: printf '7\tOverride PR\trefs/heads/feat/o\n'  # a note" \
+  "pr_state_command: printf 'merged %s abc123\n' '#3'" \
+  "pr_command: printf '%s|%s|%s|%s\n' \"<title>\" <file> <base> \"\$(basename \"\$(pwd)\")\" > \"$tmp/created\""
+FAKE_AUTH=no run "$proj" open_prs
+check "pr_list_command replaces open_prs (no sign-in, no gh)" 'rc 0 && has "$(printf "7\tOverride PR\tfeat/o")" && [ ! -s "$log" ]'
+FAKE_AUTH=no run "$proj" pr_state feature/x
+check "pr_state_command replaces pr_state" 'rc 0 && has "merged #3 abc123" && [ ! -s "$log" ]'
+run "$proj" create main feature/x 'Say "hi" & $HOME' "$tmp/body.md"
+check "pr_command fills title, file and base safely" 'rc 0 && [ "$(cat "$tmp/created")" = "Say \"hi\" & \$HOME|$tmp/body.md|main|my-project" ]'
+settings "platform: github" "pr_list_command: exit 1" "pr_state_command: echo oops >&2; exit 1" "pr_command: exit 1"
+run "$proj" open_prs; check "failing pr_list_command" 'rc 3 && has "? (pr_list_command failed: )"'
+run "$proj" pr_state feature/x; check "failing pr_state_command" 'rc 3 && has "? (pr_state_command failed: oops)"'
+run "$proj" create main feature/x t "$tmp/body.md"; check "failing pr_command" 'rc 3 && has "? (pr_command failed)"'
+
+# 5. Platform problems.
+rm "$proj/docs/agents/workflow-settings.md"
+run "$proj" open_prs; check "no settings file" 'rc 3 && has "? (no docs/agents/workflow-settings.md)"'
+settings "main_branch: main"
+run "$proj" open_prs; check "no platform line" 'rc 3 && has "? (no platform: line in workflow-settings.md)"'
+settings "platform: gitlab"
+run "$proj" open_prs; check "unknown platform" 'rc 3 && has "? (unknown platform: gitlab)"'
+settings "platform: github"
+run_nobin "$proj" open_prs; check "CLI not installed" 'rc 3 && has "? (gh not installed)"'
+
+finish

@@ -75,38 +75,19 @@ has_ref() { g show-ref --verify --quiet "$1"; }
 # policy.sh's stderr then says why (the one wording of "no main branch found").
 default_branch() { sh "$policy_sh" "$repo" guarded-branch; }
 
-# Choose the platform adapter once. Sets $platform (github or azure), $cli and the two labels, or
-# $why and returns 1. With "signed-in" it also checks the CLI is signed in (the read commands
-# do; pr-create lets the CLI report its own failure). Adapter operations are then the functions
-# <platform>_open_prs, <platform>_branch_prs and <platform>_create, called as "${platform}_...".
-resolve_platform() { # resolve_platform [signed-in]
-  why= platform= cli= list_label= create_label=
-  [ -f "$settings_file" ] || { why="no docs/agents/workflow-settings.md"; return 1; }
-  platform=$(setting platform)
-  case "$platform" in
-    "") why="no platform: line in workflow-settings.md" ;;
-    github) cli=gh list_label="gh pr list" create_label="gh pr create" ;;
-    azure) cli=az list_label="az repos pr list" create_label="az repos pr create" ;;
-    *) why="unknown platform: $platform" ;;
-  esac
-  [ -z "$why" ] || return 1
-  command -v "$cli" >/dev/null 2>&1 || { why="$cli not installed"; return 1; }
-  [ "${1:-}" = signed-in ] || return 0
-  in_repo "${platform}_signed_in" || { why="$cli not signed in"; return 1; }
-}
+# Every PR and CI call goes through the platform module (../platform): it picks github or azure,
+# applies the pr_list_command, pr_state_command and pr_command overrides and prints normalised
+# words. Exit 3 means a platform problem, with one "? (<why>)" line on stdout.
+platform_sh="$(cd "$(dirname "$0")" && pwd)/../platform/platform.sh"
+[ -f "$platform_sh" ] || die "platform module not found: $platform_sh (install skills/platform next to skills/repo-facts)"
 
-# The adapters: each holds only the CLI call. They run in the project folder.
-github_signed_in() { gh auth status >/dev/null 2>&1; }
-github_open_prs() { gh pr list --state open --json number,title,headRefName --jq '.[] | [.number,.title,.headRefName] | @tsv'; }
-github_branch_prs() { gh pr list --head "$branch" --state all --json number,state --jq '.[] | [.number,.state] | @tsv'; }
-github_create() { gh pr create --base "$base" --head "$head" --title "$title" --body-file "$body"; }
-
-azure_signed_in() { az account show >/dev/null 2>&1; }
-azure_open_prs() { az repos pr list --status active --query '[].[pullRequestId,title,sourceRefName]' --output tsv; }
-azure_branch_prs() { az repos pr list --source-branch "$branch" --status all --query '[].[pullRequestId,status]' --output tsv; }
-azure_create() {
-  az repos pr create --source-branch "$head" --target-branch "$base" --title "$title" \
-    --description "$(cat "$body")" --query pullRequestId --output tsv
+# Run one module operation. On success the output is in $plat_out; on a platform problem $why holds
+# the reason (the text inside "? (...)") and the return is 1.
+plat() { # plat <op> [args...]
+  plat_out=$(sh "$platform_sh" "$repo" "$@") && return 0
+  why=$(printf '%s\n' "$plat_out" | sed -n '1s/^? (\(.*\))$/\1/p')
+  [ -n "$why" ] || why="platform module failed"
+  return 1
 }
 
 # PRs as "prs: <n>" plus one "pr: #<n> <title> (<branch>)" line each, or "prs: ? (<why>)".
@@ -123,61 +104,28 @@ format_prs() {
 
 first_line() { awk 'NF { sub(/\r$/, ""); print; exit }' "$1"; }
 
-# Run one listing command in the project folder and print the lines <formatter> makes of its
-# output, or "<name>: ? (<label> failed: <first error line>)".
-run_listing() { # run_listing <name> <label> <formatter> <command...>
-  name=$1 label=$2 formatter=$3; shift 3
-  out=$(mktemp) err=$(mktemp)
-  if in_repo "$@" > "$out" 2> "$err"; then "$formatter" < "$out"
-  else echo "$name: ? ($label failed: $(first_line "$err"))"; fi
-  rm -f "$out" "$err"
-}
-
 prs() {
-  override=$(setting pr_list_command)
-  if [ -n "$override" ]; then run_listing prs pr_list_command format_prs sh -c "$override"; return; fi
-  resolve_platform signed-in || { echo "prs: ? ($why)"; return; }
-  run_listing prs "$list_label" format_prs "${platform}_open_prs"
+  plat open_prs || { echo "prs: ? ($why)"; return; }
+  printf '%s\n' "$plat_out" | format_prs
 }
 
-# The current branch's PR from "number<TAB>state" rows, newest first: the first open one,
-# else the first merged one, else none. Closed or abandoned PRs count as none.
-format_pr_state() {
-  awk -F '\t' '
-    { sub(/\r$/, ""); s = tolower($2) }
-    s == "open" || s == "active" { if (!open) open = $1 }
-    s == "merged" || s == "completed" { if (!merged) merged = $1 }
-    END {
-      if (open) print "pr_state: open #" open
-      else if (merged) print "pr_state: merged #" merged
-      else print "pr_state: none"
-    }
-  '
-}
-
-# "pr_state: open #<n> | merged #<n> | none", or "pr_state: ? (<why>)". Always the adapter:
-# pr_list_command overrides prs only.
+# "pr_state: open #<n> | merged #<n> | none", or "pr_state: ? (<why>)". The module answers
+# "<open|merged|closed> #<n> <sha>" or none; a closed or abandoned PR counts as none here.
 pr_state() {
   [ "$branch" != "(detached)" ] || { echo "pr_state: ? (HEAD is detached)"; return; }
-  resolve_platform signed-in || { echo "pr_state: ? ($why)"; return; }
-  run_listing pr_state "$list_label" format_pr_state "${platform}_branch_prs"
+  plat pr_state "$branch" || { echo "pr_state: ? ($why)"; return; }
+  case "$plat_out" in
+    open\ *|merged\ *) set -- $plat_out; echo "pr_state: $1 $2" ;;
+    *) echo "pr_state: none" ;;
+  esac
 }
 
 pr_create() {
   base=$(default_branch) || exit 1
   head=$(g symbolic-ref --short -q HEAD) || die "pr-create: HEAD is detached; check out a branch first"
   [ "$head" != "$base" ] || die "pr-create: on $base; branch first"
-  override=$(setting pr_command)
-  if [ -n "$override" ]; then
-    # Placeholders become quoted variables, so a title with quotes or $ is passed safely.
-    run=$(printf '%s\n' "$override" | sed \
-      -e 's/"<title>"/<title>/g' -e 's/"<file>"/<file>/g' -e 's/"<base>"/<base>/g' \
-      -e 's/<title>/"$PR_TITLE"/g' -e 's/<file>/"$PR_FILE"/g' -e 's/<base>/"$PR_BASE"/g')
-    (cd "$repo" && PR_TITLE=$title PR_FILE=$body PR_BASE=$base sh -c "$run") || die "pr-create: pr_command failed"
-    return 0
-  fi
-  resolve_platform || die "pr-create: $why"
-  in_repo "${platform}_create" || die "pr-create: $create_label failed"
+  plat create "$base" "$head" "$title" "$body" || die "pr-create: $why"
+  printf '%s\n' "$plat_out"
 }
 
 # Print the two track lines: "track: <track>" and "why: <why>".
