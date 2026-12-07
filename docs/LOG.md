@@ -2,7 +2,7 @@
 
 One line per session, newest first, written by `/end-session`.
 
-## 2026-12-07: P3-a done (01-04, #122 #132); P3 decisions map (#123); beta naming (#124); P3-b specced and built (#126 #128-#130); P3-c specced, grilled, 01-03 merged (#127 #131 #134 #135) with two-axis reviews; fixture suites sped up, full runs moved to CI (#133); 3 ideas routed. Next: review and open-pr P3-c ticket 04, then the platform-family architecture pass.
+## 2026-12-07: P3-a done (01-04, #122 #132); P3 decisions map (#123); beta naming (#124); P3-b specced and built (#126 #128-#130); P3-c specced, grilled and built (#127 #131 #134 #135 #136), ticket 04 reviewed two-axis and its own PR showed CI: pass after 1 tries; fixture suites sped up, full runs in CI (#133); architecture review into the P3-c platform-depth spec (agreed); P3-d Shipping 3 grilled and specced; 3 ideas routed. Next: platform-depth ticket 01, and this branch's PR as P3-c's docs check.
 
 ## 2026-12-07: P3-a tickets 01-03 (policy module get, guarded-branch, check) built by Sonnet implementers, two-axis review and fix-ups (append-only wins over a folder entry, main_branch setting only when its branch exists), explainer published, merged as PR #122; PR #121 merged and its branch deleted. Next: P3-a ticket 04 (branch-commit); map tickets 04, 06, 07 still to grill.
 
