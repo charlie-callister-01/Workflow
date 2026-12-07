@@ -192,6 +192,26 @@ check "pr_edit_command replaces pr_edit and gets PR_NUMBER and PR_FILE" 'rc 0 &&
 settings "platform: github" "pr_edit_command: echo nope >&2; exit 1"
 run "$proj" pr_edit 12 "$tmp/body.md"; check "failing pr_edit_command" 'rc 3 && has "? (pr_edit_command failed: nope)"'
 
+settings "platform: github" "ci_log_command: echo \"link=\$PR_CHECK_LINK\"; for i in \$(seq 1 40); do echo \"o\$i\"; done"
+FAKE_AUTH=no run "$proj" ci_log "https://x/runs/5/job/1"
+check "ci_log_command replaces ci_log, skips sign-in, gets PR_CHECK_LINK, output cut to the last 30 lines" 'rc 0 && [ "$(wc -l < "$tmp/out" | tr -d " ")" = 30 ] && has "o40" && ! has "link=" && [ ! -s "$log" ]'
+settings "platform: github" "ci_log_command: echo \"link=\$PR_CHECK_LINK\""
+run "$proj" ci_log "https://x/runs/5/job/1"
+check "ci_log_command sees the link" 'rc 0 && has "link=https://x/runs/5/job/1"'
+settings "platform: github" "ci_log_command: exit 1"
+run "$proj" ci_log "https://x/runs/5/job/1"; check "failing ci_log_command" 'rc 3 && has "? (ci_log_command failed)"'
+settings "platform: github"
+FAKE_AUTH=no run "$proj" create main feature/x t "$tmp/body.md"
+check "create signed out is a ? line, no PR call" 'rc 3 && has "? (gh not signed in)" && ! logged "pr create"'
+settings "platform: azure"
+FAKE_AUTH=no run "$proj" create main feature/x t "$tmp/body.md"
+check "azure create signed out" 'rc 3 && has "? (az not signed in)" && ! logged "repos pr create"'
+FAKE_AUTH=no run "$proj" pr_edit 41 "$tmp/body.md"
+check "azure pr_edit signed out" 'rc 3 && has "? (az not signed in)" && ! logged "pr update"'
+settings "platform: github"
+FAKE_AUTH=no run "$proj" ci_log "https://x/runs/5/job/1"
+check "ci_log signed out" 'rc 3 && has "? (gh not signed in)"'
+
 # 5. Platform problems.
 rm "$proj/docs/agents/workflow-settings.md"
 run "$proj" open_prs; check "no settings file" 'rc 3 && has "? (no docs/agents/workflow-settings.md)"'
