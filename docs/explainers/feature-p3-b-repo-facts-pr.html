@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3-b repo-facts pr</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient teacher who is also the senior engineer on the change; calm, exact.
+   IDEA: a pre-flight checklist card. Before a PR takes off, one card shows every reading the pilot needs.
+   PICTURE: four scattered calls collapsing into one card of six readings, the new command in blue.
+   COLOUR and TYPE: white and black, blue for the new pr command, grey for what already existed, green for git, amber for the platform; Figtree.
+   LAYOUT: title band, the card picture, then the sections as a document, with section links. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#e8eaed);--mute:light-dark(#555,#9aa3ad);--line:light-dark(#ddd,#2a313b);--card:light-dark(#f5f6f8,#161b22);
+--blue:light-dark(#0a5cff,#4d8dff);--amber:#ffb400;--green:#00a05a;--grey:light-dark(#9aa3ad,#5b6470)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;font-weight:800;margin:40px 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+p,li{max-width:70ch}.lede{font-size:18px;color:var(--mute)}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-block:1px solid var(--line);white-space:nowrap;font-size:14px}
+nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--blue)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+figure{margin:20px 0}figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+pre{background:var(--card);padding:14px;border-radius:6px;font-size:13.5px;line-height:1.5}
+pre,.scroll{overflow-x:auto}code{font-size:.92em;overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.copy{float:right;font:600 13px Figtree,sans-serif;padding:6px 10px;min-height:32px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.copy:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ba div{background:var(--card);padding:14px 16px;border-radius:6px}.ba b{display:block;margin-bottom:4px}
+@media(max-width:600px){.ba{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+<h1>One call gives /open-pr everything it needs</h1>
+<p class="lede">P3-b ticket 01 adds <code>repo-facts &lt;path&gt; pr</code>: six lines that say whether a branch is ready for a pull request and what kind of PR it should be.</p>
+<figure>
+<svg class="d" viewBox="0 0 900 300" role="img" aria-labelledby="t1">
+<title id="t1">Before: /open-pr asks git and the platform in four separate steps. After: one pr command returns six readings.</title>
+<text x="20" y="28" font-size="15" font-weight="800" fill="currentColor">Before</text>
+<g font-size="13" fill="currentColor">
+<rect x="20" y="44" width="150" height="40" rx="6" fill="none" stroke="var(--grey)"/><text x="34" y="69">git status</text>
+<rect x="20" y="96" width="150" height="40" rx="6" fill="none" stroke="var(--grey)"/><text x="34" y="121">git rev-list @{u}</text>
+<rect x="20" y="148" width="150" height="40" rx="6" fill="none" stroke="var(--grey)"/><text x="34" y="173">repo-facts track</text>
+<rect x="20" y="200" width="150" height="40" rx="6" fill="none" stroke="var(--grey)"/><text x="34" y="225">gh pr list</text>
+<text x="20" y="272" fill="var(--mute)">four calls, four outputs to read</text>
+</g>
+<path d="M200 150 H300" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="330" y="28" font-size="15" font-weight="800" fill="currentColor">After</text>
+<rect x="330" y="44" width="200" height="44" rx="6" fill="var(--blue)"/><text x="346" y="71" font-size="14" font-weight="600" fill="#fff">repo-facts pr</text>
+<path d="M530 66 H590" stroke="var(--blue)" stroke-width="2" marker-end="url(#a)"/>
+<rect x="600" y="44" width="280" height="210" rx="8" fill="var(--card)" stroke="var(--blue)" stroke-width="2"/>
+<g font-size="14" font-family="ui-monospace,Consolas,monospace" fill="currentColor">
+<text x="618" y="76">branch: feature/x</text><text x="618" y="106">dirty: 0</text><text x="618" y="136">pushed: yes</text>
+<text x="618" y="166">track: detail</text><text x="618" y="196">why: code, 111 lines</text><text x="618" y="226">pr_state: none</text>
+</g>
+<text x="330" y="120" font-size="13" fill="var(--mute)">one call, one card,</text><text x="330" y="140" font-size="13" fill="var(--mute)">always the same order</text>
+</svg>
+<figcaption>The readings came from separate calls; now one command prints them together, in a fixed order.</figcaption>
+</figure>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#short">Short version</a><a href="#what">What changed</a><a href="#why">Why this way</a><a href="#fits">Wider system</a><a href="#test">Test and use</a><a href="#next">Next steps</a><a href="#diagrams">Diagrams</a></nav>
+<main class="band"><div class="wrap">
+
+<h2 id="short">The short version</h2>
+<p><code>repo-facts</code> now has a <code>pr</code> command that prints six facts about the current branch: its name, how many files are uncommitted, whether it is pushed, which PR track it gets and why, and the state of its pull request. Before, <code>/open-pr</code> gathered these from several separate calls. One call is cheaper on context and gives later tickets (the wiring in ticket 03, and <code>sync-main</code>'s merged check) one place to read "is this branch ready, and has its PR merged?".</p>
+
+<h2 id="what">What changed, in plain terms</h2>
+<div class="ba">
+<div><b>Before</b>To decide whether a branch could become a pull request, the agent ran git commands and two <code>repo-facts</code> commands one by one and pieced the answers together.</div>
+<div><b>After</b>The agent runs one command and reads six labelled lines. If the network fetch fails, one extra line says so first; nothing else changes.</div>
+</div>
+<table class="stack">
+<thead><tr><th>Line</th><th>What it tells you</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td><code>branch</code></td><td>The branch checked out, or <code>(detached)</code></td><td><code>feature/p3-b-repo-facts-pr</code></td></tr>
+<tr><td><code>dirty</code></td><td>How many files have uncommitted changes</td><td><code>0</code></td></tr>
+<tr><td><code>pushed</code></td><td>Whether every commit is on the remote</td><td><code>yes</code>, <code>no (ahead 2)</code>, <code>no (no upstream)</code></td></tr>
+<tr><td><code>track</code></td><td>Which PR track applies: fast, notes, code-fast or detail</td><td><code>detail</code></td></tr>
+<tr><td><code>why</code></td><td>The reason for that track</td><td><code>code, 111 lines &gt;= 100</code></td></tr>
+<tr><td><code>pr_state</code></td><td>Whether the branch has a PR, and whether it merged</td><td><code>open #12</code>, <code>merged #12</code>, <code>none</code></td></tr>
+</tbody></table>
+
+<h2 id="why">Why it was done this way</h2>
+<h3>A command of repo-facts, not its own script</h3>
+<p>Spec decision 1: every line is a view over facts <code>repo-facts</code> already works out. <code>track</code> and <code>pr_state</code> are the same functions the <code>track</code> command and the summary use, so the answers can never disagree with each other.</p>
+<h3>It fetches first, like summary</h3>
+<p>The spec said "read-only". A fetch only refreshes the remote-tracking refs, so the working tree and branches stay untouched; without it, <code>pushed</code> could report <code>yes</code> against a stale view of the remote. <code>--no-fetch</code> skips it, for example straight after <code>/open-pr</code>'s own rebase has fetched. This was a choice made during the build; it is flagged in the PR for the owner.</p>
+<h3>Two small shared helpers</h3>
+<p>The fetch code moved out of <code>summary</code> into <code>fetch_origin()</code>, and the branch and dirty count into <code>branch_and_dirty()</code>, so <code>summary</code> and <code>pr</code> follow one rule each. The review asked for the second one, so the two copies can't drift apart.</p>
+<h3>Fail before printing</h3>
+<p>If the repo has no default branch, <code>pr</code> exits 1 before printing anything, so a caller never acts on half a card.</p>
+
+<h2 id="fits">How it fits the wider system</h2>
+<p>Shipping is the part of the session loop between finished work and a merged, cleaned-up branch (decision 15). P3-b builds its second stage:</p>
+<ul>
+<li><b>Ticket 01 (this PR):</b> <code>repo-facts pr</code>, the facts.</li>
+<li><b>Ticket 02:</b> <code>sync-main</code>, which deletes a branch only after its PR has merged.</li>
+<li><b>Ticket 03:</b> wiring. <code>/open-pr</code> reads this card once and stops on <code>pr_state: merged</code>; <code>/start-session</code> and <code>/save-session</code> run <code>sync-main</code> when it says merged.</li>
+</ul>
+<p>Only <code>skills/repo-facts/</code> changes: the script, its tests and its README. P3-c later moves the platform calls behind a shared <code>platform</code> module; this command keeps its output then.</p>
+
+<h2 id="test">How to test and use it</h2>
+<pre><button class="copy" data-c="t">Copy</button><code id="t">sh skills/repo-facts/test.sh
+sh skills/session-facts/test.sh
+sh tools/lint-skills
+sh skills/repo-facts/repo-facts.sh . pr --no-fetch</code></pre>
+<p>Expected: both test files end with <code>all checks passed</code> (104 checks in <code>repo-facts</code>; slow on Windows, a few minutes), the lint prints nothing and exits 0, and the last command prints the six lines. A failing check prints <code>FAIL</code> with its name and the test exits non-zero. The <code>pr</code> tests cover a clean and a dirty tree; pushed, ahead and no upstream; open, merged, closed and no PR; a failed fetch; and <code>--small</code> rejected.</p>
+
+<h2 id="next">Next steps</h2>
+<ul>
+<li>Ticket 02 (<code>sync-main</code>) opens its own PR next; ticket 03 wires both into the session skills.</li>
+<li>Owner call: keep the default fetch, or make <code>pr</code> strictly read-only.</li>
+<li>Known small items left as they are: <code>pr</code> asks for the default branch twice (cheap), and the function name <code>pr</code> sits close to <code>prs</code>.</li>
+</ul>
+
+<h2 id="diagrams">Diagrams</h2>
+<h3>Where pr sits in repo-facts</h3>
+<figure>
+<svg class="d" viewBox="0 0 900 280" role="img" aria-labelledby="t2">
+<title id="t2">repo-facts commands. The new pr command, in blue, reuses fetch_origin, branch_and_dirty, track and pr_state, which summary also uses.</title>
+<g font-size="14" fill="currentColor">
+<rect x="20" y="30" width="150" height="40" rx="6" fill="none" stroke="var(--grey)"/><text x="36" y="55">summary</text>
+<rect x="20" y="120" width="150" height="40" rx="6" fill="var(--blue)"/><text x="36" y="145" fill="#fff" font-weight="600">pr (new)</text>
+<rect x="20" y="210" width="150" height="40" rx="6" fill="none" stroke="var(--grey)"/><text x="36" y="235">track</text>
+<rect x="330" y="20" width="190" height="40" rx="6" fill="none" stroke="var(--blue)" stroke-dasharray="5 3"/><text x="346" y="45">fetch_origin()</text>
+<rect x="330" y="80" width="190" height="40" rx="6" fill="none" stroke="var(--blue)" stroke-dasharray="5 3"/><text x="346" y="105">branch_and_dirty()</text>
+<rect x="330" y="140" width="190" height="40" rx="6" fill="none" stroke="var(--grey)"/><text x="346" y="165">track()</text>
+<rect x="330" y="200" width="190" height="40" rx="6" fill="none" stroke="var(--grey)"/><text x="346" y="225">pr_state()</text>
+<rect x="680" y="60" width="190" height="40" rx="6" fill="none" stroke="var(--green)" stroke-width="2"/><text x="696" y="85">git</text>
+<rect x="680" y="180" width="190" height="40" rx="6" fill="none" stroke="var(--amber)" stroke-width="2"/><text x="696" y="205">gh or az</text>
+</g>
+<g stroke="var(--blue)" stroke-width="2" fill="none">
+<path d="M170 140 L330 40"/><path d="M170 140 L330 100"/><path d="M170 140 L330 160"/><path d="M170 140 L330 220"/>
+</g>
+<g stroke="var(--grey)" stroke-width="1.5" fill="none">
+<path d="M170 50 L330 40"/><path d="M170 50 L330 100"/><path d="M170 230 L330 160"/>
+<path d="M520 40 L680 80"/><path d="M520 100 L680 80"/><path d="M520 160 L680 80"/><path d="M520 220 L680 200"/>
+</g>
+</svg>
+<figcaption>Blue: new. Dashed: helpers extracted in this PR. Grey: existing code the command reuses.</figcaption>
+</figure>
+<h3>One pr call, step by step</h3>
+<figure>
+<svg class="d" viewBox="0 0 900 340" role="img" aria-labelledby="t3">
+<title id="t3">Sequence: the caller runs repo-facts pr; it checks the default branch, fetches, reads branch, dirty and upstream from git, runs track, asks the platform for the PR state, then prints six lines.</title>
+<g font-size="14" font-weight="600" fill="currentColor">
+<text x="40" y="26">caller</text><text x="270" y="26">repo-facts pr</text><text x="530" y="26">git</text><text x="740" y="26">gh / az</text>
+</g>
+<g stroke="var(--line)" stroke-width="2"><path d="M60 36V330"/><path d="M310 36V330"/><path d="M545 36V330"/><path d="M765 36V330"/></g>
+<g font-size="13" fill="currentColor">
+<path d="M60 60H306" stroke="var(--blue)" stroke-width="2" marker-end="url(#a)"/><text x="80" y="54">pr [--no-fetch]</text>
+<path d="M310 95H541" stroke="var(--green)" stroke-width="2" marker-end="url(#a)"/><text x="330" y="89">default branch? (else exit 1)</text>
+<path d="M310 130H541" stroke="var(--green)" stroke-width="2" marker-end="url(#a)"/><text x="330" y="124">fetch origin (unless --no-fetch)</text>
+<path d="M310 165H541" stroke="var(--green)" stroke-width="2" marker-end="url(#a)"/><text x="330" y="159">branch, status, @{upstream}..HEAD</text>
+<path d="M310 200H541" stroke="var(--green)" stroke-width="2" marker-end="url(#a)"/><text x="330" y="194">diff for track and why</text>
+<path d="M310 235H761" stroke="var(--amber)" stroke-width="2" marker-end="url(#a)"/><text x="330" y="229">PRs for this branch</text>
+<path d="M306 280H64" stroke="var(--blue)" stroke-width="2" marker-end="url(#a)"/><text x="80" y="274">six lines (a fetch: line first if it failed)</text>
+</g>
+</svg>
+<figcaption>Every step that can fail on the network becomes a line in the output, not a crash; only a missing default branch stops the command.</figcaption>
+</figure>
+</div></main>
+<script>{for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.c).textContent;navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.textContent='Select and copy'})})}</script>
+</body>
+</html>
