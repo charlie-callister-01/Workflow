@@ -11,11 +11,12 @@ sh skills/repo-facts/repo-facts.sh <path> [summary] [--no-fetch]
 sh skills/repo-facts/repo-facts.sh <path> default-branch
 sh skills/repo-facts/repo-facts.sh <path> prs
 sh skills/repo-facts/repo-facts.sh <path> track [--small]
+sh skills/repo-facts/repo-facts.sh <path> pr [--no-fetch]
 sh skills/repo-facts/repo-facts.sh <path> pr-create --title <t> --body-file <f>
 ```
 
 - `<path>`: any folder inside the repo; its top level is used. The command and options may come in any order after it.
-- **`pr-create` is the only command that writes.** It opens a PR from the current branch into the default branch. Push the branch first. `summary` fetches `origin` (only `--no-fetch` skips it); the other commands neither fetch nor write. `--small` belongs to `track` only.
+- **`pr-create` is the only command that writes.** It opens a PR from the current branch into the default branch. Push the branch first. `summary` and `pr` fetch `origin` (only `--no-fetch` skips it); the other commands neither fetch nor write. `--small` belongs to `track` only.
 - Exit codes: `0` done; `1` not a git repo, no default branch found, or `pr-create` failed (stderr says why); `2` usage error.
 
 ## Summary
@@ -97,8 +98,31 @@ why: code, 42 lines < 100
 
 Binary files count 0 lines. With `code_pattern` unset every change counts as docs and `why` says so. A non-numeric `pr.fast_code_max_lines` gives `track: ?`. A forced `pr.track` is checked first, so it answers even when `origin/<main>` is missing. Settings read (through the [settings module](../settings/README.md)): `pr.track`, `code_pattern`, `pr.fast_code_max_lines`, `pr.track.notes_paths`. `/open-pr` calls this command and passes `--small` when the change is small. Exit codes as for the other read commands.
 
+## PR facts
+
+`repo-facts <path> pr [--no-fetch]` gives `/open-pr` its facts in one call: six lines, read-only, fetching like `summary` (`--no-fetch` skips it; a failed fetch adds a `fetch: failed (<why>)` line first).
+
+```text
+branch: feature/x
+dirty: 0
+pushed: no (ahead 2)
+track: code-fast
+why: code, 42 lines < 100
+pr_state: open #12
+```
+
+| Line | Meaning |
+|---|---|
+| `branch` | as in the summary |
+| `dirty` | as in the summary |
+| `pushed` | `yes` when the branch has an upstream and is not ahead of it; else `no (no upstream)` or `no (ahead <n>)` |
+| `track`, `why` | exactly what [`track`](#track) prints (same code) |
+| `pr_state` | as in the summary, same adapter and failure lines |
+
+Exit codes as for the other read commands (`1` when no default branch is found).
+
 ## How to tell it's working
 
-- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, puts a fake `gh` and `az` first on the `PATH` (the real ones are left off it), and prints one `ok` or `FAIL` line per check (about 80 checks). It covers the summary lines, fetch and `--no-fetch`, the commands each adapter builds and the folder they run in, both overrides (with `<base>` and an unfilled template value), every failure line, the settings folder missing, `pr_state` (open, merged, none, closed counted as none, platform unavailable, detached HEAD, both adapters), and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch), the `hooks: off` line (no `.githooks/`, unset, set to `.githooks`, set to another path), and `track` (each track, forced, invalid forced, `--small`, the 99 and 100 line edge, binary files, committed changes only, no changes, no `origin/<main>`, two output lines).
+- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, puts a fake `gh` and `az` first on the `PATH` (the real ones are left off it), and prints one `ok` or `FAIL` line per check (104 checks). It covers the summary lines, fetch and `--no-fetch`, the commands each adapter builds and the folder they run in, both overrides (with `<base>` and an unfilled template value), every failure line, the settings folder missing, `pr_state` (open, merged, none, closed counted as none, platform unavailable, detached HEAD, both adapters), and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch), the `hooks: off` line (no `.githooks/`, unset, set to `.githooks`, set to another path), `pr` (six lines in order, pushed none, yes and ahead, fetch and failed fetch, `--small` rejected, not a git repo, a closed-only PR counted as none), and `track` (each track, forced, invalid forced, `--small`, the 99 and 100 line edge, binary files, committed changes only, no changes, no `origin/<main>`, two output lines).
 - Mutation check, done when built: flipping the `track` rules one at a time (`--small` inverted, `<` to `<=`, notes prefix match, `pr.track` ignored, `none` to `fast`, lines counting added only) each fails a check; swapping `main` and `master` in the rule, or listing every remote branch as newer, each fails a check; so do putting `merged` before `open` in `pr_state`, or counting a closed PR as merged.
 - On a real repo: `sh skills/repo-facts/repo-facts.sh .` prints the summary in about 2 s.

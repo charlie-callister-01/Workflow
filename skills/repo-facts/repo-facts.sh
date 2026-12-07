@@ -7,6 +7,7 @@
 #   sh repo-facts.sh <path> default-branch
 #   sh repo-facts.sh <path> prs
 #   sh repo-facts.sh <path> track [--small]
+#   sh repo-facts.sh <path> pr [--no-fetch]
 #   sh repo-facts.sh <path> pr-create --title <t> --body-file <f>    (the only command that writes)
 # Exit codes: 0 done (a platform or fetch problem is a line in the output, not a failure);
 #             1 not a git repo, no default branch, or pr-create failed; 2 usage error.
@@ -16,7 +17,7 @@
 set -u
 
 usage() {
-  echo "usage: sh repo-facts.sh <path> [summary [--no-fetch] | default-branch | prs | track [--small] | pr-create --title <t> --body-file <f>]" >&2
+  echo "usage: sh repo-facts.sh <path> [summary [--no-fetch] | default-branch | prs | track [--small] | pr [--no-fetch] | pr-create --title <t> --body-file <f>]" >&2
   exit 2
 }
 
@@ -29,7 +30,7 @@ arg_path=$1; shift
 small= cmd= fetch=yes no_fetch= title= body= have_title= have_body=
 while [ $# -gt 0 ]; do
   case "$1" in
-    summary|default-branch|prs|track|pr-create) [ -z "$cmd" ] || usage; cmd=$1 ;;
+    summary|default-branch|prs|track|pr|pr-create) [ -z "$cmd" ] || usage; cmd=$1 ;;
     --no-fetch) no_fetch=1; fetch=no ;;
     --small) small=1 ;;
     --title) [ $# -ge 2 ] || usage; title=$2; have_title=1; shift ;;
@@ -39,7 +40,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 cmd=${cmd:-summary}
-[ -z "$no_fetch" ] || [ "$cmd" = summary ] || usage
+[ -z "$no_fetch" ] || [ "$cmd" = summary ] || [ "$cmd" = pr ] || usage
 [ -z "$small" ] || [ "$cmd" = track ] || usage
 if [ "$cmd" = pr-create ]; then
   [ -n "$have_title" ] && [ -n "$have_body" ] || usage
@@ -224,7 +225,9 @@ track() {
   say_track fast "$fast_why"
 }
 
-summary() {
+# Fetch origin unless --no-fetch or there is no remote. Sets $remote and $fetch_line
+# (empty, or "fetch: failed (<why>)"). The one fetch rule, shared by summary and pr.
+fetch_origin() {
   remote=$(g remote get-url origin 2>/dev/null) || remote=
   fetch_line=
   if [ "$fetch" = yes ] && [ -n "$remote" ]; then
@@ -232,14 +235,42 @@ summary() {
     g fetch --quiet origin 2> "$ferr" || fetch_line="fetch: failed ($(first_line "$ferr"))"
     rm -f "$ferr"
   fi
+}
+
+# Sets $branch (or "(detached)") and $dirty (changed-file count). Shared by summary and pr.
+branch_and_dirty() {
   branch=$(g symbolic-ref --short -q HEAD) || branch="(detached)"
+  dirty=$(g status --porcelain | awk 'END { print NR }')
+}
+
+# The lines /open-pr needs, in one call: branch, dirty, pushed, track, why, pr_state.
+# Read-only; fetches like summary (--no-fetch skips). A fetch failure adds a fetch: line first.
+pr() {
+  default_branch >/dev/null || exit 1   # track would exit 1 too; do it before printing anything
+  fetch_origin
+  branch_and_dirty
+  if ! g rev-parse -q --verify '@{upstream}' >/dev/null 2>&1; then pushed="no (no upstream)"
+  else
+    up_ahead=$(g rev-list --count '@{upstream}..HEAD')
+    if [ "$up_ahead" = 0 ]; then pushed=yes; else pushed="no (ahead $up_ahead)"; fi
+  fi
+  [ -z "$fetch_line" ] || echo "$fetch_line"
+  echo "branch: $branch"
+  echo "dirty: $dirty"
+  echo "pushed: $pushed"
+  track
+  pr_state
+}
+
+summary() {
+  fetch_origin
+  branch_and_dirty
   main=$(default_branch 2>/dev/null) || main=-
   behind='?' ahead='?'
   if [ "$main" != - ] && has_ref "refs/remotes/origin/$main" && g rev-parse -q --verify HEAD >/dev/null; then
     set -- $(g rev-list --left-right --count "origin/$main...HEAD")
     behind=$1 ahead=$2
   fi
-  dirty=$(g status --porcelain | awk 'END { print NR }')
   newer=-
   if tip=$(g log -1 --format=%ct 2>/dev/null); then
     newer=$(g for-each-ref --sort=-committerdate --format='%(committerdate:unix) %(refname)' refs/remotes |
@@ -273,5 +304,6 @@ case "$cmd" in
   default-branch) default_branch || exit 1 ;;
   prs) prs ;;
   track) track ;;
+  pr) pr ;;
   pr-create) pr_create ;;
 esac
