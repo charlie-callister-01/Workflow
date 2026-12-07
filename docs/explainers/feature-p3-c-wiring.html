@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3-c wiring: /open-pr watches CI</title>
+<meta name="claude:search" content="A pull-request explainer for a developer workflow toolbox: how the open-pr step now watches CI after opening a PR, fixes and re-watches on failure, and records one CI line. Plain-language sections, an architecture diagram and a CI loop sequence diagram, test commands and next steps. A code change walkthrough or PR explainer.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient teacher who is also the senior engineer on the change; calm, exact.
+   IDEA: a lookout. After the PR is opened, someone keeps watch on CI, fixes what breaks, and writes one line of evidence.
+   COLOUR and TYPE: white and black, blue for the changed parts, green for pass, red for fail; Figtree. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#e8eaed);--mute:light-dark(#555,#9aa3ad);--line:light-dark(#ddd,#2a313b);--card:light-dark(#f5f6f8,#161b22);
+--blue:light-dark(#0a5cff,#4d8dff);--green:#00a05a;--red:#e6261f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;font-weight:800;margin:40px 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+p,li{max-width:70ch}.lede{font-size:18px;color:var(--mute)}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-block:1px solid var(--line);white-space:nowrap;font-size:14px}
+nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--blue)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+figure{margin:20px 0}figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+pre{background:var(--card);padding:14px;border-radius:6px;font-size:13.5px;line-height:1.5}
+pre,.scroll{overflow-x:auto}code{font-size:.92em;overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.copy{float:right;font:600 13px Figtree,sans-serif;padding:6px 10px;min-height:32px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.copy:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ba div{background:var(--card);padding:14px 16px;border-radius:6px}.ba b{display:block;margin-bottom:4px}
+@media(max-width:600px){.ba{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+<h1>/open-pr now watches CI after it opens the pull request, and writes down what happened</h1>
+<p class="lede">P3-c ticket 04 wires the CI watcher into <code>/open-pr</code>: watch in the background, fix and watch again when it goes red, then record one <code>CI:</code> line in the PR body.</p>
+<figure>
+<svg class="d" viewBox="0 0 900 330" role="img" aria-labelledby="t1">
+<title id="t1">Architecture. /open-pr (changed, steps 7 to 10) runs ci-watch (changed to read defaults only) and the platform pr_edit operation (new). ci-watch calls platform.sh operations ci_checks and ci_log. platform.sh runs gh for github or az repos for azure. skills/settings/defaults.md, with its new Shipping section, feeds the ship settings to /open-pr and ci-watch.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="13" fill="currentColor">
+<rect x="20" y="40" width="200" height="90" rx="8" fill="var(--blue)"/><g fill="#fff"><text x="36" y="68" font-weight="800" font-size="15">/open-pr</text><text x="36" y="92">changed: steps 7 to 10</text><text x="36" y="112">loop, CI: line, pr_edit</text></g>
+<path d="M222 70H318" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/><text x="232" y="62">watch</text>
+<rect x="322" y="40" width="200" height="90" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="338" y="68" font-weight="800" font-size="15">ci-watch</text><text x="338" y="92">one run, one result</text><text x="338" y="112" fill="var(--blue)">changed: no hardcoded defaults</text>
+<path d="M524 70H620" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<rect x="624" y="30" width="260" height="170" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="640" y="56" font-weight="800" font-size="15">platform.sh</text><text x="640" y="80">ci_checks</text><text x="640" y="102">ci_log</text>
+<rect x="636" y="116" width="236" height="32" rx="5" fill="var(--blue)"/><text x="650" y="137" fill="#fff" font-weight="800">pr_edit (new)</text>
+<text x="640" y="176" fill="var(--mute)">then gh (github) or az (azure)</text>
+<path d="M120 132V236H620" stroke="var(--blue)" stroke-width="2" fill="none"/><path d="M620 236H700V202" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#a)"/><text x="132" y="228" fill="var(--blue)">edit PR body (pr_edit)</text>
+<rect x="20" y="270" width="500" height="46" rx="6" fill="none" stroke="var(--blue)" stroke-width="2"/><text x="34" y="290" font-weight="600">skills/settings/defaults.md</text><text x="34" y="308" fill="var(--mute)">new ## Shipping: ship.ci_watch, ci_tries, ci_timeout, ci_grace</text>
+<path d="M120 270V134" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#a)"/><path d="M420 270V134" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#a)"/>
+</g></svg>
+<figcaption>Blue is new or changed. Dashed lines are settings being read.</figcaption>
+</figure>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#short">Short version</a><a href="#what">What changed</a><a href="#why">Why this way</a><a href="#fit">Wider system</a><a href="#test">Test and use</a><a href="#next">Next steps</a><a href="#diagrams">Diagrams</a></nav>
+<main class="band"><div class="wrap">
+
+<h2 id="short">The short version</h2>
+<p>After <code>/open-pr</code> opens a pull request, it now watches the project's CI (continuous integration: the automatic checks that run on every push) in the background. If CI goes red it fixes the cause, pushes and watches again, up to <code>ship.ci_tries</code> red runs. Then it writes one <code>CI:</code> line into the PR's <code>## Verification</code> and updates the PR body through a new platform operation, <code>pr_edit</code>.</p>
+
+<h2 id="what">What changed, in plain terms</h2>
+<div class="ba">
+<div><b>Before</b>A PR was opened and nobody watched CI. A red check was found later, by hand.</div>
+<div><b>After</b><code>/open-pr</code> watches CI in the background, fixes and re-watches up to <code>ship.ci_tries</code> red runs, writes one <code>CI:</code> line into <code>## Verification</code> and updates the PR body via <code>pr_edit</code>.</div>
+</div>
+<p>Two ways to skip the watch. A docs PR (the <code>fast</code> or <code>notes</code> track) skips it when <code>ci.skip_docs</code> is <code>on</code>, and records <code>CI: skipped (docs, ci.skip_docs)</code>. Setting <code>ship.ci_watch</code> to <code>off</code> skips it for any PR and records <code>CI: skipped (ship.ci_watch off)</code>.</p>
+<p>The possible <code>CI:</code> lines:</p>
+<table class="stack"><thead><tr><th>Line</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>CI: pass after &lt;n&gt; tries, &lt;m&gt;m</code></td><td>Green. Green the first time is 1 try.</td></tr>
+<tr><td><code>CI: none</code></td><td>No checks to watch.</td></tr>
+<tr><td><code>CI: skipped (docs, ci.skip_docs)</code> or <code>(ship.ci_watch off)</code></td><td>Watch deliberately skipped.</td></tr>
+<tr><td><code>CI: gave up after &lt;n&gt; tries (&lt;checks&gt;)</code></td><td>Still red after <code>ship.ci_tries</code> red runs.</td></tr>
+<tr><td><code>CI: timed out after &lt;m&gt;m</code></td><td>Checks stayed pending; no fix attempted. Adds <code>(no checks registered)</code> when <code>ci_checks</code> returned no rows.</td></tr>
+<tr><td><code>CI: none (&lt;why&gt;)</code></td><td>Platform trouble (a <code>?</code> line, exit 3) or a bad <code>ship.*</code> setting (exit 2).</td></tr>
+</tbody></table>
+<p>The four settings and their defaults are now in <code>skills/settings/defaults.md</code> under <code>## Shipping</code>: <code>ship.ci_watch: auto</code>, <code>ship.ci_tries: 3</code>, <code>ship.ci_timeout: 20</code> (minutes), <code>ship.ci_grace: 90</code> (seconds). The same lines were added to the two <code>defaults.md</code> copies under <code>.githooks/</code> and <code>templates/.githooks/</code>.</p>
+
+<h2 id="why">Why it was done this way</h2>
+<h3>The loop lives in /open-pr; ci-watch reports one run</h3>
+<p>Spec decision 6. <code>ci-watch</code> stays small and testable: it waits for one run and prints one result. The fixing is judgement work, so it belongs to the skill the agent is already following. A timeout gets no fix, because waiting longer is not a code problem.</p>
+<h3>Tries count watches</h3>
+<p>One try is one <code>ci-watch</code> run. So <code>CI: pass after 1 tries</code> means green the first time, and <code>/open-pr</code> gives up after <code>ship.ci_tries</code> red runs. This was settled in the ticket 04 review notes so the number in the line means one clear thing.</p>
+<h3>pr_edit in the platform module, not gh or az in the skill</h3>
+<p>Spec decision 1: the platform module is the only place that talks to <code>gh</code> or <code>az</code>. So <code>platform.sh</code> gains <code>pr_edit &lt;pr&gt; &lt;body-file&gt;</code> (github: <code>gh pr edit</code>; azure: <code>az repos pr update</code>), with a <code>pr_edit_command</code> override that gets <code>$PR_NUMBER</code> and <code>$PR_FILE</code>. <code>/open-pr</code> just calls it.</p>
+<h3>Distinct lines for "off" and for "trouble"</h3>
+<p>"I chose not to watch" and "I tried and could not" are different facts. <code>ship.ci_watch off</code> is <code>CI: skipped (...)</code>; ci-watch exit 3 or 2 is <code>CI: none (&lt;why&gt;)</code>. A reader of the PR can tell them apart.</p>
+<h3>Defaults live in one file</h3>
+<p>Before, <code>ci-watch.sh</code> carried hardcoded fallbacks (<code>auto</code>, <code>90</code>, <code>20</code>) "until defaults.md has a Shipping section". Now that section exists, the fallbacks are removed. If a value is missing, <code>ci-watch</code> exits 2 with <code>no value for &lt;key&gt;; is skills/settings/defaults.md installed?</code> rather than guessing.</p>
+<h3>sh only</h3>
+<p>Spec decision 9 and ADR 0024 (one <code>sh</code> body per shared script folder): no PowerShell port and no REST fallbacks. <code>ci_log</code> on azure stays exit 3, <code>? (no log on azure)</code>.</p>
+
+<h2 id="fit">How it fits the wider system</h2>
+<p>The platform module (ticket 01) already held <code>ci_checks</code> and <code>ci_log</code>; <code>ci-watch</code> (ticket 02) uses them to wait for a PR's checks. Ticket 04 connects the last piece: <code>/open-pr</code> steps 7 to 10.</p>
+<table class="stack"><thead><tr><th>Step</th><th>What it does</th></tr></thead><tbody>
+<tr><td>7 Open it</td><td><code>repo-facts pr-create</code> opens the PR (unchanged).</td></tr>
+<tr><td>8 Watch CI</td><td>Skip rules, then <code>ci-watch</code> in the background, fix and push on <code>ci: fail</code>, stop on a timeout or a <code>?</code> line.</td></tr>
+<tr><td>9 Record the CI line</td><td>Pick the line, put it in <code>## Verification</code> (on <code>fast</code> and <code>notes</code> a new section holding only that line), then <code>platform pr_edit</code>.</td></tr>
+<tr><td>10 Report</td><td>The PR link, the merge type and the <code>CI:</code> line. The PR is never merged by the agent.</td></tr>
+</tbody></table>
+<p>If <code>ci-watch</code> or <code>platform</code> is not installed, steps 8 and 9 are skipped and the report says <code>CI: none (ci-watch not installed)</code>. The <code>CI:</code> line is the evidence the stage-3 trial (spec decision 7, decision 15) is measured on. Documentation also changed: <code>skills/settings/README.md</code>, <code>skills/ci-watch/README.md</code>, <code>skills/platform/README.md</code>, <code>CUSTOMISING.md</code>, <code>USING.md</code>, <code>guides/systems-map.md</code> and the <code>CHANGELOG</code>.</p>
+
+<h2 id="test">How to test and use it</h2>
+<p>Run from the Workflow clone root:</p>
+<pre><button class="copy" type="button">Copy</button><code>sh skills/platform/test.sh
+sh skills/ci-watch/test.sh
+sh skills/settings/test.sh
+sh skills/repo-facts/test.sh
+sh skills/sync-main/test.sh
+sh tools/lint-skills
+sh tools/githooks-test.sh</code></pre>
+<p><b>Passing</b> ends with <code>all checks passed</code>. <b>Failing</b> prints a <code>FAIL</code> line for each broken check.</p>
+<h3>Trying it by hand</h3>
+<pre><button class="copy" type="button">Copy</button><code>sh skills/ci-watch/ci-watch.sh &lt;path&gt; &lt;pr&gt;
+sh skills/platform/platform.sh &lt;path&gt; pr_edit &lt;pr&gt; &lt;file&gt;</code></pre>
+<p><code>ci-watch</code> prints exactly one of four results:</p>
+<ul>
+<li><code>ci: pass</code></li>
+<li><code>ci: fail</code>, then one <code>check: &lt;name&gt;</code> line per failing check, then the log tail (or <code>log: &lt;url&gt;</code> when there is none)</li>
+<li><code>ci: pending (timed out after &lt;n&gt;m)</code></li>
+<li><code>ci: none</code></li>
+</ul>
+<p><code>pr_edit</code> replaces the PR's body with the file's text and prints what the CLI prints.</p>
+<table class="stack"><thead><tr><th>Failure</th><th>What you see</th></tr></thead><tbody>
+<tr><td>Bad <code>ship.*</code> setting</td><td>Exit 2, <code>bad setting: &lt;key&gt; must be ..., got '...'</code> on stderr</td></tr>
+<tr><td>No default value found</td><td>Exit 2, <code>no value for &lt;key&gt;; is skills/settings/defaults.md installed?</code></td></tr>
+<tr><td>Platform could not answer (CLI missing, not signed in, no <code>platform:</code> line)</td><td>Exit 3, one <code>? (&lt;why&gt;)</code> line on stdout</td></tr>
+</tbody></table>
+
+<h2 id="next">Next steps</h2>
+<ul>
+<li><b>Merge</b> this branch.</li>
+<li><b>The P3-c real run</b> in Workflow: a code PR touching <code>skills/</code> shows <code>CI: pass after &lt;n&gt; tries</code> in its <code>## Verification</code>; a docs PR shows <code>CI: skipped (docs, ci.skip_docs)</code>.</li>
+<li><b>Platform-depth architecture pass</b>: spec <code>workspace/specs/p3-c-platform-depth/spec.md</code> on the session branch: a dispatch table, guaranteed answers, caller tests through overrides and typed settings.</li>
+<li><b>Then P3-d.</b></li>
+</ul>
+
+<h2 id="diagrams">Diagrams</h2>
+<p>The architecture picture is at the top of the page. This one follows the CI loop in time.</p>
+<figure>
+<svg class="d" viewBox="0 0 900 470" role="img" aria-labelledby="t2">
+<title id="t2">Sequence of the CI loop. /open-pr opens the PR, then starts ci-watch in the background. If ci-watch returns pass, the loop ends. If it returns fail, /open-pr fixes and pushes, then watches again, until pass or ship.ci_tries red runs. Then /open-pr writes the CI: line into the body file and calls platform pr_edit, which updates the PR.</title>
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="12.5" fill="currentColor">
+<g font-weight="600" text-anchor="middle"><text x="110" y="24" fill="var(--blue)">/open-pr</text><text x="450" y="24">ci-watch</text><text x="790" y="24" fill="var(--blue)">platform.sh</text></g>
+<path d="M110 34V455M450 34V455M790 34V455" stroke="var(--line)" stroke-width="2"/>
+<path d="M110 60H440" stroke="currentColor" stroke-width="1.6" marker-end="url(#b)"/><text x="122" y="53">PR opened (step 7); watch in background (step 8)</text>
+<path d="M450 100H116" stroke="var(--green)" stroke-width="2" marker-end="url(#b)"/><text x="130" y="93" fill="var(--green)">ci: pass  (loop ends)</text>
+<path d="M450 140H116" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#b)"/><text x="130" y="133" fill="var(--red)">or ci: fail + check: lines + log tail</text>
+<rect x="20" y="156" width="180" height="46" rx="5" fill="none" stroke="var(--blue)" stroke-width="2"/><text x="30" y="176">fix, commit, git push</text><text x="30" y="193" fill="var(--mute)">(one red run used)</text>
+<path d="M110 225H440" stroke="currentColor" stroke-width="1.6" marker-end="url(#b)"/><text x="122" y="218">watch again (next try)</text>
+<text x="230" y="262" fill="var(--mute)">... repeat until pass, or ship.ci_tries red runs: CI: gave up</text>
+<path d="M450 300H116" stroke="var(--green)" stroke-width="2" marker-end="url(#b)"/><text x="130" y="293" fill="var(--green)">ci: pass after the last try</text>
+<rect x="20" y="318" width="260" height="46" rx="5" fill="none" stroke="var(--blue)" stroke-width="2"/><text x="30" y="338">write CI: line into ## Verification</text><text x="30" y="355" fill="var(--mute)">in the body file (step 9)</text>
+<path d="M116 400H784" stroke="var(--blue)" stroke-width="2" marker-end="url(#b)"/><text x="130" y="393" fill="var(--blue)">pr_edit &lt;pr&gt; &lt;file&gt;</text>
+<path d="M784 435H116" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#b)"/><text x="130" y="428" fill="var(--mute)">PR body updated; report (step 10)</text>
+</g></svg>
+<figcaption>One path through the loop. A timeout or a <code>?</code> line skips the fix and goes straight to the <code>CI:</code> line.</figcaption>
+</figure>
+<p style="color:var(--mute);font-size:14px">Branch <code>feature/p3-c-wiring</code>, commits <code>ae68368</code> and <code>77cec2d</code>. Spec: <code>workspace/specs/p3-c-shipping-2/spec.md</code>, ticket 04.</p>
+</div></main>
+<script>{for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1500)})}</script>
+</body>
+</html>
