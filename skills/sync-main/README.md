@@ -2,7 +2,7 @@
 
 A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It cleans up after a session branch's PR has merged. Spec: [P3-b Shipping 1](../../workspace/specs/p3-b-shipping-1/spec.md), decisions 2-4 and 10.
 
-Needs POSIX `sh`, `git`, `awk` and `gh` (github only for now). It finds the main branch with `../settings/policy.sh guarded-branch`.
+Needs POSIX `sh`, `git`, `awk`, `sed` and the platform module `../platform/platform.sh` (which calls `gh` or `az`, so github and azure both work). It finds the main branch with `../settings/policy.sh guarded-branch`. A missing settings or platform module refuses (`refused: platform module not found: <path>`).
 
 ## Usage
 
@@ -12,7 +12,7 @@ sh skills/sync-main/sync-main.sh <path> [--remove-worktree]
 
 It acts on the branch checked out at `<path>`. To clean up a lane (a linked worktree), the caller passes that worktree's own path; a call from the main clone while it is on main refuses (`already on <main>`). Exit codes: `0` done; `1` refused or failed; `2` usage error.
 
-The PR state comes from `gh` directly for now (GitHub only); it moves onto the shared platform module in P3-c.
+The PR state comes from `sh ../platform/platform.sh <path> pr_state <branch>` ([P3-c Shipping 2](../../workspace/specs/p3-c-shipping-2/spec.md), decision 10), so a `pr_state_command` override applies too. A `merged` answer needs a numeric PR number (an override may print `merged 7 <sha>` without the `#`); anything else refuses as `unexpected pr_state answer`.
 
 ## Output lines
 
@@ -33,7 +33,8 @@ One line per action, in this order:
    - no branch checked out, or already on the main branch;
    - no guarded branch found (P3-a decision 4);
    - the tree is dirty;
-   - the PR is not merged: `gh pr list --head <branch> --state all` shows an open PR, or no merged one (none, or closed unmerged);
+   - the PR is not merged: `pr_state` says `open` (`refused: PR #<n> is open`), or `none` or `closed` (`refused: no merged PR for <branch>`);
+   - `pr_state` cannot answer fully: exit 3 gives `refused: <why>` (the module's reason, such as `gh not signed in`), and a merged PR with head commit `-` (unknown, from the platform or an override) gives `refused: merged PR #<n> has no head commit`;
    - the branch has commits not on `origin/<branch>` (when that remote branch still exists);
    - the local tip is not the merged PR's head commit or an ancestor of it (a reused branch name, or commits pushed after the merge; a head commit not available locally refuses too): `refused: <branch> has commits not in merged PR #<n>`;
    - local main has commits not on `origin/<main>`;
@@ -48,4 +49,4 @@ The remote branch is never deleted: the platform does that on merge (GitHub's "d
 
 ## Test
 
-`sh skills/sync-main/test.sh`: fixture repos with a bare origin and a fake `gh` first on the PATH.
+`sh skills/sync-main/test.sh`: fixture repos with a bare origin and a fake `gh` and `az` first on the PATH (github and azure cases, not-signed-in and missing-module refusals).
