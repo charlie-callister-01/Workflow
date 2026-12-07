@@ -11,11 +11,12 @@ sh skills/repo-facts/repo-facts.sh <path> [summary] [--no-fetch]
 sh skills/repo-facts/repo-facts.sh <path> default-branch
 sh skills/repo-facts/repo-facts.sh <path> prs
 sh skills/repo-facts/repo-facts.sh <path> track [--small]
+sh skills/repo-facts/repo-facts.sh <path> pr [--no-fetch]
 sh skills/repo-facts/repo-facts.sh <path> pr-create --title <t> --body-file <f>
 ```
 
 - `<path>`: any folder inside the repo; its top level is used. The command and options may come in any order after it.
-- **`pr-create` is the only command that writes.** It opens a PR from the current branch into the default branch. Push the branch first. `summary` fetches `origin` (only `--no-fetch` skips it); the other commands neither fetch nor write. `--small` belongs to `track` only.
+- **`pr-create` is the only command that writes.** It opens a PR from the current branch into the default branch. Push the branch first. `summary` and `pr` fetch `origin` (only `--no-fetch` skips it); the other commands neither fetch nor write. `--small` belongs to `track` only.
 - Exit codes: `0` done; `1` not a git repo, no default branch found, or `pr-create` failed (stderr says why); `2` usage error.
 
 ## Summary
@@ -96,6 +97,29 @@ why: code, 42 lines < 100
 | 4 | else | `fast` | `docs only, no notes path` |
 
 Binary files count 0 lines. With `code_pattern` unset every change counts as docs and `why` says so. A non-numeric `pr.fast_code_max_lines` gives `track: ?`. A forced `pr.track` is checked first, so it answers even when `origin/<main>` is missing. Settings read (through the [settings module](../settings/README.md)): `pr.track`, `code_pattern`, `pr.fast_code_max_lines`, `pr.track.notes_paths`. `/open-pr` calls this command and passes `--small` when the change is small. Exit codes as for the other read commands.
+
+## PR facts
+
+`repo-facts <path> pr [--no-fetch]` gives `/open-pr` its facts in one call: six lines, read-only, fetching like `summary` (`--no-fetch` skips it; a failed fetch adds a `fetch: failed (<why>)` line first).
+
+```text
+branch: feature/x
+dirty: 0
+pushed: no (ahead 2)
+track: code-fast
+why: code, 42 lines < 100
+pr_state: open #12
+```
+
+| Line | Meaning |
+|---|---|
+| `branch` | as in the summary |
+| `dirty` | as in the summary |
+| `pushed` | `yes` when the branch has an upstream and is not ahead of it; else `no (no upstream)` or `no (ahead <n>)` |
+| `track`, `why` | exactly what [`track`](#track) prints (same code) |
+| `pr_state` | as in the summary, same adapter and failure lines |
+
+Exit codes as for the other read commands (`1` when no default branch is found).
 
 ## How to tell it's working
 

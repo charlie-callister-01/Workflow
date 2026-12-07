@@ -292,6 +292,44 @@ mkdir -p "$tmp/plain"
 run "$tmp/plain" track
 check "track: not a git repo, exit 1" 'rc 1'
 
+# 7c2. pr: branch, dirty, pushed, track, why, pr_state in one call.
+prr="$tmp/pr-repo"; git_ clone -q "$tmp/t-origin.git" "$prr" 2>/dev/null
+printf 'docs/agents/\n' >>"$prr/.git/info/exclude"
+settings "$prr" "platform: github" "main_branch: main" "code_pattern: ^src/"
+git_ -C "$prr" checkout -q -b feature/pr-facts
+mkdir -p "$prr/docs"; echo guide > "$prr/docs/guide.md"; git_ -C "$prr" add -A; git_ -C "$prr" commit -qm guide
+run "$prr" pr --no-fetch
+check "pr: six lines in order" 'rc 0 && [ "$(cut -d: -f1 "$tmp/out" | tr "\n" " ")" = "branch dirty pushed track why pr_state " ] && [ ! -s "$tmp/err" ]'
+check "pr: clean, no upstream" 'has "branch: feature/pr-facts" && has "dirty: 0" && has "pushed: no (no upstream)"'
+check "pr: track and why are what track prints" 'has "track: fast" && twhy "docs only, no notes path" && [ "$(sed -n 4,5p "$tmp/out")" = "$(sh "$script" "$prr" track)" ]'
+check "pr: no fetch with --no-fetch" '! logged "fetch"'
+echo x > "$prr/untracked.txt"; run "$prr" pr --no-fetch
+check "pr: dirty counts files" 'has "dirty: 1"'
+rm "$prr/untracked.txt"
+git_ -C "$prr" push -q -u origin feature/pr-facts 2>/dev/null; run "$prr" pr --no-fetch
+check "pr: pushed yes when not ahead of upstream" 'has "pushed: yes" && has "dirty: 0"'
+echo more >> "$prr/docs/guide.md"; git_ -C "$prr" commit -qam more; echo more2 >> "$prr/docs/guide.md"; git_ -C "$prr" commit -qam more2
+run "$prr" pr --no-fetch
+check "pr: ahead of upstream is no (ahead 2)" 'has "pushed: no (ahead 2)"'
+git_ -C "$prr" push -q origin feature/pr-facts 2>/dev/null
+FAKE_HEAD='9\tOPEN\n' run "$prr" pr --no-fetch
+check "pr: pr_state open, last line" 'has "pr_state: open #9" && [ "$(tail -n 1 "$tmp/out")" = "pr_state: open #9" ]'
+FAKE_HEAD='5\tMERGED\n' run "$prr" pr --no-fetch
+check "pr: pr_state merged" 'has "pr_state: merged #5"'
+run "$prr" pr --no-fetch
+check "pr: pr_state none" 'has "pr_state: none"'
+FAKE_AUTH=no run "$prr" pr --no-fetch
+check "pr: platform unavailable is a line, exit 0" 'rc 0 && has "pr_state: ? (gh not signed in)"'
+run "$prr" pr
+check "pr: fetches like summary" 'rc 0 && has "pushed: yes"'
+git_ -C "$prr" remote set-url origin "$tmp/gone.git"; run "$prr" pr
+check "pr: failed fetch is a line, exit 0" 'rc 0 && grep -q "^fetch: failed (" "$tmp/out" && has "branch: feature/pr-facts"'
+git_ -C "$prr" remote set-url origin "$tmp/t-origin.git"
+run "$prr" pr --small
+check "pr: --small is for track only" 'rc 2'
+run "$tmp/plain" pr
+check "pr: not a git repo, exit 1" 'rc 1'
+
 # 7d. hooks: off when the repo has .githooks/ and core.hooksPath is not .githooks.
 hk="$tmp/hooks-project"
 git_ clone -q "$tmp/origin.git" "$hk" 2>/dev/null
