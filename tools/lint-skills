@@ -4,7 +4,8 @@
 #   - `name` equals the folder name
 #   - description about two lines: warns above WARN_LEN characters, fails above MAX_LEN
 #   - name is not a built-in Claude Code command
-#   - beta copies (beta/skills/<x>) are named <skill>-beta, folder and name
+#   - beta copies (beta/skills/<x>) keep the plain skill name: <x> must match an existing skills/<x>, and
+#     neither folder nor name ends in -beta (distribute adds -beta on install)
 #   - the session-project paragraph is identical in save-session, end-session and open-pr
 # Folders without a SKILL.md (script-only folders) are skipped.
 # Usage: sh tools/lint-skills [--tsv] [repo-root]   (default .)
@@ -66,8 +67,9 @@ lint_one() { # lint_one <SKILL.md path> <folder name> <beta: 0|1> <display path>
       [ "$name" = "$b" ] && problem "$f" "name '$name' clashes with the built-in /$b command"
     done
     if [ "$beta" = 1 ]; then
-      case "$dir" in *-beta) ;; *) problem "$f" "beta folder '$dir' must be named <skill>-beta" ;; esac
-      case "$name" in *-beta) ;; *) problem "$f" "beta skill name '$name' must end in -beta" ;; esac
+      case "$dir" in *-beta) problem "$f" "beta folder '$dir' must not end in -beta (distribute adds it on install)" ;; esac
+      case "$name" in *-beta) problem "$f" "beta skill name '$name' must not end in -beta (distribute adds it on install)" ;; esac
+      [ -d "$root/skills/$dir" ] || problem "$f" "beta folder '$dir' has no matching skills/$dir"
     fi
   fi
   len=$(get DESCLEN)

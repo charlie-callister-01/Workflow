@@ -19,7 +19,7 @@ skill() {
 run() { capture sh "$lint" "$1"; out=$(cat "$tmp/out"); }
 good="a short description of the skill"
 
-r=$tmp/good; skill "$r" skills alpha alpha "$good"; skill "$r" beta/skills alpha-beta alpha-beta "$good"
+r=$tmp/good; skill "$r" skills alpha alpha "$good"; skill "$r" beta/skills alpha alpha "$good"
 mkdir -p "$r/skills/scripts-only"; : > "$r/skills/scripts-only/run.sh"
 run "$r"
 check "clean tree: exit 0, no output (script-only folder skipped)" 'rc 0 && [ -z "$out" ]'
@@ -42,8 +42,11 @@ check "name not matching folder fails" 'rc 1 && echo "$out" | grep -q "does not 
 r=$tmp/builtin; skill "$r" skills review review "$good"; run "$r"
 check "built-in command name fails" 'rc 1 && echo "$out" | grep -q "clashes with the built-in /review"'
 
-r=$tmp/betaname; skill "$r" beta/skills alpha alpha "$good"; run "$r"
-check "beta folder and name without -beta fail (two problems)" 'rc 1 && [ $(echo "$out" | grep -c "must") -eq 2 ]'
+r=$tmp/betaorphan; skill "$r" skills other other "$good"; skill "$r" beta/skills alpha alpha "$good"; run "$r"
+check "beta folder with no matching skills/<x> fails (one problem)" 'rc 1 && [ $(echo "$out" | wc -l) -eq 1 ] && echo "$out" | grep -q "no matching skills/alpha"'
+
+r=$tmp/betaname; skill "$r" skills alpha alpha "$good"; skill "$r" skills alpha-beta alpha-beta "$good"; skill "$r" beta/skills alpha-beta alpha-beta "$good"; run "$r"
+check "beta folder and name ending in -beta fail (two problems)" 'rc 1 && [ $(echo "$out" | grep -c "must not end in -beta") -eq 2 ]'
 
 mk() { awk -v n="$1" 'BEGIN { for (i = 0; i < n; i++) printf "x"; }'; }
 r=$tmp/warn; skill "$r" skills x x "$(mk 300)"; run "$r"
