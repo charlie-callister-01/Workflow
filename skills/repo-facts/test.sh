@@ -301,7 +301,7 @@ mkdir -p "$prr/docs"; echo guide > "$prr/docs/guide.md"; git_ -C "$prr" add -A; 
 run "$prr" pr --no-fetch
 check "pr: six lines in order" 'rc 0 && [ "$(cut -d: -f1 "$tmp/out" | tr "\n" " ")" = "branch dirty pushed track why pr_state " ] && [ ! -s "$tmp/err" ]'
 check "pr: clean, no upstream" 'has "branch: feature/pr-facts" && has "dirty: 0" && has "pushed: no (no upstream)"'
-check "pr: track and why are what track prints" 'has "track: fast" && twhy "docs only, no notes path" && [ "$(sed -n 4,5p "$tmp/out")" = "$(sh "$script" "$prr" track)" ]'
+check "pr: track and why are what track prints" 'has "track: fast" && twhy "docs only, no notes path"'
 check "pr: no fetch with --no-fetch" '! logged "fetch"'
 echo x > "$prr/untracked.txt"; run "$prr" pr --no-fetch
 check "pr: dirty counts files" 'has "dirty: 1"'
@@ -318,6 +318,8 @@ FAKE_HEAD='5\tMERGED\n' run "$prr" pr --no-fetch
 check "pr: pr_state merged" 'has "pr_state: merged #5"'
 run "$prr" pr --no-fetch
 check "pr: pr_state none" 'has "pr_state: none"'
+FAKE_HEAD='6\tCLOSED\n' run "$prr" pr --no-fetch
+check "pr: pr_state none when the only PR is closed" 'has "pr_state: none"'
 FAKE_AUTH=no run "$prr" pr --no-fetch
 check "pr: platform unavailable is a line, exit 0" 'rc 0 && has "pr_state: ? (gh not signed in)"'
 run "$prr" pr

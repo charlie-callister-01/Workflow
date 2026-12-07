@@ -237,13 +237,18 @@ fetch_origin() {
   fi
 }
 
+# Sets $branch (or "(detached)") and $dirty (changed-file count). Shared by summary and pr.
+branch_and_dirty() {
+  branch=$(g symbolic-ref --short -q HEAD) || branch="(detached)"
+  dirty=$(g status --porcelain | awk 'END { print NR }')
+}
+
 # The lines /open-pr needs, in one call: branch, dirty, pushed, track, why, pr_state.
 # Read-only; fetches like summary (--no-fetch skips). A fetch failure adds a fetch: line first.
 pr() {
   default_branch >/dev/null || exit 1   # track would exit 1 too; do it before printing anything
   fetch_origin
-  branch=$(g symbolic-ref --short -q HEAD) || branch="(detached)"
-  dirty=$(g status --porcelain | awk 'END { print NR }')
+  branch_and_dirty
   if ! g rev-parse -q --verify '@{upstream}' >/dev/null 2>&1; then pushed="no (no upstream)"
   else
     up_ahead=$(g rev-list --count '@{upstream}..HEAD')
@@ -259,14 +264,13 @@ pr() {
 
 summary() {
   fetch_origin
-  branch=$(g symbolic-ref --short -q HEAD) || branch="(detached)"
+  branch_and_dirty
   main=$(default_branch 2>/dev/null) || main=-
   behind='?' ahead='?'
   if [ "$main" != - ] && has_ref "refs/remotes/origin/$main" && g rev-parse -q --verify HEAD >/dev/null; then
     set -- $(g rev-list --left-right --count "origin/$main...HEAD")
     behind=$1 ahead=$2
   fi
-  dirty=$(g status --porcelain | awk 'END { print NR }')
   newer=-
   if tip=$(g log -1 --format=%ct 2>/dev/null); then
     newer=$(g for-each-ref --sort=-committerdate --format='%(committerdate:unix) %(refname)' refs/remotes |
