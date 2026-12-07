@@ -137,7 +137,7 @@ azure_ci_checks() {
   printf '%s\n' "$raw" | awk -F '\t' -v base="$base" '
     { sub(/\r$/, "") } NF == 0 { next }
     { n = ($2 == "" || $2 == "None") ? "build" : $2
-      l = ($3 == "" || $3 == "None") ? "" : base "/_build/results?buildId=" $3
+      l = ($3 == "" || $3 == "None" || base == "") ? "" : base "/_build/results?buildId=" $3
       print $1 "\t" n "\t" l }'
 }
 last30() { tail -n 30; }
@@ -147,8 +147,8 @@ norm_ci_checks() {
   awk -F '\t' '
     { sub(/\r$/, "") } NF == 0 { next }
     { s = tolower($1)
-      if (s ~ /^(success|skipped|skipping|neutral|approved|notapplicable|pass)$/) w = "pass"
-      else if (s ~ /^(failure|error|cancelled|canceled|timed_out|action_required|startup_failure|stale|rejected|broken|fail)$/) w = "fail"
+      if (s ~ /^(success|skipped|skipping|neutral|stale|approved|notapplicable|pass)$/) w = "pass"
+      else if (s ~ /^(failure|error|cancelled|canceled|timed_out|action_required|startup_failure|rejected|expired|broken|fail)$/) w = "fail"
       else w = "pending"
       print w "\t" $2 "\t" $3 }'
 }

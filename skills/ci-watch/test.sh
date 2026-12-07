@@ -48,6 +48,19 @@ settings() { # settings <lines...>
 
 run; check "no arguments is usage" 'rc 2'
 
+settings "platform: github" "ship.ci_watch: sometimes"
+run "$proj" 12
+check "bad ship.ci_watch exits 2 naming key and value" 'rc 2 && grep -q "ship.ci_watch" "$tmp/err" && grep -q "sometimes" "$tmp/err"'
+settings "platform: github" "ship.ci_grace: soon"
+run "$proj" 12
+check "bad ship.ci_grace exits 2 naming key and value" 'rc 2 && grep -q "ship.ci_grace" "$tmp/err" && grep -q "soon" "$tmp/err"'
+settings "platform: github" "ship.ci_timeout: 5m"
+run "$proj" 12
+check "bad ship.ci_timeout exits 2 naming key and value" 'rc 2 && grep -q "ship.ci_timeout" "$tmp/err" && grep -q "5m" "$tmp/err"'
+settings "platform: github"
+CI_WATCH_INTERVAL=fast run "$proj" 12
+check "bad CI_WATCH_INTERVAL exits 2 naming key and value" 'rc 2 && grep -q "CI_WATCH_INTERVAL" "$tmp/err" && grep -q "fast" "$tmp/err"'
+
 settings "platform: github"
 FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\nSKIPPING\tdocs\t\n' run "$proj" 12
 check "pass: one line" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pass" ] && logged "gh pr checks 12"'

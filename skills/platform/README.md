@@ -23,7 +23,7 @@ Inputs are arguments only. The platform comes from the project's `platform:` set
 | `open_prs` | one `<number><TAB><title><TAB><branch>` row per open PR |
 | `pr_state <branch>` | `<open\|merged\|closed> #<n> <head-sha>` for the branch's newest PR (open first, then merged, then closed), or `none`. `<head-sha>` is `-` when unknown. Platform words (`MERGED`, `active`, `completed`, `abandoned`) never come out. |
 | `create` | what the CLI prints: the new PR's URL (github) or id (azure) |
-| `ci_checks <pr>` | one `<pass|fail|pending><TAB><name><TAB><link>` row per check (none: no checks yet). github: `gh pr checks`; azure: the PR's build policies, the link is the run URL. Skipped and neutral are `pass`, cancelled is `fail`. |
+| `ci_checks <pr>` | one `<pass\|fail\|pending><TAB><name><TAB><link>` row per check (none: no checks yet). github: `gh pr checks`; azure: the PR's build policies, the link is the run URL. Skipped, neutral and github `STALE` (a superseded check) are `pass`; cancelled and azure `expired` (never finishes) are `fail`; unknown words stay `pending`. |
 | `ci_log <link>` | the last 30 lines of the failing run's log. github: `gh run view <id> --log-failed`, the id from the link. azure: exit 3, `? (no log on azure)` |
 
 `open_prs` and `pr_state` need a signed-in CLI; `create` lets the CLI report its own failure.

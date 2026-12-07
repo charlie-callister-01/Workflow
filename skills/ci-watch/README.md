@@ -17,7 +17,7 @@ One blocking call: run it in the background so the session is told when it ends.
 - `ci: pending (timed out after <n>m)`
 - `ci: none`
 
-Any pending check keeps it waiting; any failed check (cancelled counts) makes the result `fail`; skipped and neutral count as pass. Exit `0` when a result was printed, `2` on a usage error, `3` on platform trouble (stdout: the `? (<why>)` line, also for "no open PR for <branch>").
+Any pending check keeps it waiting; any failed check (cancelled counts) makes the result `fail`; skipped and neutral count as pass. Exit `0` when a result was printed, `2` on a usage error or a bad setting (`ship.ci_watch` not `auto`, `on` or `off`; `ship.ci_grace`, `ship.ci_timeout` or `CI_WATCH_INTERVAL` not a whole number; stderr: `bad setting: <key> must be <what>, got '<value>'`), `3` on platform trouble (stdout: the `? (<why>)` line, also for "no open PR for <branch>").
 
 ## Settings
 

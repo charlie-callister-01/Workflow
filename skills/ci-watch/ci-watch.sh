@@ -8,7 +8,8 @@
 #                             check's log tail (or "log: <url>" when there is no log to read)
 #   ci: pending (timed out after <n>m)
 #   ci: none
-# Exit codes: 0 a result was printed; 2 usage error; 3 platform problem (stdout: one "? (<why>)" line).
+# Exit codes: 0 a result was printed; 2 usage error or a bad setting (stderr names the key and value);
+# 3 platform problem (stdout: one "? (<why>)" line).
 # Settings: ship.ci_watch (auto|on|off), ship.ci_grace (seconds), ship.ci_timeout (minutes).
 # The poll interval is 15 s; CI_WATCH_INTERVAL (seconds) overrides it, for tests.
 # Needs POSIX sh, awk and sed, plus the platform and settings folders next to this one.
@@ -35,8 +36,11 @@ mode=$(setting ship.ci_watch); mode=${mode:-auto}
 grace=$(setting ship.ci_grace); grace=${grace:-90}
 timeout_min=$(setting ship.ci_timeout); timeout_min=${timeout_min:-20}
 interval=${CI_WATCH_INTERVAL:-15}
-case "$mode" in auto|on|off) ;; *) echo "? (ship.ci_watch must be auto, on or off: $mode)"; exit 3 ;; esac
-case "$grace$timeout_min$interval" in *[!0-9]*) echo "? (ship.ci_grace, ship.ci_timeout and the interval must be whole numbers)"; exit 3 ;; esac
+bad() { echo "bad setting: $1 must be $2, got '$3'" >&2; exit 2; }
+case "$mode" in auto|on|off) ;; *) bad ship.ci_watch "auto, on or off" "$mode" ;; esac
+case "$grace" in ''|*[!0-9]*) bad ship.ci_grace "a whole number of seconds" "$grace" ;; esac
+case "$timeout_min" in ''|*[!0-9]*) bad ship.ci_timeout "a whole number of minutes" "$timeout_min" ;; esac
+case "$interval" in ''|*[!0-9]*) bad CI_WATCH_INTERVAL "a whole number of seconds" "$interval" ;; esac
 
 if [ "$mode" = off ]; then echo "ci: none"; exit 0; fi
 

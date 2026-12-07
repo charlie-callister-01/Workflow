@@ -51,7 +51,7 @@ case "$1 $2 $3" in
   "repos pr list")
     case " $* " in *" --source-branch "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
     printf '41\tAzure change\trefs/heads/feature/az\n' ;;
-  "repos pr show") case " $* " in *" repository.webUrl "*) echo "https://dev.azure.com/org/proj/_git/repo" ;; *) echo "cafe0001" ;; esac ;;
+  "repos pr show") case " $* " in *" repository.webUrl "*) case "${FAKE_WEB:-}" in fail) exit 1 ;; none) ;; *) echo "https://dev.azure.com/org/proj/_git/repo" ;; esac ;; *) echo "cafe0001" ;; esac ;;
   "repos pr policy") printf "%b" "${FAKE_CHECKS:-}" ;;
   "repos pr create") echo 42 ;;
 esac
@@ -125,6 +125,8 @@ run "$proj" ci_checks; check "ci_checks without a pr is usage" 'rc 2'
 settings "platform: github"
 FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\nSKIPPING\tdocs\t\nCANCELLED\tlint\thttps://x/runs/6/job/2\nIN_PROGRESS\ttest\thttps://x/runs/7/job/3\n' run "$proj" ci_checks 12
 check "github ci_checks maps gh states to pass, fail, pending" 'rc 0 && has "$(printf "pass\tbuild\thttps://x/runs/5/job/1")" && has "$(printf "pass\tdocs\t")" && has "$(printf "fail\tlint\thttps://x/runs/6/job/2")" && has "$(printf "pending\ttest\thttps://x/runs/7/job/3")" && logged "gh [my-project] pr checks 12 --json name,state,link"'
+FAKE_CHECKS='STALE\told\thttps://x/runs/8/job/1\n' run "$proj" ci_checks 12
+check "github STALE is pass" 'rc 0 && has "$(printf "pass\told\thttps://x/runs/8/job/1")"'
 run "$proj" ci_checks 12
 check "github ci_checks with no checks prints no rows" 'rc 0 && [ ! -s "$tmp/out" ]'
 FAKE_FAIL=yes run "$proj" ci_checks 12
@@ -136,6 +138,12 @@ check "github ci_log without a run id" 'rc 3 && has "? (no run id in link: https
 settings "platform: azure"
 FAKE_CHECKS='approved\tBuild\t77\nrejected\t\t78\nqueued\tSlow\t\n' run "$proj" ci_checks 41
 check "azure ci_checks maps policy states and builds the run URL" 'rc 0 && has "$(printf "pass\tBuild\thttps://dev.azure.com/org/proj/_build/results?buildId=77")" && has "$(printf "fail\tbuild\thttps://dev.azure.com/org/proj/_build/results?buildId=78")" && has "$(printf "pending\tSlow\t")" && logged "az [my-project] repos pr policy list --id 41"'
+FAKE_CHECKS='expired\tOld\t79\n' run "$proj" ci_checks 41
+check "azure expired is fail" 'rc 0 && has "$(printf "fail\tOld\thttps://dev.azure.com/org/proj/_build/results?buildId=79")"'
+FAKE_WEB=fail FAKE_CHECKS='approved\tBuild\t77\n' run "$proj" ci_checks 41
+check "azure run URL is empty when the PR lookup fails" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "pass\tBuild\t")" ]'
+FAKE_WEB=none FAKE_CHECKS='approved\tBuild\t77\n' run "$proj" ci_checks 41
+check "azure run URL is empty when the PR has no web URL" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "pass\tBuild\t")" ]'
 run "$proj" ci_log "https://dev.azure.com/org/proj/_build/results?buildId=77"
 check "azure ci_log has no log" 'rc 3 && has "? (no log on azure)"'
 
