@@ -13,7 +13,7 @@ Three pushed branches, no PRs yet, none reviewed:
 Next: review and open PRs for the three branches (P3-e first), fixing ticket 06's `main-commit` speed and rerunning `idea-test.sh`; then the P3-f toolbox PR and P3-j once platform-depth merges; then P3-g (only P3 slice not grilled).
 
 ## Files and tree
-- All three lanes committed and pushed; worktrees kept. This save leaves `docs/LOG.md` untouched (the 2026-12-07 line belongs to the other session on `chore/p3-lanes`); fold this note into a LOG line when this branch gets its PR. Roadmap rows not yet updated (apply at PR time: P3-b done; P3-e, P3-h done; P3-f home half built; P4 Refit row gains the STATUS/HANDOFF migration; P3-f "markers due" moves to home).
+- All three lanes committed and pushed; worktrees kept. This branch has its own 2026-12-07 LOG line beside the other session's. Roadmap rows not yet updated (apply at PR time: P3-b done; P3-e, P3-h done; P3-f home half built; P4 Refit row gains the STATUS/HANDOFF migration; P3-f "markers due" moves to home).
 
 ## Checks run
 Check: the three branches exist on origin (`git ls-remote --heads origin feature/p3-e-bookends-1`, and in home `chore/p3-a-home-follow-up`, `feature/p3-f-home-status`)
