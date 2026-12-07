@@ -10,7 +10,7 @@ After the owner merges a PR, the agent switches the clone to `main`, pulls, dele
 ## What it is
 
 1. **`repo-facts <path> pr`** (the `pr-facts` view of decision 15): about 6 lines, `branch`, `dirty`, `pushed` (yes when the branch has an upstream and is not ahead of it), `track` and `why`, `pr_state`. Read-only, built from code `repo-facts` already has; `/open-pr` calls it once.
-2. **`skills/sync-main/`** (new shared script folder, one `sh` body): after a merge, switches to `main`, pulls, deletes the merged local branch and prunes. It finds `main` with `policy.sh guarded-branch` and the PR state with `repo-facts`. It prints one line per action: `switched <main>`, `pulled`, `deleted <branch>`, `detached <worktree>`, `pruned`, or `refused: <why>`.
+2. **`skills/sync-main/`** (new shared script folder, one `sh` body): after a merge, switches to `main`, pulls, deletes the merged local branch and prunes. It finds `main` with `policy.sh guarded-branch` and the PR state with `gh` directly (onto the shared platform module in P3-c). It prints one line per action: `switched <main>`, `pulled <main> <old>..<new>` or `pulled <main> up to date`, `deleted <branch>`, `detached <worktree>`, `removed <worktree>`; or one `refused: <why>` (nothing changed) or `failed: <why>` (stopped partway, after the lines above it). Updated 2026-12-07 after the build: no `pruned` line (`fetch --prune` runs before the checks), and the local tip must be in the merged PR's head commit.
 
 ## Decisions
 
