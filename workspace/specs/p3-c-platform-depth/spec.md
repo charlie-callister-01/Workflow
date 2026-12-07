@@ -99,7 +99,7 @@ Because the module does not guarantee its answers, its callers each read them th
 
 Check: `sh skills/platform/test.sh`, `sh skills/repo-facts/test.sh`, `sh skills/session-facts/test.sh`, `sh skills/sync-main/test.sh`, `sh skills/ci-watch/test.sh`, `sh skills/settings/test.sh`, `sh tools/githooks-test.sh` and `sh tools/lint-skills` pass. Then, in a fixture project whose `pr_state_command` prints `garbage`:
 1. `repo-facts` prints `pr_state: ? (pr_state_command printed: garbage)`, `sync-main` refuses with the same reason, and `ci-watch` exits 3 with it. One meaning, three callers.
-2. `grep -l 'gh \|az ' skills/*/test.sh` lists only `skills/platform/test.sh`.
+2. `grep -lE '\b(gh|az) (pr|auth|run|repos|account|pipelines)' skills/*/test.sh` lists only `skills/platform/test.sh` (tightened from `'gh \|az '`, which also matched words ending in "gh", such as "through").
 3. A `ship.ci_tries: lots` line makes `ci-watch` exit 2 with the settings module's `bad setting:` line.
 
 ## Done when
