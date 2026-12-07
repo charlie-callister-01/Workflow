@@ -178,6 +178,30 @@ run "$tmp/m"
 check "override printing - refused" 'rc 1 && has "refused: merged PR #7 has no head commit"'
 check "override refusal: repo unchanged" '[ "$(snap "$tmp/m")" = "$before" ]'
 
+# 7c2. Override edge cases: a platform module that exits 3 with no output, a glob in the answer, a non-numeric PR number.
+mk n; squash n
+mkdir -p "$tmp/stub/sync-main" "$tmp/stub/settings" "$tmp/stub/platform"
+cp "$(dirname "$script")/sync-main.sh" "$tmp/stub/sync-main/"; cp "$(dirname "$script")/../settings/"*.sh "$tmp/stub/settings/"
+printf '#!/bin/sh\nexit 3\n' > "$tmp/stub/platform/platform.sh"
+before=$(snap "$tmp/n")
+( PATH="$fake:$PATH"; capture sh "$tmp/stub/sync-main/sync-main.sh" "$tmp/n" )
+check "exit 3 with no output refused" 'rc 1 && grep -qx "refused: platform module failed" "$tmp/out"'
+check "exit 3 no output: repo unchanged" '[ "$(snap "$tmp/n")" = "$before" ]'
+mk o; squash o
+printf -- '- pr_state_command: echo merged "#7" "*"\n' >> "$tmp/o/docs/agents/workflow-settings.md"
+git_ -C "$tmp/o" commit -qam override
+before=$(snap "$tmp/o")
+run "$tmp/o"
+check "glob in answer is not expanded" 'rc 1 && ! grep -q "workflow-settings.md\|README\|docs" "$tmp/out"'
+check "glob answer: repo unchanged" '[ "$(snap "$tmp/o")" = "$before" ]'
+mk p; squash p
+printf -- '- pr_state_command: echo merged "#x" abc\n' >> "$tmp/p/docs/agents/workflow-settings.md"
+git_ -C "$tmp/p" commit -qam override
+before=$(snap "$tmp/p")
+run "$tmp/p"
+check "non-numeric PR number refused" 'rc 1 && has "refused: unexpected pr_state answer: merged #x abc"'
+check "non-numeric PR: repo unchanged" '[ "$(snap "$tmp/p")" = "$before" ]'
+
 # 7d. A missing platform module next to the script refuses.
 mkdir -p "$tmp/copy/sync-main" "$tmp/copy/settings"
 cp "$(dirname "$script")/sync-main.sh" "$tmp/copy/sync-main/"; cp "$(dirname "$script")/../settings/"*.sh "$tmp/copy/settings/"

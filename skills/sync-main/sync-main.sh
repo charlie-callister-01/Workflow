@@ -52,19 +52,29 @@ wt_git show-ref --verify --quiet "refs/remotes/origin/$main" || refuse "no origi
 
 # PR state, from the platform module: only "merged" goes on. Platform trouble (exit 3), an
 # unknown answer, or a merged PR with no head commit ("-") refuses, changing nothing.
-pr_out=$(sh "$platform_sh" "$repo" pr_state "$branch" 2>/dev/null); pr_rc=$?
-pr_out=$(printf '%s\n' "$pr_out" | tr -d '\r' | head -n 1)
-if [ "$pr_rc" -eq 3 ]; then
-  refuse "$(printf '%s\n' "$pr_out" | sed 's/^? (\(.*\)).*$/\1/')"
-elif [ "$pr_rc" -ne 0 ]; then
-  refuse "platform module failed (exit $pr_rc)"
+pr_err=$(mktemp)
+pr_out=$(sh "$platform_sh" "$repo" pr_state "$branch" 2>"$pr_err"); pr_rc=$?
+pr_err_line=$(head -n 1 "$pr_err" | tr -d '\r'); rm -f "$pr_err"
+pr_out=$(printf '%s\n' "$pr_out" | tr -d '\r')
+if [ "$pr_rc" -ne 0 ]; then
+  why=$(printf '%s\n' "$pr_out" | sed -n 's/^? (\(.*\))$/\1/p' | tail -n 1)
+  if [ -z "$why" ]; then
+    why="platform module failed"
+    [ "$pr_rc" -ne 2 ] || why="platform module failed (exit 2: ${pr_err_line:-no message})"
+  fi
+  refuse "$why"
 fi
+pr_out=$(printf '%s\n' "$pr_out" | head -n 1)
+set -f
 set -- $pr_out
+set +f
 pr_word=${1:-}; pr_num=${2:-}; pr_num=${pr_num#"#"}; pr_oid=${3:--}
 case "$pr_word" in
   open) refuse "PR #$pr_num is open" ;;
   none|closed) refuse "no merged PR for $branch" ;;
-  merged) [ "$pr_oid" != - ] || refuse "merged PR #$pr_num has no head commit" ;;
+  merged)
+    case "$pr_num" in ''|*[!0-9]*) refuse "unexpected pr_state answer: ${pr_out:-nothing}" ;; esac
+    [ "$pr_oid" != - ] || refuse "merged PR #$pr_num has no head commit" ;;
   *) refuse "unexpected pr_state answer: ${pr_out:-nothing}" ;;
 esac
 

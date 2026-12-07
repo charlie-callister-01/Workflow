@@ -12,7 +12,7 @@ sh skills/sync-main/sync-main.sh <path> [--remove-worktree]
 
 It acts on the branch checked out at `<path>`. To clean up a lane (a linked worktree), the caller passes that worktree's own path; a call from the main clone while it is on main refuses (`already on <main>`). Exit codes: `0` done; `1` refused or failed; `2` usage error.
 
-The PR state comes from `sh ../platform/platform.sh <path> pr_state <branch>` ([P3-c Shipping 2](../../workspace/specs/p3-c-shipping-2/spec.md), decision 10), so a `pr_state_command` override applies too.
+The PR state comes from `sh ../platform/platform.sh <path> pr_state <branch>` ([P3-c Shipping 2](../../workspace/specs/p3-c-shipping-2/spec.md), decision 10), so a `pr_state_command` override applies too. A `merged` answer needs a numeric PR number (an override may print `merged 7 <sha>` without the `#`); anything else refuses as `unexpected pr_state answer`.
 
 ## Output lines
 
