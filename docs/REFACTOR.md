@@ -84,6 +84,7 @@ From the standards review of home's move onto the template hooks (home #18), fil
 - **Fix:** move the shared parts into one sourced helper next to the hooks (for example `.githooks/lib.sh`), copied with them by the installer; `githooks-test.sh` keeps covering both hooks unchanged.
 - **Size:** S
 - **Scheduled:** roadmap P3-a Refactor highs 2 (the architecture review found the hooks' rules also differ from `parse.awk` and `repo-facts`).
+- **Fixed:** P3-a Refactor highs 2 (both hooks now source the policy module's `policy.sh`, `parse.awk` and `defaults.md`); remove this entry when the PR merges.
 
 ## P2 architecture review (2026-12-04)
 
@@ -131,6 +132,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Where:** `templates/.githooks/pre-push` line 71.
 - **Problem:** `git diff-tree -r` without `-m`/`--cc` prints nothing for a merge, so edits made while resolving a merge on the guarded branch pass the allow-list.
 - **Fix:** `--cc` (or `-m --first-parent`) and a merge case in `githooks-test.sh`. Fold into P3-a.
+- **Fixed:** P3-a Refactor highs 2 (`policy_check` reads a merge with `--cc`; merge cases in `githooks-test.sh`); remove this entry when the PR merges.
 - **Size:** XS
 
 ### Low: session-facts' main guard is off when the main branch can't be found
@@ -138,6 +140,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Where:** `skills/session-facts/session-facts.sh` line 245.
 - **Problem:** `default-branch` failing sets `main=-`, so `save` and `fold` would commit on a `develop` default without `origin/HEAD`.
 - **Fix:** die in `write_facts` when `default-branch` fails. Fold into P3-a's branch-policy module.
+- **Fixed:** P3-a Refactor highs 2 (`write_facts` dies when `default-branch` finds no main branch); remove this entry when the PR merges.
 - **Size:** XS
 
 ### Low: the toolbox hard-codes the owner's `../home` folder

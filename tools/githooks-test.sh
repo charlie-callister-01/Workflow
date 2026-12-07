@@ -99,6 +99,33 @@ put f g.txt
 commit f
 check "...and main is then not guarded" 'rc 0'
 
+# The guarded branch, the fixture set up four ways (the same four as skills/settings/test.sh,
+# skills/repo-facts/test.sh and skills/session-facts/test.sh): origin/HEAD (case e above and
+# fg1 below), the setting only (f above), main only, and nothing (refuse).
+mk fg1
+git_ -C "$tmp/fg1" checkout -q -b trunk
+git_ -C "$tmp/fg1" push -q origin trunk 2> /dev/null
+git_ -C "$tmp/fg1" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/trunk
+put fg1 f.txt
+commit fg1
+check "guarded branch, origin/HEAD with no setting: trunk refused" 'rc 1 && errhas "refusing to commit to trunk"'
+mk fg2
+git_ -C "$tmp/fg2" remote set-head origin -d > /dev/null
+put fg2 f.txt
+commit fg2
+check "guarded branch, main only (no origin/HEAD, no setting): main refused" 'rc 1 && errhas "refusing to commit to main"'
+mk fg3
+git_ -C "$tmp/fg3" remote set-head origin -d > /dev/null
+git_ -C "$tmp/fg3" checkout -q -b trunk
+git_ -C "$tmp/fg3" branch -q -D main
+git_ -C "$tmp/fg3" update-ref -d refs/remotes/origin/main
+put fg3 f.txt
+commit fg3
+check "guarded branch, nothing found: pre-commit refuses" 'rc 1 && errhas "no main branch found"'
+slip fg3
+push fg3 trunk
+check "guarded branch, nothing found: pre-push refuses" 'rc 1 && errhas "no main branch found"'
+
 mkdir "$tmp/g"
 git_ init -q "$tmp/g"; git_ -C "$tmp/g" checkout -q -b main 2> /dev/null
 git_ -C "$tmp/g" config core.hooksPath "$HOOKS"
@@ -186,13 +213,21 @@ push m feature/m
 check "private-terms check on, no deny-list file: passes" 'rc 0'
 PRIVATE_TERMS="$tmp/terms.txt"
 
-mk n/repo "- private_terms_check: on"
+mk n/repo "- private_terms_check: on" "- private_terms_file: ../home/private-terms.txt"
 mkdir -p "$tmp/n/home"; printf 'secretword\n' > "$tmp/n/home/private-terms.txt"
 git_ -C "$tmp/n/repo" checkout -q -b feature/n
 put n/repo notes.txt "mentions secretword"; slip n/repo
 unset PRIVATE_TERMS
 push n/repo feature/n
-check "no \$PRIVATE_TERMS: the deny-list is ../home/private-terms.txt" 'rc 1 && errhas "private terms found"'
+check "no \$PRIVATE_TERMS: the deny-list is the private_terms_file setting" 'rc 1 && errhas "private terms found"'
+
+mk n2/repo "- private_terms_check: on"
+mkdir -p "$tmp/n2/home"; printf 'secretword\n' > "$tmp/n2/home/private-terms.txt"
+git_ -C "$tmp/n2/repo" checkout -q -b feature/n2
+put n2/repo notes.txt "mentions secretword"; slip n2/repo
+unset PRIVATE_TERMS
+push n2/repo feature/n2
+check "no \$PRIVATE_TERMS and no private_terms_file: no check, even with ../home/private-terms.txt" 'rc 0'
 PRIVATE_TERMS="$tmp/terms.txt"; export PRIVATE_TERMS
 
 mk o "- private_terms_check: on" "$ALLOW"
@@ -247,9 +282,80 @@ put r inbox/b.md
 commit r
 check "a tab after the colon is accepted" 'rc 0'
 
+# Exact-file entry (decision 5): only that file may change on main, not a sibling.
+mk s "$ALLOW"
+printf 'inbox/\ndocs/LOG.md\n' > "$tmp/s/scripts/main-paths"
+git_ -C "$tmp/s" add -A; slip s "exact entry"
+put s docs/LOG.md "a line"
+commit s
+check "exact-file entry: the file may change on main" 'rc 0'
+put s docs/LOG.md.bak
+commit s
+check "exact-file entry: a sibling path is refused, the allow-list names the file" 'rc 1 && errhas "  docs/LOG.md.bak" && errhas "docs/LOG.md may change"'
+slip s "sibling slipped in"
+push s main
+check "pre-push: the sibling of an exact-file entry is refused" 'rc 1 && errhas ": docs/LOG.md.bak"'
+
+# Append-only entry (" append"): added lines pass, a changed or removed line is refused.
+mk t "$ALLOW"
+printf 'inbox/\ndocs/LOG.md append  # only grows\n' > "$tmp/t/scripts/main-paths"
+printf 'one\ntwo\n' > "$tmp/t/docs/LOG.md"
+git_ -C "$tmp/t" add -A; slip t "append-only entry"
+git_ -C "$tmp/t" push -q --no-verify origin main 2> /dev/null
+put t docs/LOG.md "one
+two
+three"
+commit t
+check "append-only entry: an added line passes" 'rc 0'
+put t docs/LOG.md "one
+TWO
+three"
+commit t
+check "append-only entry: a changed line is refused, the allow-list says append only" 'rc 1 && errhas "  docs/LOG.md (append only" && errhas "docs/LOG.md (append only) may change"'
+put t docs/LOG.md "one
+two
+three
+four"
+slip t "grow"
+push t main
+check "pre-push: an append-only commit passes" 'rc 0'
+put t docs/LOG.md "two
+three
+four"
+slip t "drop a line"
+push t main
+check "pre-push: a removed line is refused" 'rc 1 && errhas ": docs/LOG.md (append only"'
+
+# Merge commits are read with --cc: a clean merge of allowed paths passes, a merge whose
+# resolution changes a disallowed path is refused (pre-push used to skip merges).
+mk u "$ALLOW"
+git_ -C "$tmp/u" checkout -q -b side
+put u inbox/side.md; slip u "side"
+git_ -C "$tmp/u" checkout -q main
+put u inbox/main.md; slip u "main"
+git_ -C "$tmp/u" merge -q --no-ff --no-verify -m merge side > /dev/null 2>&1
+push u main
+check "merge commit of allowed paths passes pre-push" 'rc 0'
+git_ -C "$tmp/u" checkout -q -b side2
+put u clash.txt side; slip u "side2 file"
+git_ -C "$tmp/u" checkout -q main
+put u clash.txt main; slip u "main file"
+git_ -C "$tmp/u" merge -q --no-verify side2 > /dev/null 2>&1
+put u clash.txt both
+git_ -C "$tmp/u" commit -q --no-verify -m "resolved merge"
+push u main
+check "merge commit that resolves a conflict in a disallowed path is refused, naming the path" 'rc 1 && errhas ": clash.txt"'
+
 # The in-repo hooks are byte copies of the template.
 for h in pre-commit pre-push; do
   check ".githooks/$h is byte-identical to templates/.githooks/$h" 'cmp -s "$here/../.githooks/'$h'" "$here/../templates/.githooks/'$h'"'
+done
+
+# Drift: the installed policy module (policy.sh, parse.awk, defaults.md) is a byte copy of skills/settings/,
+# in the template and in this repo's own .githooks. Byte-compare with cmp.
+for f in policy.sh parse.awk defaults.md; do
+  check "templates/.githooks/$f is byte-identical to skills/settings/$f" 'cmp -s "$here/../skills/settings/'$f'" "$here/../templates/.githooks/'$f'"'
+  check ".githooks/$f is byte-identical to skills/settings/$f" 'cmp -s "$here/../skills/settings/'$f'" "$here/../.githooks/'$f'"'
 done
 
 finish

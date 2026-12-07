@@ -188,6 +188,161 @@ expect_rc "exit 2: in-force with a key" 2 "$tmp/a" in-force review
 expect_rc "exit 2: unknown option" 2 "$tmp/a" get review --bogus
 expect_rc "exit 2: no arguments" 2
 
+# --- policy.sh get: run, sourced, and as an installed copy (policy.sh + parse.awk [+ defaults.md])
+sdir="$(cd "$(dirname "$script")" && pwd)"
+prun() { capture sh "$sdir/policy.sh" "$@"; out=$(cat "$tmp/out"); }
+pexpect() {
+  name=$1 want=$2; shift 2
+  prun "$@"
+  check "$name" 'rc 0 && [ "$out" = "$want" ]' || { echo "     want: [$want]"; echo "     got:  [$out] rc=$(cat "$tmp/rc")"; }
+}
+pexpect "policy run: plain key from Checks" "code-review" "$tmp/a" get review
+pexpect "policy run: flow line beats plain line" "self" "$tmp/a" get review small-change
+pexpect "policy run: settings beats defaults" "from-settings" "$tmp/b" get autonomy
+pexpect "policy run: defaults used when others lack the key" "required" "$tmp/b" get verify.evidence
+pexpect "policy run: unset key prints nothing" "" "$tmp/a" get nothing
+pexpect "policy run: a subfolder of the repo is accepted" "code-review" "$tmp/a/docs" get review
+prun "$tmp/a" get; check "policy run: missing key is exit 2" 'rc 2'
+prun "$tmp/a" put review; check "policy run: unknown operation is exit 2" 'rc 2'
+prun "$tmp/nope" get review; check "policy run: not a folder is exit 1" 'rc 1'
+mkdir "$tmp/norepo"
+prun "$tmp/norepo" get review; check "policy run: not a git repo is exit 1" 'rc 1'
+check "settings.sh get and policy.sh get agree" '[ "$(sh "$script" "$tmp/b" get autonomy)" = "$(sh "$sdir/policy.sh" "$tmp/b" get autonomy)" ]'
+
+# Sourced: a wrapper in another folder (POLICY_DIR names the source), and one beside a copy.
+cat > "$tmp/wrap.sh" <<'W'
+POLICY_DIR=$1
+. "$1/policy.sh"
+echo "loaded:$?"
+policy_get "$2" "$3" "${4:-}"
+W
+capture sh "$tmp/wrap.sh" "$sdir" "$tmp/a" review small-change
+check "policy sourced: does nothing on load, get answers" '[ "$(cat "$tmp/out")" = "loaded:0
+self" ]'
+mkdir "$tmp/inst"
+cp "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/inst/"
+cat > "$tmp/inst/hook" <<'W'
+. "$(dirname "$0")/policy.sh"
+policy_get "$1" "$2"
+W
+capture sh "$tmp/inst/hook" "$tmp/a" review
+check "installed copy sourced by a sibling script: Checks value" '[ "$(cat "$tmp/out")" = "code-review" ]'
+capture sh "$tmp/inst/hook" "$tmp/b" autonomy
+check "installed copy: settings value" '[ "$(cat "$tmp/out")" = "from-settings" ]'
+capture sh "$tmp/inst/hook" "$tmp/b" verify.evidence
+check "installed copy without defaults.md: defaults skipped" '[ "$(cat "$tmp/out")" = "" ]'
+cp "$sdir/defaults.md" "$tmp/inst/"
+capture sh "$tmp/inst/hook" "$tmp/b" verify.evidence
+check "installed copy with defaults.md: defaults used" '[ "$(cat "$tmp/out")" = "required" ]'
+capture sh "$tmp/inst/policy.sh" "$tmp/a" get review
+check "installed copy run as a command" '[ "$(cat "$tmp/out")" = "code-review" ]'
+
+# --- guarded-branch: one fixture repo set up four ways (the same fixtures the hooks, repo-facts
+# and session-facts tests build): origin/HEAD, the setting only, main only, nothing.
+gb_commit() { echo x > "$1/f"; git_ -C "$1" add -A; git_ -C "$1" commit -qm c; }
+gbrepo() { # gbrepo <name> <first-branch> [settings line]
+  mkdir -p "$tmp/$1/docs/agents"; git_ -C "$tmp/$1" init -q -b "$2"
+  [ -z "${3:-}" ] || printf '%s\n' "$3" > "$tmp/$1/docs/agents/workflow-settings.md"
+  gb_commit "$tmp/$1"
+}
+gbrepo gh-seed trunk; git_ init -q --bare "$tmp/gh.git"; git_ -C "$tmp/gh-seed" push -q "$tmp/gh.git" trunk 2> /dev/null
+git_ clone -q "$tmp/gh.git" "$tmp/gb-head" 2> /dev/null
+git_ -C "$tmp/gb-head" checkout -q trunk; git_ -C "$tmp/gb-head" remote set-head origin trunk
+git_ -C "$tmp/gb-head" branch -q main
+mkdir -p "$tmp/gb-head/docs/agents"; echo "- main_branch: develop" > "$tmp/gb-head/docs/agents/workflow-settings.md"
+gbrepo gb-setting trunk "- main_branch: develop"; git_ -C "$tmp/gb-setting" branch -q main; git_ -C "$tmp/gb-setting" branch -q develop
+gbrepo gb-missing trunk "- main_branch: develop"; git_ -C "$tmp/gb-missing" branch -q main
+gbrepo gb-main main
+gbrepo gb-master master
+gbrepo gb-none trunk
+gb() { capture sh "$sdir/policy.sh" "$tmp/$1" guarded-branch; }
+gb gb-head;    check "guarded-branch: origin/HEAD wins over the setting and main" 'rc 0 && has trunk'
+gb gb-setting; check "guarded-branch: the setting when there is no origin/HEAD and its branch exists" 'rc 0 && has develop'
+gb gb-missing;  check "guarded-branch: a setting naming a missing branch falls through to main" 'rc 0 && has main'
+gb gb-main;    check "guarded-branch: main when there is no origin/HEAD or setting" 'rc 0 && has main'
+gb gb-master;  check "guarded-branch: master when there is no main" 'rc 0 && has master'
+gb gb-none;    check "guarded-branch: nothing found refuses (exit 3, nothing printed, stderr says why)" 'rc 3 && [ ! -s "$tmp/out" ] && grep -q "no main branch" "$tmp/err"'
+mkdir "$tmp/gb-unborn"; git_ -C "$tmp/gb-unborn" init -q -b main
+gb gb-unborn;  check "guarded-branch: an unborn main counts (first commit in a new repo)" 'rc 0 && has main'
+gb gb-head/docs; check "guarded-branch: a subfolder of the repo is accepted" 'rc 0 && has trunk'
+prun "$tmp/nope" guarded-branch; check "guarded-branch: not a folder is exit 1" 'rc 1'
+prun "$tmp/norepo" guarded-branch; check "guarded-branch: not a git repo is exit 1" 'rc 1'
+cat > "$tmp/wrap2.sh" <<'W'
+POLICY_DIR=$1
+. "$1/policy.sh"
+policy_guarded_branch "$2" || echo "refused:$?"
+W
+capture sh "$tmp/wrap2.sh" "$sdir" "$tmp/gb-setting"
+check "guarded-branch sourced: policy_guarded_branch answers" '[ "$(cat "$tmp/out")" = develop ]'
+capture sh "$tmp/wrap2.sh" "$sdir" "$tmp/gb-none"
+check "guarded-branch sourced: nothing found returns 1" '[ "$(cat "$tmp/out")" = "refused:1" ]'
+cp "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/inst/"
+capture sh "$tmp/inst/policy.sh" "$tmp/gb-head" guarded-branch
+check "guarded-branch: the installed copy answers the same" 'rc 0 && has trunk'
+
+# --- check: the allow-list (folder, exact file, append-only entry) and merges read with --cc
+mkdir -p "$tmp/ck/docs/agents" "$tmp/ck/inbox" "$tmp/ck/other" "$tmp/ck/notes"
+git_ -C "$tmp/ck" init -q -b main
+printf '%s\n' '- main_paths_file: paths.txt' > "$tmp/ck/docs/agents/workflow-settings.md"
+printf '# allowed\r\ninbox/\nnotes  # no slash: a folder\nexact.txt\ndocs/LOG.md append\r\n' > "$tmp/ck/paths.txt"
+printf 'one\ntwo\n' > "$tmp/ck/docs/LOG.md"; echo a > "$tmp/ck/exact.txt"; echo a > "$tmp/ck/other/x"
+git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm base
+ck() { capture sh "$sdir/policy.sh" "$tmp/ck" check "$@"; }
+echo n > "$tmp/ck/inbox/a"; echo n > "$tmp/ck/notes/b"; echo b >> "$tmp/ck/exact.txt"; printf 'one\ntwo\nthree\n' > "$tmp/ck/docs/LOG.md"
+git_ -C "$tmp/ck" add -A
+ck --staged; check "check --staged: folder, folder without slash, exact file and appended line all pass" 'rc 0 && [ ! -s "$tmp/out" ]'
+echo n > "$tmp/ck/other/y"; echo n > "$tmp/ck/exact.txt.bak"; git_ -C "$tmp/ck" add -A
+ck --staged; check "check --staged: one line per refused path (a sibling of an exact entry is not allowed)" 'rc 1 && [ "$(cat "$tmp/out")" = "exact.txt.bak
+other/y" ]'
+git_ -C "$tmp/ck" reset -q; rm "$tmp/ck/other/y" "$tmp/ck/exact.txt.bak"
+printf 'one\nTWO\nthree\n' > "$tmp/ck/docs/LOG.md"; git_ -C "$tmp/ck" add -A
+ck --staged; check "check --staged: a changed line in an append-only file is refused" 'rc 1 && has "docs/LOG.md (append only: a line was changed or removed)"'
+printf 'one\nthree\n' > "$tmp/ck/docs/LOG.md"; git_ -C "$tmp/ck" add -A
+ck --staged; check "check --staged: a removed line in an append-only file is refused" 'rc 1 && grep -q "^docs/LOG.md" "$tmp/out"'
+git_ -C "$tmp/ck" commit -qm "range"
+ck HEAD~1 HEAD; check "check <old> <new>: reads the commit pair" 'rc 1 && grep -q "^docs/LOG.md" "$tmp/out" && ! grep -q "inbox" "$tmp/out"'
+ck 0000000000000000000000000000000000000000 HEAD; check "check <old> <new>: an old that is no commit means the empty tree (a new append-only file is all added lines)" 'rc 1 && has other/x && ! grep -q "^docs/LOG.md" "$tmp/out"'
+ck HEAD HEAD; check "check <old> <new>: no change is allowed" 'rc 0 && [ ! -s "$tmp/out" ]'
+capture sh "$sdir/policy.sh" "$tmp/ck" check; check "check: no arguments is exit 2" 'rc 2'
+# append-only wins over a plain folder entry that also matches the path
+mkdir -p "$tmp/ck2/docs/agents"; git_ -C "$tmp/ck2" init -q -b main
+printf '%s\n' '- main_paths_file: paths.txt' > "$tmp/ck2/docs/agents/workflow-settings.md"
+printf 'docs/\ndocs/LOG.md append\n' > "$tmp/ck2/paths.txt"
+printf 'one\ntwo\n' > "$tmp/ck2/docs/LOG.md"; echo a > "$tmp/ck2/docs/other.md"
+git_ -C "$tmp/ck2" add -A; git_ -C "$tmp/ck2" commit -qm base
+ck2() { capture sh "$sdir/policy.sh" "$tmp/ck2" check "$@"; }
+printf 'one\ntwo\nthree\n' > "$tmp/ck2/docs/LOG.md"; echo b >> "$tmp/ck2/docs/other.md"; git_ -C "$tmp/ck2" add -A
+ck2 --staged; check "check: folder plus append-only entry: an appended line and a free edit in the folder pass" 'rc 0 && [ ! -s "$tmp/out" ]'
+printf 'ONE\ntwo\nthree\n' > "$tmp/ck2/docs/LOG.md"; git_ -C "$tmp/ck2" add -A
+ck2 --staged; check "check: folder plus append-only entry: a rewrite of the append-only file is refused (the append-only entry wins)" 'rc 1 && has "docs/LOG.md (append only: a line was changed or removed)" && ! has docs/other.md'
+# merges: --cc shows only what differs from every parent
+git_ -C "$tmp/ck" checkout -q -b mside HEAD~1
+mkdir -p "$tmp/ck/inbox"; echo s > "$tmp/ck/inbox/s"; echo s > "$tmp/ck/conflict"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm side
+git_ -C "$tmp/ck" checkout -q main
+echo m > "$tmp/ck/conflict"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm mainside
+git_ -C "$tmp/ck" merge -q mside > /dev/null 2>&1
+echo both > "$tmp/ck/conflict"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm merged
+ck HEAD^ HEAD; check "check: a merge is read with --cc (the resolved path is refused, the merged-in inbox/s is not shown)" 'rc 1 && [ "$(cat "$tmp/out")" = conflict ]'
+git_ -C "$tmp/ck" checkout -q -b mside2
+echo t > "$tmp/ck/inbox/t"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm side2
+git_ -C "$tmp/ck" checkout -q main
+echo u > "$tmp/ck/inbox/u"; git_ -C "$tmp/ck" add -A; git_ -C "$tmp/ck" commit -qm mainside2
+git_ -C "$tmp/ck" merge -q --no-ff -m clean mside2 > /dev/null 2>&1
+ck HEAD^ HEAD; check "check: a merge with no conflict resolution prints nothing" 'rc 0 && [ ! -s "$tmp/out" ]'
+# no allow-list: everything refused; the installed copy answers the same
+mkdir -p "$tmp/ck2"; git_ -C "$tmp/ck2" init -q -b main; echo x > "$tmp/ck2/f"; git_ -C "$tmp/ck2" add -A
+capture sh "$tmp/inst/policy.sh" "$tmp/ck2" check --staged
+check "check: no main_paths_file means no exceptions (installed copy)" 'rc 1 && has f'
+cat > "$tmp/wrap3.sh" <<'W'
+POLICY_DIR=$1
+. "$1/policy.sh"
+git -C "$2" diff --cached --quiet
+policy_check "$2" --staged; echo "rc:$?"
+policy_allowed_list "$2"
+W
+capture sh "$tmp/wrap3.sh" "$sdir" "$tmp/ck"
+check "check sourced: policy_check and policy_allowed_list answer" 'has "rc:0" && has "inbox/, notes, exact.txt, docs/LOG.md (append only)"'
+
 # --- Drift: every key in defaults.md is a row in CUSTOMISING.md (the settings list the owner reads)
 root="$(cd "$(dirname "$script")/../.." && pwd)"
 defaults="$root/skills/settings/defaults.md"
