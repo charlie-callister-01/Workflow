@@ -9,7 +9,7 @@ After `/open-pr` opens a PR, nobody watches CI: a red check is found later by th
 
 ## What it is
 
-1. **A shared `platform` module** (`skills/platform/platform.sh`), sourced by `repo-facts`, `sync-main` and `ci-watch`, with one function per operation for each platform.
+1. **A shared `platform` module** (`skills/platform/platform.sh`), called by `repo-facts`, `sync-main` and `ci-watch` (see Ticket 01 notes), with one function per operation for each platform.
 2. **`skills/ci-watch/`** (new shared script folder, one `sh` body): one blocking run that waits for a PR's checks and prints the result in a line or a few.
 3. **The CI fix loop in `/open-pr`**, with four `ship.*` defaults and a `CI:` line in the PR's `## Verification`.
 
@@ -34,10 +34,20 @@ After `/open-pr` opens a PR, nobody watches CI: a red check is found later by th
 
 | # | Ticket | Depends on |
 |---|---|---|
-| 01 | `skills/platform/`: the module (decisions 1, 2), README, `test.sh` with fake `gh` and `az` for every operation and override; `repo-facts` sources it with its output unchanged (its `test.sh` passes untouched); remove the REFACTOR entry | P3-b 01, 02 merged |
-| 02 | `skills/ci-watch/`: decisions 3-5, README, `test.sh` with fake `gh` and `az` (pass, fail with log tail, azure fail without log, pending timeout, `auto` with no checks, `on`, `off`, `ci_command` override) | 01 |
+| 01 | `skills/platform/`: the module (decisions 1, 2) with today's operations (`signed_in`, `open_prs`, `pr_state`, `create`), README, `test.sh` with its own fake `gh` and `az` for each operation on both platforms and each override; `repo-facts` uses it with its output unchanged (its `test.sh` and fakes untouched); remove the REFACTOR entry. See "Ticket 01 notes" | P3-b 01, 02 merged |
+| 02 | `skills/ci-watch/`: adds `ci_checks` and `ci_log` to the module; decisions 3-5, README, `test.sh` with fake `gh` and `az` (pass, fail with log tail, azure fail without log, pending timeout, `auto` with no checks, `on`, `off`, `ci_command` override) | 01 |
 | 03 | `sync-main` calls `pr_state` (decision 10); `test.sh` gains azure cases with a fake `az` | 01 |
 | 04 | Wiring: `/open-pr` loop, docs skip and `CI:` line (decisions 6, 7); the four defaults (decision 8) and their rows in `skills/settings/README.md`; CHANGELOG; Shipping lines in `guides/systems-map.md` and `USING.md` | 02 |
+
+### Ticket 01 notes
+
+Grilled 2026-12-07, one round.
+
+1. **Called, not sourced** (provisional, revisit once P3-b's tickets and their review fix-ups have merged): `sh ../platform/platform.sh <path> <op> [args]`, the same pattern as `settings/policy.sh`, so the module can be run by hand and tested alone. A caller stops with exit 1 when the folder is not installed next to it.
+2. **`pr_state` prints `<open|merged|closed|none> #<n> <head-sha>`** (azure: `lastMergeSourceCommit`). `sync-main` needs the sha when the remote branch is gone; `repo-facts` drops it.
+3. **Exit codes:** 0 with the result; 2 usage; 3 a platform problem (no `platform:` line, CLI missing, not signed in, the call failed), with one `? (<why>)` line on stdout. Callers keep their own wording around it (`prs: ? (...)`, `refused: ...`).
+4. **Existing overrides keep their output:** `pr_list_command` prints `number<TAB>title<TAB>branch` rows and `pr_command` prints the PR link, as today. Only the new `pr_state_command` and `ci_command` print the normalised words.
+5. **CI operations wait for ticket 02**, so ticket 01 is a pure refactor.
 
 ## Ticket 04 notes (review, owner 2026-12-07)
 
