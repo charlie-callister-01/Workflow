@@ -1,11 +1,12 @@
 ---
 name: thermo-nuclear-code-quality-review
 description: "[wf] Run an extremely strict maintainability review for abstraction quality, giant files and spaghetti-condition growth. Use for a thermo-nuclear or thermonuclear review, deep code quality audit, or especially harsh maintainability review."
-disable-model-invocation: true
 tier: optional
 ---
 
 # Thermo-Nuclear Code Quality Review
+
+Run this only when the owner asked for this step in this conversation.
 
 Use this skill for an unusually strict review focused on implementation quality, maintainability, abstraction quality, and codebase health.
 

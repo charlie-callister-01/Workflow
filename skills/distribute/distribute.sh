@@ -67,6 +67,29 @@ rewrite_pocock_refs() {
   done
 }
 
+unlock_line="Run this only when the owner asked for this step in this conversation."
+
+# Make one installed skill agent-callable: drop the `disable-model-invocation: true` frontmatter line and put the
+# owner's-ask line right under the H1 (else first in the body), unless the file already has it. $1 = installed folder.
+unlock_skill() {
+  has=0
+  grep -qxF "$unlock_line" "$1/SKILL.md" && has=1
+  awk -v line="$unlock_line" -v has="$has" '
+    { l = $0; sub(/\r$/, "", l) }
+    NR == 1 { if (l == "---") { st = 1; print; next } else st = 3 }
+    st == 1 { if (l == "---") { st = 2; print; next } if (l == "disable-model-invocation: true") next; print; next }
+    st == 2 {
+      if (l == "") { print; next }
+      if (has) st = 3
+      else if (l ~ /^# /) { print; print ""; print line; st = 3; next }
+      else { print line; print ""; st = 3 }
+    }
+    st == 3 { print }
+    END { if (st == 2 && !has) print line }
+  ' "$1/SKILL.md" > "$1/SKILL.md.tmp"
+  mv "$1/SKILL.md.tmp" "$1/SKILL.md"
+}
+
 # Add one candidate: folder name, source label, staged folder.
 add_candidate() {
   # A later candidate with the same folder replaces an earlier one.
@@ -300,6 +323,28 @@ main() {
       printf "\n"
     }
   ' "$work/plan"
+  # Home only: skills.agent_callable (read through policy.sh, sourced so a home that is no git repo still works)
+  # lists installed skills to unlock in the copy. The source is never changed.
+  : > "$work/unlock"
+  if [ "$target" = home ]; then
+    pol="$(cd "$(dirname "$0")" && pwd)/../settings"
+    listed=""
+    if [ -f "$pol/policy.sh" ]; then
+      listed=$( POLICY_DIR=$pol; . "$pol/policy.sh"; policy_get "$to" skills.agent_callable ) || die "could not read skills.agent_callable"
+    fi
+    for name in $(printf '%s' "$listed" | tr ',' ' '); do
+      case "$name" in */*|.|..|*[*?[]*) echo "distribute: warning: skills.agent_callable: ignoring bad name '$name'" >&2; continue ;; esac
+      action=$(awk -F'\t' -v f="$name" '$2 == f { print $1; exit }' "$work/plan")
+      cdir=$(awk -F'\t' -v f="$name" '$1 == f { print $3; exit }' "$work/candidates")
+      case "$action" in
+        copy|replace) [ -f "$cdir/SKILL.md" ] && { echo "$name" >> "$work/unlock"; continue; } ;;
+      esac
+      echo "distribute: warning: skills.agent_callable lists $name, which is not installed; ignored" >&2
+    done
+    while IFS= read -r name; do
+      echo "unlock: $name"
+    done < "$work/unlock"
+  fi
   echo "into: $skills_dir (from $refs)"
   # A refused skill ends the run with exit 1, after everything else is done.
   rc=0
@@ -327,6 +372,7 @@ main() {
     case "$action" in copy|replace) ;; *) continue ;; esac
     rm -rf "${skills_dir:?}/$folder"
     cp -R "$dir" "$skills_dir/$folder"
+    ! grep -qxF "$folder" "$work/unlock" || unlock_skill "$skills_dir/$folder"
     if [ "$target" = global ] && [ -f "$skills_dir/$folder/SKILL.md" ]; then
       repo_path=$toolbox
       is_windows && repo_path=$(cygpath -w "$toolbox")

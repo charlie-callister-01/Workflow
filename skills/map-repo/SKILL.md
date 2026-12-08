@@ -1,7 +1,6 @@
 ---
 name: map-repo
 description: "[wf] Write a repo's folder map: a script regenerates docs/agents/repo-map.md (folders, layers, readers, drift list, audit table); you describe each new folder in one short line. Run in the session project when the layout changed or on request."
-disable-model-invocation: true
 tier: optional
 ---
 

@@ -1,7 +1,6 @@
 ---
 name: save-session
 description: "[wf] Save the session so the context can be cleared: write the session note and the LOG line, commit, push, and say \"safe to clear\"."
-disable-model-invocation: true
 tier: core
 ---
 

@@ -102,6 +102,7 @@ Read by `ci-watch` and `/open-pr` (the CI loop after a PR is opened).
 | `ship.ci_tries` | `3` | yes | open-pr | CI runs (one `ci-watch` each) before `/open-pr` gives up; green first time is 1 try, and it stops after this many red runs | [P3-c spec](workspace/archive/specs/p3-c-shipping-2/spec.md) |
 | `ship.ci_timeout` | `20` (minutes) | yes | ci-watch | how long to wait for pending checks | [P3-c spec](workspace/archive/specs/p3-c-shipping-2/spec.md) |
 | `ship.ci_grace` | `90` (seconds) | yes | ci-watch | how long `auto` waits for checks to appear | [P3-c spec](workspace/archive/specs/p3-c-shipping-2/spec.md) |
+| `skills.agent_callable` | unset | yes | distribute | comma-separated skill names; `distribute --target home` unlocks them in the installed copy (drops `disable-model-invocation: true`, adds the owner's-ask line); `global` ignores it | [P3-j decisions](workspace/specs/p3-f-j-decisions.md) |
 | `ci_command` | per platform (`skills/platform/`) | no | ci-watch | how a PR's checks are read; an override of the platform's `ci_checks` (prints `pass`/`fail`/`pending` rows) | [P3-c spec](workspace/archive/specs/p3-c-shipping-2/spec.md) |
 | `pr_edit_command` | per platform (`skills/platform/`) | no | open-pr | how a PR's body is replaced after CI; an override of the platform's `pr_edit`, run in the project folder; the PR number is in `$PR_NUMBER`, the body file's path in `$PR_FILE` | [P3-c spec](workspace/archive/specs/p3-c-shipping-2/spec.md) |
 

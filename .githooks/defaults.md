@@ -27,6 +27,12 @@ Read by `session-facts` for the LOG file it reads and writes, and by the `idea` 
 - log_file: docs/LOG.md  # [text] the session LOG, one line per session
 - ideas_file: workspace/ideas.md  # [text] the project's ideas file: the `idea` batch files backlog ideas and its Log and Dropped sections here
 
+## Skills
+
+Read by `distribute --target home` (not by the settings script's other callers).
+
+- skills.agent_callable: <unset>  # [text] unset: no skill is unlocked; else a comma-separated list of installed skill names (toolbox or Pocock) whose home copy loses `disable-model-invocation: true` and gains the owner's-ask line; `distribute --target global` ignores it
+
 ## Git hooks
 
 Read by the hooks in `templates/.githooks/` (seeded into `.githooks/`), not by the settings script.

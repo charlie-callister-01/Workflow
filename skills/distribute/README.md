@@ -39,6 +39,8 @@ The source is always `origin/main` after a `git fetch`, read with `git archive`,
 
 - **Lint refusal** (toolbox skills only, home and global alike; Pocock's are never linted): each source tree (`origin/main`, and the `--beta` branch) is checked with the `tools/lint-skills` read from that same tree, so a stale working tree cannot change the verdict. A skill with a lint failure is refused: not copied, an installed copy stays as it was (and in the manifest), the plan shows `refuse: <skill> (<first lint message>)`, and the run does everything else, then exits 1. Warnings never refuse. The lint is read through `tools/lint-skills --tsv`; if it exits with anything but 0 or 1 (a crash, a bad root), the run stops with `lint-skills failed for <ref> (exit N)`, exit 1, nothing installed. `--dry-run` shows the refuse lines and exits 1 too. A source with no `tools/lint-skills` (an older commit) prints one `lint: skipped for <ref> ...` line and is not checked.
 
+- **Agent-callable skills** (`home` only): the setting `skills.agent_callable` (a comma-separated list such as `to-spec, to-tickets`, in the home repo's `## Checks` block; the toolbox default is `<unset>`, see [`skills/settings`](../settings/README.md)) is read through `policy.sh`. For each listed skill that this run copies or replaces (toolbox or Pocock), the **installed copy only** loses its `disable-model-invocation: true` frontmatter line and gains "Run this only when the owner asked for this step in this conversation." as the first body line (right under the H1 when the skill opens with one); the line is not added again if the skill already has it. The source is never changed, and the next run unlocks the fresh copy again. The plan (and `--dry-run`) prints `unlock: <skill>` for each. A listed name that is not installed (unknown, `skip`ped, or refused) prints a `distribute: warning: ...` line on stderr and is ignored: it never fails the run. The `global` target ignores the setting. Unset or empty changes nothing.
+
 ## Copy plan and manifest
 
 Each run prints its **copy plan** before it changes anything (the `refuse` line and count appear only when a skill is refused):
@@ -50,6 +52,7 @@ remove: old-skill (source gone)
 skip: alpha (not installed by distribute; left alone)
 refuse: broken-skill (name 'other' does not match folder 'broken-skill')
 plan: 1 copy, 1 replace, 1 remove, 1 skip, 1 refuse
+unlock: to-spec
 into: /c/.../home/.agents/skills (from 415354e pocock@49dd158)
 ```
 

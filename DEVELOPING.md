@@ -69,7 +69,7 @@ It picks the first open ticket (or name one), works it with you, records the ans
    - Changed `skills/sync-main/`: `sh skills/sync-main/test.sh`
    - Changed `templates/.githooks/` or `tools/githooks-test.sh`: `sh tools/githooks-test.sh` (CI runs it via `lint-skills.yml`)
    - Changed `tools/test-lib.sh`: every `skills/*/test.sh` and `sh tools/lint-skills-test.sh` (CI runs only the lint, settings and githooks tests; the rest are by hand)
-   - Evidence rule: run only the suites for folders the diff touches plus their callers (platform -> repo-facts, sync-main; settings or policy -> its callers); add `--mutations` when the script or its tests changed (branch-commit; slow, off by default); no rerun after a rebase whose conflicts were docs-only (the PR says so). CI (`fixture-tests.yml`) runs every suite with mutations on PRs touching `skills/**`, `beta/skills/**`, `tools/**` or `templates/.githooks/**`.
+   - Evidence rule: run only the suites for folders the diff touches plus their callers (platform -> repo-facts, sync-main; settings or policy -> its callers), plain suites only, side by side if you like; no local `--mutations` run (slow on Windows Git Bash: 57 min against CI's few minutes), CI's run is the mutation evidence; no rerun after a rebase whose conflicts were docs-only (the PR says so). CI (`fixture-tests.yml`) runs every suite with mutations on PRs touching `skills/**`, `beta/skills/**`, `tools/**` or `templates/.githooks/**`.
    - Changed any `SKILL.md` or `tools/lint-skills`: `sh tools/lint-skills` and `sh tools/lint-skills-test.sh` (CI runs both on PRs that touch `skills/**`, `beta/skills/**` or the lint)
    - Skill length: `tools/skill-budgets.txt` holds one `<skill-folder> <words>` line per skill; `lint-skills` warns over min(800, recorded) and lowers a line itself when a skill shrinks (commit the lowered file). Raising a ceiling means editing the file by hand, and the PR gives the reason.
    - Changed any skill in `skills/`: once the PR is merged, `sh scripts/copy-skills` in home (it copies from `origin/main`; add `--dry-run` to see the copy plan first)
@@ -85,7 +85,7 @@ Each project records the toolbox commit it was set up from (`workflow_version` i
 
 - One folder per skill in `skills/<name>/SKILL.md`, with frontmatter `name`, `description`, `tier` (core/optional), and `needs` if it depends on anything.
 - Read `docs/agents/workflow-settings.md` first; refer to settings by name instead of hard-coding paths or org names. A new setting gets a row in [CUSTOMISING.md](CUSTOMISING.md) (and a line in `skills/settings/defaults.md` if it has a toolbox default; `sh skills/settings/test.sh` fails when a defaults key has no row).
-- `disable-model-invocation: true` for skills only you should start (session and log skills).
+- `disable-model-invocation: true` only for skills the agent must never start itself (`idea`, `setup-workflow`, `refit-workflow`). Every other skill is agent-callable; one that does something the owner must ask for (`end-session`, `day-log`, `vault-note`, thermo) opens its body with "Run this only when the owner asked for this step in this conversation." Where a skill points at a user-only skill, it says "ask the owner to type `/x`".
 - Keep it short: numbered steps, facts from git/the platform, never from memory.
 - Log the change in `CHANGELOG.md`; if it changes how you work, add a note in `docs/adr/`.
 
