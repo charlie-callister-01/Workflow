@@ -5,6 +5,7 @@
 
 set -u
 lint="$(cd "$(dirname "$0")" && pwd)/lint-skills"
+unset CI  # tests that want CI set it themselves with env CI=true; an inherited CI must not change the rest
 . "$(cd "$(dirname "$0")" && pwd)/test-lib.sh"
 
 # skill <root> <subdir> <folder> <name> <description>   (name empty = omit the line)
