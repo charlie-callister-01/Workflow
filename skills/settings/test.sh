@@ -42,15 +42,15 @@ verify.evidence: required
 - review: wrong-section
 X
 expect "get: plain key from Checks" "code-review" "$tmp/a" get review
-expect "get: flow line beats plain line" "self" "$tmp/a" get review small-change
-expect "get: flow with no flow line falls back to plain" "code-review" "$tmp/a" get review big-change
-expect "get: flow given but key has only plain line" "required" "$tmp/a" get verify.evidence small-change
+expect "get: flow line beats plain line" "self" "$tmp/a" get review --flow small-change
+expect "get: flow with no flow line falls back to plain" "code-review" "$tmp/a" get review --flow big-change
+expect "get: flow given but key has only plain line" "required" "$tmp/a" get verify.evidence --flow small-change
 expect "get: plain lines (no bullet) are read" "required" "$tmp/a" get verify.evidence
 expect "get: backticks taken between first and last backtick" "low  # kept" "$tmp/a" get autonomy
 expect "get: trailing comment dropped" "value" "$tmp/a" get note
 expect "get: template value counts as unset" "" "$tmp/a" get tpl
 expect "get: lines outside ## Checks are ignored" "" "$tmp/a" get nothing
-expect "get: --source names checks" "self  (checks)" "$tmp/a" get review small-change --source
+expect "get: --source names checks" "self  (checks)" "$tmp/a" get review --flow small-change --source
 
 # --- A value that is only a comment is unset; a # with no space before it stays
 newrepo c
@@ -77,7 +77,7 @@ X
 cat > "$tmp/b/docs/agents/workflow-settings.md" <<'X'
 - review: from-settings
 - autonomy: from-settings
-- pr.track: from-settings
+- pr.track: notes
 - pr.fast_code_max_lines: <see somewhere>
 X
 expect "source: Checks beats settings" "from-checks" "$tmp/b" get review
@@ -85,11 +85,11 @@ expect "source: settings beats defaults" "from-settings" "$tmp/b" get autonomy
 expect "source: defaults used when others lack the key" "required" "$tmp/b" get verify.evidence
 expect "source: --source names settings" "from-settings  (settings)" "$tmp/b" get autonomy --source
 expect "source: --source names defaults" "required  (defaults)" "$tmp/b" get verify.evidence --source
-expect "source: settings value beats an unset defaults value" "from-settings" "$tmp/b" get pr.track
+expect "source: settings value beats an unset defaults value" "notes" "$tmp/b" get pr.track
 expect "source: template value in settings falls through to defaults" "100" "$tmp/b" get pr.fast_code_max_lines
 # Each source is tried with key.flow then key, so a higher source's plain line beats a
 # lower source's flow line.
-expect "flow: higher source's plain key beats lower source's flow key" "from-checks" "$tmp/b" get review small-change
+expect "flow: higher source's plain key beats lower source's flow key" "from-checks" "$tmp/b" get review --flow small-change
 
 # --- unset everywhere
 expect "unset: prints nothing, exit 0" "" "$tmp/b" get no.such.key
@@ -102,7 +102,7 @@ newrepo c
 printf '## Checks\nSee docs/agents/checks.md\n' > "$tmp/c/AGENTS.md"
 printf '# Checks\n- review: from-file\n- review.small-change: file-self\n- extra.knob: 1\n' > "$tmp/c/docs/agents/checks.md"
 expect "pointer: Checks read from docs/agents/checks.md" "from-file" "$tmp/c" get review
-expect "pointer: flow line from the file" "file-self" "$tmp/c" get review small-change
+expect "pointer: flow line from the file" "file-self" "$tmp/c" get review --flow small-change
 expect "pointer: --source says checks" "from-file  (checks)" "$tmp/c" get review --source
 newrepo c2
 printf '## Checks\n- review: inline\n- see docs/agents/checks.md\n' > "$tmp/c2/AGENTS.md"
@@ -144,7 +144,7 @@ verify.evidence: required  (defaults)
 review: from-checks  (checks)
 review.small-change: self  (defaults)
 autonomy: from-settings  (settings)
-pr.track: from-settings  (settings)
+pr.track: notes  (settings)
 pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  (defaults)
 pr.fast_code_max_lines: 100  (defaults)
 log_file: docs/LOG.md  (defaults)
@@ -191,7 +191,7 @@ expect_rc "exit 1: not a folder" 1 "$tmp/nope" get review
 expect_rc "exit 2: no command" 2 "$tmp/a"
 expect_rc "exit 2: unknown command" 2 "$tmp/a" frobnicate
 expect_rc "exit 2: get without a key" 2 "$tmp/a" get
-expect_rc "exit 2: get with too many arguments" 2 "$tmp/a" get review small-change extra
+expect_rc "exit 2: --flow without a name" 2 "$tmp/a" get review --flow
 expect_rc "exit 2: in-force with a key" 2 "$tmp/a" in-force review
 expect_rc "exit 2: unknown option" 2 "$tmp/a" get review --bogus
 expect_rc "exit 2: no arguments" 2
@@ -350,6 +350,73 @@ policy_allowed_list "$2"
 W
 capture sh "$tmp/wrap3.sh" "$sdir" "$tmp/ck"
 check "check sourced: policy_check and policy_allowed_list answer" 'has "rc:0" && has "inbox/, notes, exact.txt, docs/LOG.md (append only)"'
+
+# --- Typed settings: the kind in defaults.md is checked on read
+newrepo t
+tset() { printf '# Workflow settings\n\n' > "$tmp/t/docs/agents/workflow-settings.md"; for l in "$@"; do printf -- '- %s\n' "$l" >> "$tmp/t/docs/agents/workflow-settings.md"; done; }
+tbad() { # tbad <name> <key> <what the message says> <value>   (the setting line is already written)
+  tk=$2 tw=$3 tv=$4
+  run "$tmp/t" get "$tk"
+  twant="bad setting: $tk must be $tw, got '$tv' (from settings)"
+  check "typed: $1" 'rc 2 && grep -qxF "$twant" "$tmp/err" && [ ! -s "$tmp/out" ]'
+}
+tset "ship.ci_watch: sometimes"; tbad "list kind rejects a word outside the list" ship.ci_watch "auto, on or off" sometimes
+tset "ship.ci_grace: soon";      tbad "number kind rejects a word" ship.ci_grace "a whole number" soon
+tset "ship.ci_tries: lots";      tbad "bounded number kind rejects a word" ship.ci_tries "a whole number from 1 to 10" lots
+tset "ship.ci_tries: 0";         tbad "bounded number kind rejects a value under the bound" ship.ci_tries "a whole number from 1 to 10" 0
+tset "ship.ci_tries: 11";        tbad "bounded number kind rejects a value over the bound" ship.ci_tries "a whole number from 1 to 10" 11
+tset "pr.track.notes_paths: docs/ /etc"; tbad "paths kind rejects an absolute path" pr.track.notes_paths "space-separated relative paths" "docs/ /etc"
+tset "pr.track.notes_paths: ../up";      tbad "paths kind rejects a path that climbs out" pr.track.notes_paths "space-separated relative paths" "../up"
+tset "pr.track: bogus"; tbad "pr.track must be one of the four tracks" pr.track "fast, notes, code-fast or detail" bogus
+tset "ship.ci_tries: 7" "log_file: any thing at all"
+expect "typed: a good value of a bounded number kind passes" "7" "$tmp/t" get ship.ci_tries
+expect "typed: a text kind accepts anything" "any thing at all" "$tmp/t" get log_file
+printf '# a\n## Checks\n- ship.ci_watch: never\n' > "$tmp/t/AGENTS.md"; tset
+run "$tmp/t" get ship.ci_watch
+check "typed: the source named is the one that won (checks)" 'rc 2 && grep -qF "got '"'never'"' (from checks)" "$tmp/err"'
+rm "$tmp/t/AGENTS.md"
+tset
+expect "typed: unset (empty) passes" "" "$tmp/t" get pr.track
+tset "pr.track: <fill in>"
+expect "typed: a placeholder passes as unset" "" "$tmp/t" get pr.track
+tset "platform: github"
+expect "typed: a key defaults.md does not declare has no check" "github" "$tmp/t" get platform
+expect "typed: an undeclared key that is unset prints nothing" "" "$tmp/t" get main_branch
+
+# no value anywhere: a copy of the module without defaults.md
+mkdir -p "$tmp/nodef"; cp "$sdir/settings.sh" "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/nodef/"
+capture sh "$tmp/nodef/settings.sh" "$tmp/t" get ship.ci_watch
+check "typed: no value anywhere is exit 2 naming the key and defaults.md" 'rc 2 && grep -qxF "no value for ship.ci_watch; is skills/settings/defaults.md installed?" "$tmp/err"'
+
+# a declared key that resolves empty everywhere (an older defaults.md): a copy with ship.ci_grace's default blanked
+mkdir -p "$tmp/olddef"; cp "$sdir/settings.sh" "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/olddef/"
+sed 's/^- ship\.ci_grace: 90 /- ship.ci_grace:  /' "$sdir/defaults.md" > "$tmp/olddef/defaults.md"
+tset "platform: github"
+capture sh "$tmp/olddef/settings.sh" "$tmp/t" get ship.ci_grace
+check "typed: a declared key with no value anywhere is exit 2 naming the key" 'rc 2 && grep -qxF "no value for ship.ci_grace; is skills/settings/defaults.md installed?" "$tmp/err" && [ ! -s "$tmp/out" ]'
+capture sh "$tmp/olddef/settings.sh" "$tmp/t" get platform main_branch ci.skip_docs
+check "typed: keys without a kind still print empty (unset)" 'rc 0 && grep -qxF "main_branch:" "$tmp/out"'
+tset "ship.ci_tries: 99999999999999999999"; tbad "bounded number kind rejects more than 9 digits" ship.ci_tries "a whole number from 1 to 10" 99999999999999999999
+tset "ship.ci_grace: 99999999999999999999"; tbad "number kind rejects more than 9 digits" ship.ci_grace "a whole number" 99999999999999999999
+
+# multi-key get
+tset "ship.ci_watch: on" "platform: github"
+expect "multi: several keys print key: value lines in the order asked" "ship.ci_grace: 90
+ship.ci_watch: on
+platform: github" "$tmp/t" get ship.ci_grace ship.ci_watch platform
+expect "multi: an unset key still prints its line" "pr.track:
+ship.ci_grace: 90" "$tmp/t" get pr.track ship.ci_grace
+expect "multi: --source follows each line" "ship.ci_watch: on  (settings)
+ship.ci_grace: 90  (defaults)" "$tmp/t" get ship.ci_watch ship.ci_grace --source
+tset "ship.ci_timeout: soon" "ship.ci_grace: later"
+run "$tmp/t" get ship.ci_watch ship.ci_grace ship.ci_timeout
+check "multi: a bad key fails the whole call, naming the first bad key asked" 'rc 2 && [ ! -s "$tmp/out" ] && grep -q "bad setting: ship.ci_grace " "$tmp/err" && ! grep -q "ship.ci_timeout" "$tmp/err"'
+capture sh "$tmp/nodef/settings.sh" "$tmp/t" get platform ship.ci_watch
+check "multi: a missing value fails the whole call" 'rc 2 && [ ! -s "$tmp/out" ] && grep -q "no value for platform;" "$tmp/err"'
+
+# every key in defaults.md declares a kind in the first bracket of its comment
+nokind=$(grep '^- [^: ]*:' "$sdir/defaults.md" | grep -v '# \[[^]]*\]' | sed 's/^- \([^:]*\):.*/\1/' | tr '\n' ' ')
+check "kinds: every key in defaults.md starts its comment with a kind" '[ -z "$nokind" ]' || echo "     no kind: $nokind"
 
 # --- Drift: every key in defaults.md is a row in CUSTOMISING.md (the settings list the owner reads)
 root="$(cd "$(dirname "$script")/../.." && pwd)"

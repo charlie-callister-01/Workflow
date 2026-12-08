@@ -10,6 +10,8 @@ Where a setting lives, in the order the [settings module](skills/settings/README
 
 `sh skills/settings/settings.sh <repo> in-force --source` prints the Checks and PR settings as resolved, with where each came from. Change a setting for one project in that project; change a default only in the toolbox.
 
+What a setting may be set to is its kind, the bracket that starts its comment in [`defaults.md`](skills/settings/defaults.md); this page does not repeat kinds. The settings module refuses a value that breaks its kind when it is read (exit 2, `bad setting: ...`).
+
 **In defaults.md** says whether a default is held in `skills/settings/defaults.md` (yes) or only here and in the setup template (no). Moving the "no" keys into the defaults file, and then generating this page from it, is on [docs/REFACTOR.md](docs/REFACTOR.md). Until then a test keeps the page in step: `sh skills/settings/test.sh` fails when a key in `defaults.md` is missing from the first column below.
 
 Three layers, from cheapest to most work: settings (this page), preset and platform (below), then skills and templates ([DEVELOPING.md](DEVELOPING.md)).
@@ -88,7 +90,7 @@ Read by `/open-pr` and `repo-facts track`.
 
 | Setting | Default | In defaults.md | Used by | What it changes | Guide |
 |---|---|---|---|---|---|
-| `pr.track` | unset (chosen from the diff) | yes | open-pr, repo-facts | `fast`, `notes`, `code-fast` or `detail` forces one track | [0015](docs/adr/0015-one-pr-per-session.md) |
+| `pr.track` | unset (chosen from the diff) | yes | open-pr, repo-facts | forces one track (the kind lists them) | [0015](docs/adr/0015-one-pr-per-session.md) |
 | `pr.track.notes_paths` | `docs/adr/ workspace/specs/ workspace/research/` | yes | open-pr, repo-facts | path prefixes where a docs-only PR is the notes track | [0015](docs/adr/0015-one-pr-per-session.md) |
 | `pr.fast_code_max_lines` | `100` (provisional) | yes | open-pr, repo-facts | a code diff under this many added plus removed lines is `code-fast` | [0015](docs/adr/0015-one-pr-per-session.md) |
 

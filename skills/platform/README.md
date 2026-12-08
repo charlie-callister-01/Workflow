@@ -1,54 +1,60 @@
 # platform
 
-A shared script folder, not a skill: it has no `SKILL.md`, and other scripts call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the one place that runs `gh` (github) or `az repos` (azure) for a project's pull requests. `repo-facts` calls it; `sync-main` and `ci-watch` call it too. Spec: [P3-c Shipping 2](../../workspace/specs/p3-c-shipping-2/spec.md).
+A shared script folder, not a skill: it has no `SKILL.md`, and other scripts call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the one place that runs `gh` (github) or `az repos` (azure) for a project's pull requests. `repo-facts` calls it; `sync-main` and `ci-watch` call it too. Specs: [P3-c Shipping 2](../../workspace/specs/p3-c-shipping-2/spec.md), [P3-c Platform depth](../../workspace/archive/specs/p3-c-platform-depth/spec.md).
 
 It is **called, not sourced**, the same pattern as `skills/settings/policy.sh`. It needs POSIX `sh`, `awk`, `sed`, the `settings` folder next to it, and `gh` or `az`.
 
-## Usage
-
 ```text
-sh skills/platform/platform.sh <path> signed_in
-sh skills/platform/platform.sh <path> open_prs
-sh skills/platform/platform.sh <path> pr_state <branch>
-sh skills/platform/platform.sh <path> create <base> <head> <title> <body-file>
-sh skills/platform/platform.sh <path> ci_checks <pr>
-sh skills/platform/platform.sh <path> ci_log <link>
-sh skills/platform/platform.sh <path> pr_edit <pr> <body-file>
+sh skills/platform/platform.sh <path> <operation> [<args>]
 ```
 
 Inputs are arguments only. The platform comes from the project's `platform:` setting (`github` or `azure`); every call runs in the project folder.
 
-| Operation | Prints |
-|---|---|
-| `signed_in` | `yes` or `no` |
-| `open_prs` | one `<number><TAB><title><TAB><branch>` row per open PR |
-| `pr_state <branch>` | `<open\|merged\|closed> #<n> <head-sha>` for the branch's newest PR (open first, then merged, then closed), or `none`. `<head-sha>` is `-` when unknown. Platform words (`MERGED`, `active`, `completed`, `abandoned`) never come out. |
-| `create` | what the CLI prints: the new PR's URL (github) or id (azure) |
-| `ci_checks <pr>` | one `<pass\|fail\|pending><TAB><name><TAB><link>` row per check (none: no checks yet). github: `gh pr checks`; azure: the PR's build policies, the link is the run URL. Skipped, neutral and github `STALE` (a superseded check) are `pass`; cancelled and azure `expired` (never finishes) are `fail`; unknown words stay `pending`. |
-| `ci_log <link>` | the last 30 lines of the failing run's log. github: `gh run view <id> --log-failed`, the id from the link. azure: exit 3, `? (no log on azure)` |
-| `pr_edit <pr> <body-file>` | replaces the PR's body with the file's text; prints what the CLI prints. github: `gh pr edit <pr> --body-file <file>`; azure: `az repos pr update --id <pr> --description` with the file read in |
+## The table
 
-`open_prs`, `pr_state`, `ci_checks`, `ci_log` and `pr_edit` need a signed-in CLI; `create` lets the CLI report its own failure.
+Each operation is one line of the table at the top of `platform.sh`: its argument count, its override setting, the environment names an override gets, the output filter and check, whether it needs sign-in, and the CLI labels used in error lines. One runner applies the line in this order: usage, override, platform, sign-in, adapter or override, check, print or one `?` line. The runner never branches on the platform name. To add an operation, add a table line and a `github_<op>` and `azure_<op>` adapter.
 
-## Exit codes
+| Operation | Prints | Override setting | Environment handed to the override | Sign-in |
+|---|---|---|---|---|
+| `signed_in` | `yes` or `no` | none | | no |
+| `open_prs` | one `<number><TAB><title><TAB><branch>` row per open PR | `pr_list_command` | none | yes |
+| `pr_state <branch>` | `<open\|merged\|closed> #<n> <head-sha>` for the branch's newest PR (open first, then merged, then closed), or `none`. `<head-sha>` is `-` when unknown. Platform words never come out. | `pr_state_command` | `PR_BRANCH` | yes |
+| `create <base> <head> <title> <body-file>` | the new PR's link or id: the first line holding a URL, else the first non-empty line (azure's `pr_command` prints several lines) | `pr_command` | `PR_BASE`, `PR_TITLE`, `PR_FILE`; `<title>`, `<file>`, `<base>` in the command become quoted variables | yes |
+| `ci_checks <pr>` | one `<pass\|fail\|pending><TAB><name><TAB><link>` row per check (none: no checks yet). github: `gh pr checks`; azure: the PR's build policies, the link is the run URL. Skipped, neutral and github `STALE` are `pass`; cancelled and azure `expired` are `fail`; unknown words stay `pending`. | `ci_command` | `PR_NUMBER` | yes |
+| `ci_log <link>` | at most the last 30 lines of the failing run's log. github: `gh run view <id> --log-failed`, the id from the link. azure: exit 3, `? (no log on azure)` | `ci_log_command` | `PR_CHECK_LINK` | yes |
+| `pr_edit <pr> <body-file>` | replaces the PR's body with the file's text; prints what the CLI prints | `pr_edit_command` | `PR_NUMBER`, `PR_FILE` | yes |
 
-- `0` done.
-- `2` usage error.
-- `3` platform problem: stdout is one `? (<why>)` line, e.g. `? (gh not signed in)`, `? (gh pr list failed: HTTP 502)`, `? (no platform: line in workflow-settings.md)`.
+## Adapters
+
+`<platform>_<op>` functions only call `gh` or `az` and turn platform words into normalised ones. They read no settings and print no `?` lines, with one exception: a refusal that needs no CLI call (`azure_ci_log`, a link with no run id) is exit 3 with one `? (<why>)` line on stdout, which the runner passes on. A CLI failure is a non-zero exit with the reason on stderr; the runner words it as `? (<label> failed: <first error line>)`.
+
+## Sign-in
+
+Every operation that calls `gh` or `az` checks sign-in first, `create` and `pr_edit` included: `? (gh not signed in)`. An override never does, and `signed_in` itself has no override.
 
 ## Overrides
 
-A setting `<op>_command` replaces one operation on any platform. It runs in the project folder, and its output is passed on unchanged apart from the row clean-up above.
+A setting `<op>_command` replaces the adapter on any platform. It runs in the project folder with the environment names above set. Its output goes through the same filter as the adapter's (so `ci_command` rows and `ci_log_command` lines are normalised and cut like the adapter's). An override that fails gives `? (<setting> failed: <first error line>)`.
 
-| Setting | Replaces | Prints |
-|---|---|---|
-| `pr_list_command` | `open_prs` | the `open_prs` rows |
-| `pr_state_command` | `pr_state` | the `pr_state` words; the branch is in `$PR_BRANCH` |
-| `pr_command` | `create` | anything; `<title>`, `<file>` and `<base>` become quoted variables |
-| `ci_command` | `ci_checks` | the `ci_checks` rows (any platform words; the PR number is in `$PR_NUMBER`) |
-| `pr_edit_command` | `pr_edit` | anything; the PR number is in `$PR_NUMBER`, the body file's path in `$PR_FILE` |
+## Exit codes (the whole interface callers may rely on)
 
-An override that fails gives `? (<setting> failed: <first error line>)`.
+- `0` answer: the checked answer is on stdout.
+- `2` usage error: the message is on stderr.
+- `3` platform problem: stdout is exactly one `? (<why>)` line, and nothing a caller needs is on stderr. E.g. `? (gh not signed in)`, `? (gh pr list failed: HTTP 502)`, `? (no platform: line in workflow-settings.md)`.
+
+Callers branch on the first word of stdout (`?`, or the answer's own first word) and copy the reason through; they never parse stderr or re-check an answer.
+
+## Checked answers
+
+The runner judges every answer after the filter and before printing it. A failed check is exit 3 with `? (<source> printed: <first line, cut to 60 chars>)` (`nothing` when empty), where `<source>` is the override setting name or the adapter's CLI label (`gh pr list`).
+
+| Operation | Check |
+|---|---|
+| `pr_state` | exactly one line: `open\|merged\|closed #<digits> <sha or ->`, or `none` |
+| `open_prs` | rows of `<digits><TAB><title><TAB><branch>` (none is fine); `refs/heads/` is stripped here, once; a row with more than three fields keeps its first three |
+| `ci_checks` | rows of `<pass\|fail\|pending><TAB><name><TAB><link>` after normalising (none is fine); a two-field row (`<status><TAB><name>`) gets an empty link; any other row is not normalised and fails |
+| `create` | at least one non-empty line; any shape beyond that passes, because the PR already exists once the CLI exits 0 (a deliberate relaxation of "exactly one line") |
+| `pr_edit`, `ci_log`, `signed_in` | none: `pr_edit` counts by its exit code only |
 
 ## Not here
 

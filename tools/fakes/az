@@ -1,0 +1,18 @@
+#!/bin/sh
+# Fake az for the toolbox's tests (toolbox-only, never installed into a project). See tools/fakes/gh.
+# Logs "az [<folder>] <args>" to $FAKE_LOG. Driven by environment:
+#   FAKE_AUTH=no     not signed in
+#   FAKE_HEAD        the rows a per-branch PR listing (--source-branch) prints, printf %b escapes
+#   FAKE_CHECKS      the rows `pr policy list` prints
+#   FAKE_WEB         the PR's web URL: unset a URL, `none` nothing, `fail` the lookup fails
+echo "az [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
+case "$1 $2 $3" in
+  "account show "*) [ "${FAKE_AUTH:-yes}" = yes ] ;;
+  "repos pr list")
+    case " $* " in *" --source-branch "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
+    printf '41\tAzure change\trefs/heads/feature/az\n' ;;
+  "repos pr show") case " $* " in *" repository.webUrl "*) case "${FAKE_WEB:-}" in fail) exit 1 ;; none) ;; *) echo "https://dev.azure.com/org/proj/_git/repo" ;; esac ;; *) echo "cafe0001" ;; esac ;;
+  "repos pr policy") printf "%b" "${FAKE_CHECKS:-}" ;;
+  "repos pr create") echo 42 ;;
+  "repos pr update") echo 41 ;;
+esac

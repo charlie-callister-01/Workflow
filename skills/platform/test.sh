@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fixture test for platform.sh: a throwaway project folder with a fake gh and az first on the
+# Fixture test for platform.sh: a throwaway project folder with the shared fake gh and az (tools/fakes/) first on the
 # PATH (the real ones are left off it). Checks each operation on both platforms, each override
 # and the failure lines.
 # Usage: sh skills/platform/test.sh    (prints one line per check, exit 1 if any fail)
@@ -14,7 +14,7 @@ for t in git sh awk sed mktemp cat basename dirname grep cut tr chmod rm env; do
   d=$(dirname "$(command -v "$t")")
   case ":$base:" in *":$d:"*) ;; *) base="$base${base:+:}$d" ;; esac
 done
-fake="$tmp/fakebin"; nobin="$tmp/nobin"; mkdir -p "$fake" "$nobin"
+fake="$(cd "$(dirname "$0")/../../tools/fakes" && pwd)"; nobin="$tmp/nobin"; mkdir -p "$nobin"
 log="$tmp/calls.log"
 
 # For the not-installed case: a folder of wrappers that exec the real tools by absolute path, so
@@ -27,38 +27,7 @@ for t in git sh awk sed mktemp cat basename dirname grep cut tr chmod rm env hea
   chmod +x "$wrap/$t"
 done
 
-# Fake gh and az: log the folder and arguments; FAKE_AUTH=no means not signed in, FAKE_FAIL=yes
-# makes a listing fail; FAKE_HEAD holds the rows a per-branch listing prints.
-cat > "$fake/gh" <<'EOF'
-#!/bin/sh
-echo "gh [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
-case "$1 $2" in
-  "auth status") [ "${FAKE_AUTH:-yes}" = yes ] ;;
-  "pr list") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
-    case " $* " in *" --head "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
-    printf '12\tFix the thing\tfix/thing\n3\tAdd docs\tchore/docs\n' ;;
-  "pr checks") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
-    printf "%b" "${FAKE_CHECKS:-}"; [ -n "${FAKE_CHECKS:-}" ] && exit 8; echo "no checks reported on the PR" >&2; exit 1 ;;
-  "run view") for i in $(seq 1 40); do echo "line $i"; done ;;
-  "pr create") [ "${FAKE_FAIL:-}" = yes ] && { echo "partial"; echo "boom" >&2; exit 1; }; echo "https://example.invalid/pull/13" ;;
-  "pr edit") [ "${FAKE_FAIL:-}" = yes ] && { echo "boom" >&2; exit 1; }; echo "https://example.invalid/pull/12" ;;
-esac
-EOF
-cat > "$fake/az" <<'EOF'
-#!/bin/sh
-echo "az [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
-case "$1 $2 $3" in
-  "account show "*) [ "${FAKE_AUTH:-yes}" = yes ] ;;
-  "repos pr list")
-    case " $* " in *" --source-branch "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
-    printf '41\tAzure change\trefs/heads/feature/az\n' ;;
-  "repos pr show") case " $* " in *" repository.webUrl "*) case "${FAKE_WEB:-}" in fail) exit 1 ;; none) ;; *) echo "https://dev.azure.com/org/proj/_git/repo" ;; esac ;; *) echo "cafe0001" ;; esac ;;
-  "repos pr policy") printf "%b" "${FAKE_CHECKS:-}" ;;
-  "repos pr create") echo 42 ;;
-  "repos pr update") echo 41 ;;
-esac
-EOF
-chmod +x "$fake/gh" "$fake/az"
+# The shared fake gh and az (tools/fakes/); their header says which FAKE_* names drive them.
 export FAKE_LOG="$log"
 
 run() { : > "$log"; ( PATH="$fake:$base"; capture sh "$script" "$@" ); }
@@ -164,7 +133,7 @@ check "azure ci_log has no log" 'rc 3 && has "? (no log on azure)"'
 # 4. Overrides run in the project folder and replace the platform call.
 settings "platform: github" "pr_list_command: printf '7\tOverride PR\trefs/heads/feat/o\n'  # a note" \
   "pr_state_command: printf 'merged %s abc123\n' '#3'" \
-  "pr_command: printf '%s|%s|%s|%s\n' \"<title>\" <file> <base> \"\$(basename \"\$(pwd)\")\" > \"$tmp/created\""
+  "pr_command: printf '%s|%s|%s|%s\n' \"<title>\" <file> <base> \"\$(basename \"\$(pwd)\")\" > \"$tmp/created\"; echo https://x/pull/9"
 FAKE_AUTH=no run "$proj" open_prs
 check "pr_list_command replaces open_prs (no sign-in, no gh)" 'rc 0 && has "$(printf "7\tOverride PR\tfeat/o")" && [ ! -s "$log" ]'
 FAKE_AUTH=no run "$proj" pr_state feature/x
@@ -185,12 +154,95 @@ run "$proj" create main feature/x t "$tmp/body.md"
 check "pr_command failing after output: one reason line with the first error line" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command failed: nope)" ]'
 settings "platform: github" "pr_command: true"
 run "$proj" create main feature/x t "$tmp/body.md"
-check "pr_command printing nothing gives empty stdout" 'rc 0 && [ ! -s "$tmp/out" ]'
+check "pr_command printing nothing fails the create check" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command printed: nothing)" ]'
+settings "platform: github" "pr_command: printf 'one\ntwo\n'"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "create with several lines and no URL prints the first non-empty line (the PR exists: no shape failure)" 'rc 0 && [ "$(cat "$tmp/out")" = "one" ]'
+settings "platform: azure" "pr_command: printf 'Creating PR\nhttps://dev.azure.com/o/p/_git/r/pullrequest/42\n42\n'"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "create with three lines prints the first line with a URL" 'rc 0 && [ "$(cat "$tmp/out")" = "https://dev.azure.com/o/p/_git/r/pullrequest/42" ]'
+settings "platform: github" "pr_command: printf '\n\n'"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "create with only blank lines fails the check" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command printed: nothing)" ]'
+check "azure ci_log label is az ci log" 'grep -q "^ci_log|.*|az ci log$" "$script"'
+settings "platform: github" "pr_command: echo partial; printf 'x\n' >&2; exit 3"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "exit 3 without a ? line is a failure with its reason" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command failed: x)" ]'
+settings "platform: github" "pr_command: echo noise; echo '? (second)'; echo '? (third)'; exit 3"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "a pass-through refusal prints the first ? line, not the first line" 'rc 3 && [ "$(cat "$tmp/out")" = "? (second)" ]'
+settings "platform: github" "ci_command: printf 'SUCCESS\tunit\nfailure\te2e\n'"
+run "$proj" ci_checks 12
+check "ci_checks rows of two fields (status, name) get an empty link" 'rc 0 && has "$(printf "pass\tunit\t")" && has "$(printf "fail\te2e\t")"'
+settings "platform: github" "pr_list_command: printf '5\tTitle\trefs/heads/a\textra\n'"
+run "$proj" open_prs
+check "open_prs keeps the first three fields of a longer row" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "5\tTitle\ta")" ]'
+
+# 4b. Output checks: one malformed-answer case per check; a failed check is exit 3 with the source and the first line.
+settings "platform: github" "pr_state_command: echo garbage"
+run "$proj" pr_state feature/x
+check "pr_state check: garbage" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_state_command printed: garbage)" ]'
+settings "platform: github" "pr_state_command: printf 'open %s abc\n' '#x'"
+run "$proj" pr_state feature/x
+check "pr_state check: bad number" 'rc 3 && has "? (pr_state_command printed: open #x abc)"'
+settings "platform: github" "pr_state_command: printf 'open %s abc\nnone\n' '#4'"
+run "$proj" pr_state feature/x
+check "pr_state check: two lines" 'rc 3 && has "? (pr_state_command printed: open #4 abc)"'
+settings "platform: github" "pr_state_command: true"
+run "$proj" pr_state feature/x
+check "pr_state check: nothing" 'rc 3 && has "? (pr_state_command printed: nothing)"'
+settings "platform: github" "pr_state_command: printf 'closed %s -\n' '#7'"
+run "$proj" pr_state feature/x
+check "pr_state check: a good answer passes" 'rc 0 && has "closed #7 -"'
+settings "platform: github" "pr_state_command: echo 'a very long garbage line that goes on and on past sixty characters for sure'"
+run "$proj" pr_state feature/x
+check "failed check cuts the printed line to 60 characters" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_state_command printed: a very long garbage line that goes on and on past sixty char)" ]'
+settings "platform: github" "pr_list_command: echo garbage"
+run "$proj" open_prs
+check "open_prs check: garbage" 'rc 3 && has "? (pr_list_command printed: garbage)"'
+settings "platform: github" "pr_list_command: printf 'x\tTitle\tbranch\n'"
+run "$proj" open_prs
+check "open_prs check: non-numeric number" 'rc 3 && has "$(printf "? (pr_list_command printed: x	Title	branch)")"'
+settings "platform: github" "pr_list_command: printf '5\tTitle\trefs/heads/a/b\n6\tTwo\tc\n'"
+run "$proj" open_prs
+check "open_prs strips refs/heads/ once" 'rc 0 && has "$(printf "5\tTitle\ta/b")" && has "$(printf "6\tTwo\tc")"'
+settings "platform: github" "pr_list_command: true"
+run "$proj" open_prs
+check "open_prs with no rows is an empty answer" 'rc 0 && [ ! -s "$tmp/out" ]'
+settings "platform: github" "ci_command: echo garbage"
+run "$proj" ci_checks 12
+check "ci_checks check: garbage" 'rc 3 && has "? (ci_command printed: garbage)"'
+settings "platform: github" "ci_command: printf 'pass\t\thttp://x\n'"
+run "$proj" ci_checks 12
+check "ci_checks check: empty name" 'rc 3 && has "$(printf "? (ci_command printed: pass		http://x)")"'
+settings "platform: github" "pr_edit_command: echo whatever; echo more"
+run "$proj" pr_edit 12 "$tmp/body.md"
+check "pr_edit has no output check, exit code only" 'rc 0 && has whatever && has more'
 settings "platform: github" "pr_edit_command: printf '%s|%s|%s\n' \"\$PR_NUMBER\" \"\$PR_FILE\" \"\$(basename \"\$(pwd)\")\" > \"$tmp/edited\""
 FAKE_AUTH=no run "$proj" pr_edit 12 "$tmp/body.md"
 check "pr_edit_command replaces pr_edit and gets PR_NUMBER and PR_FILE" 'rc 0 && [ "$(cat "$tmp/edited")" = "12|$tmp/body.md|my-project" ] && [ ! -s "$log" ]'
 settings "platform: github" "pr_edit_command: echo nope >&2; exit 1"
 run "$proj" pr_edit 12 "$tmp/body.md"; check "failing pr_edit_command" 'rc 3 && has "? (pr_edit_command failed: nope)"'
+
+settings "platform: github" "ci_log_command: echo \"link=\$PR_CHECK_LINK\"; for i in \$(seq 1 40); do echo \"o\$i\"; done"
+FAKE_AUTH=no run "$proj" ci_log "https://x/runs/5/job/1"
+check "ci_log_command replaces ci_log, skips sign-in, gets PR_CHECK_LINK, output cut to the last 30 lines" 'rc 0 && [ "$(wc -l < "$tmp/out" | tr -d " ")" = 30 ] && has "o40" && ! has "link=" && [ ! -s "$log" ]'
+settings "platform: github" "ci_log_command: echo \"link=\$PR_CHECK_LINK\""
+run "$proj" ci_log "https://x/runs/5/job/1"
+check "ci_log_command sees the link" 'rc 0 && has "link=https://x/runs/5/job/1"'
+settings "platform: github" "ci_log_command: exit 1"
+run "$proj" ci_log "https://x/runs/5/job/1"; check "failing ci_log_command" 'rc 3 && has "? (ci_log_command failed)"'
+settings "platform: github"
+FAKE_AUTH=no run "$proj" create main feature/x t "$tmp/body.md"
+check "create signed out is a ? line, no PR call" 'rc 3 && has "? (gh not signed in)" && ! logged "pr create"'
+settings "platform: azure"
+FAKE_AUTH=no run "$proj" create main feature/x t "$tmp/body.md"
+check "azure create signed out" 'rc 3 && has "? (az not signed in)" && ! logged "repos pr create"'
+FAKE_AUTH=no run "$proj" pr_edit 41 "$tmp/body.md"
+check "azure pr_edit signed out" 'rc 3 && has "? (az not signed in)" && ! logged "pr update"'
+settings "platform: github"
+FAKE_AUTH=no run "$proj" ci_log "https://x/runs/5/job/1"
+check "ci_log signed out" 'rc 3 && has "? (gh not signed in)"'
 
 # 5. Platform problems.
 rm "$proj/docs/agents/workflow-settings.md"

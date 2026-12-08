@@ -88,7 +88,7 @@ From the standards review of home's move onto the template hooks (home #18), fil
 
 ## P2 architecture review (2026-12-04)
 
-`/improve-codebase-architecture` over the shared script folders. Candidates 1 and 2 are scheduled as roadmap P3-a, 5 in P3-c, 3 and 4 in P4 Refit and migrations; only the unscheduled one is filed here.
+`/improve-codebase-architecture` over the shared script folders. Candidates 1 and 2 are scheduled as roadmap P3-a, 5 in P3-c (fixed by P3-c platform depth; nothing of it is left to file), 3 and 4 in P4 Refit and migrations; only the unscheduled one is filed here.
 
 ### Low: the map frontier lives in session-facts
 

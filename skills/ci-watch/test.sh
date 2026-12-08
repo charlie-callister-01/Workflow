@@ -1,5 +1,7 @@
 #!/bin/sh
-# Fixture test for ci-watch.sh: a throwaway project folder with a fake gh and az first on the PATH.
+# Fixture test for ci-watch.sh: a throwaway project folder whose settings carry <op>_command lines that
+# print normalised platform answers (or garbage), so the test sees ci-watch's own behaviour (branching,
+# wording, waiting) and never a gh or az flag; the adapters are tested in skills/platform/test.sh.
 # The poll interval is 0 (CI_WATCH_INTERVAL), and the grace and timeout are set to 0 where a run
 # must end after the first poll.
 # Usage: sh skills/ci-watch/test.sh    (prints one line per check, exit 1 if any fail)
@@ -8,43 +10,21 @@ set -u
 script="$(cd "$(dirname "$0")" && pwd)/ci-watch.sh"
 . "$(cd "$(dirname "$0")/../../tools" && pwd)/test-lib.sh"
 
-fake="$tmp/fakebin"; mkdir -p "$fake"
-log="$tmp/calls.log"
+fake="$tmp/nofake"; mkdir -p "$fake"   # an empty folder: no CLI is faked (the PATH prefix below keeps the defaults case as it was)
+export CI_WATCH_INTERVAL=0
 
-# Fake gh and az: log the arguments; FAKE_CHECKS holds the rows a checks call prints (gh states,
-# azure policy states), FAKE_FAIL=yes makes it fail, FAKE_HEAD the rows of a per-branch PR list.
-cat > "$fake/gh" <<'EOF'
-#!/bin/sh
-echo "gh $*" >> "$FAKE_LOG"
-case "$1 $2" in
-  "auth status") ;;
-  "pr list") printf '%b' "${FAKE_HEAD:-}" ;;
-  "pr checks") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
-    [ -n "${FAKE_CHECKS:-}" ] || { echo "no checks reported on the 'x' branch" >&2; exit 1; }
-    printf '%b' "$FAKE_CHECKS"; exit 8 ;;
-  "run view") for i in $(seq 1 40); do echo "log $i"; done ;;
-esac
-EOF
-cat > "$fake/az" <<'EOF'
-#!/bin/sh
-echo "az $*" >> "$FAKE_LOG"
-case "$1 $2 $3" in
-  "account show "*) ;;
-  "repos pr show") echo "https://dev.azure.com/org/proj/_git/repo" ;;
-  "repos pr policy") printf '%b' "${FAKE_CHECKS:-}" ;;
-esac
-EOF
-chmod +x "$fake/gh" "$fake/az"
-export FAKE_LOG="$log" CI_WATCH_INTERVAL=0
-
-run() { : > "$log"; ( PATH="$fake:$PATH"; capture sh "$script" "$@" ); }
-logged() { grep -qF -- "$1" "$log"; }
+run() { ( PATH="$fake:$PATH"; capture sh "$script" "$@" ); }
 
 proj="$tmp/my-project"; mkdir -p "$proj/docs/agents"; git_ init -q "$proj"
 settings() { # settings <lines...>
   printf '# Workflow settings\n\n## Repo\n\n' > "$proj/docs/agents/workflow-settings.md"
   for l in "$@"; do printf -- '- %s\n' "$l" >> "$proj/docs/agents/workflow-settings.md"; done
 }
+# The overrides: what the platform answers is set per call in the environment (FAKE_STATE: the
+# pr_state line; FAKE_CI: the ci_checks rows, printf %b escapes), and the log tail is three lines.
+O_STATE="pr_state_command: printf '%s\n' \"\${FAKE_STATE:-none}\""
+O_CI="ci_command: printf '%b' \"\${FAKE_CI:-}\""
+O_LOG="ci_log_command: echo \"link=\$PR_CHECK_LINK\"; echo log 1; echo log 2"
 
 run; check "no arguments is usage" 'rc 2'
 
@@ -57,6 +37,9 @@ check "bad ship.ci_grace exits 2 naming key and value" 'rc 2 && grep -q "ship.ci
 settings "platform: github" "ship.ci_timeout: 5m"
 run "$proj" 12
 check "bad ship.ci_timeout exits 2 naming key and value" 'rc 2 && grep -q "ship.ci_timeout" "$tmp/err" && grep -q "5m" "$tmp/err"'
+settings "platform: github" "ship.ci_tries: lots"
+run "$proj" 12
+check "bad ship.ci_tries exits 2 with the settings module's bad setting line" 'rc 2 && grep -qxF "bad setting: ship.ci_tries must be a whole number from 1 to 10, got '"'lots'"' (from settings)" "$tmp/err"'
 settings "platform: github"
 CI_WATCH_INTERVAL=fast run "$proj" 12
 check "bad CI_WATCH_INTERVAL exits 2 naming key and value" 'rc 2 && grep -q "CI_WATCH_INTERVAL" "$tmp/err" && grep -q "fast" "$tmp/err"'
@@ -68,51 +51,74 @@ settings "platform: github"
 ( PATH="$fake:$PATH"; capture sh "$tmp/tb/skills/ci-watch/ci-watch.sh" "$proj" 12 )
 check "empty ship.* value says the defaults were not found" 'rc 2 && grep -q "no value for ship.ci_watch" "$tmp/err" && grep -q "defaults.md" "$tmp/err"'
 
+# An older defaults.md without ship.ci_grace: the key has no kind, comes back empty, ci-watch refuses it.
+mkdir -p "$tmp/tb2/skills"; cp -R "$cwd/../settings" "$cwd/../platform" "$cwd" "$tmp/tb2/skills/"
+sed -i '/^- ship\.ci_grace:/d' "$tmp/tb2/skills/settings/defaults.md"
 settings "platform: github"
-FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\nSKIPPING\tdocs\t\n' run "$proj" 12
-check "pass: one line" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pass" ] && logged "gh pr checks 12"'
+( PATH="$fake:$PATH"; capture sh "$tmp/tb2/skills/ci-watch/ci-watch.sh" "$proj" 12 )
+check "empty ship.ci_grace (key missing from an older defaults.md) exits 2 with the no value line" 'rc 2 && grep -qxF "no value for ship.ci_grace; is skills/settings/defaults.md installed?" "$tmp/err"'
 
-FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\nFAILURE\tlint\thttps://x/runs/6/job/2\nCANCELLED\ttest\thttps://x/runs/6/job/3\n' run "$proj" 12
-check "fail: failing checks and the last 30 log lines" 'rc 0 && [ "$(sed -n 1p "$tmp/out")" = "ci: fail" ] && has "check: lint" && has "check: test" && ! has "check: build" && has "log 40" && has "log 11" && ! has "log 10" && logged "gh run view 6 --log-failed"'
+settings "platform: github" "$O_CI" "$O_LOG"
+FAKE_CI='pass\tbuild\thttps://x/runs/5/job/1\npass\tdocs\t\n' run "$proj" 12
+check "pass: one line" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pass" ]'
 
-settings "platform: azure"
-FAKE_CHECKS='approved\tBuild\t77\nrejected\tTests\t78\n' run "$proj" 41
-check "azure fail: no log, the run URL instead" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "ci: fail\ncheck: Tests\nlog: https://dev.azure.com/org/proj/_build/results?buildId=78")" ]'
+FAKE_CI='pass\tbuild\thttps://x/runs/5/job/1\nfail\tlint\thttps://x/runs/6/job/2\nfail\ttest\thttps://x/runs/6/job/3\n' run "$proj" 12
+check "fail: the failing checks, then the log of the first failing check" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "ci: fail\ncheck: lint\ncheck: test\nlink=https://x/runs/6/job/2\nlog 1\nlog 2")" ]'
 
-settings "platform: github" "ship.ci_timeout: 0"
-FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\nIN_PROGRESS\ttest\thttps://x/runs/5/job/2\n' run "$proj" 12
+settings "platform: github" "$O_CI" "ci_log_command: exit 1"
+FAKE_CI='fail\tTests\thttps://dev.azure.com/org/proj/_build/results?buildId=78\n' run "$proj" 41
+check "fail with no readable log: the link instead" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "ci: fail\ncheck: Tests\nlog: https://dev.azure.com/org/proj/_build/results?buildId=78")" ]'
+settings "platform: github" "$O_CI" "ci_log_command: true"
+FAKE_CI='fail\te2e\thttp://ci/1\n' run "$proj" 12
+check "fail with an empty log: the link instead" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "ci: fail\ncheck: e2e\nlog: http://ci/1")" ]'
+settings "platform: github" "$O_CI" "$O_LOG"
+FAKE_CI='fail\tlint\t\n' run "$proj" 12
+check "fail with no link: the checks only" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "ci: fail\ncheck: lint")" ]'
+
+settings "platform: github" "$O_CI" "ship.ci_timeout: 0"
+FAKE_CI='pass\tbuild\thttps://x/runs/5/job/1\npending\ttest\thttps://x/runs/5/job/2\n' run "$proj" 12
 check "pending past the timeout" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pending (timed out after 0m)" ]'
 
-settings "platform: github" "ship.ci_grace: 0"
+settings "platform: github" "$O_CI" "ship.ci_grace: 0"
 run "$proj" 12
 check "auto with no checks after the grace is none" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: none" ]'
 
-settings "platform: github" "ship.ci_watch: on" "ship.ci_timeout: 0"
+settings "platform: github" "$O_CI" "ship.ci_watch: on" "ship.ci_timeout: 0"
 run "$proj" 12
-check "on with no checks keeps waiting until the timeout" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pending (timed out after 0m)" ]'
-FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\n' run "$proj" 12
+check "on with no checks keeps waiting until the timeout, and says none registered" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pending (timed out after 0m, no checks registered)" ]'
+FAKE_CI='pass\tbuild\thttps://x/runs/5/job/1\n' run "$proj" 12
 check "on with passing checks is pass" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pass" ]'
 
-settings "platform: github" "ship.ci_watch: off"
-FAKE_CHECKS='FAILURE\tlint\thttps://x/runs/6/job/2\n' run "$proj" 12
-check "off never calls the platform" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: none" ] && [ ! -s "$log" ]'
+settings "platform: github" "ci_command: echo called > \"$tmp/called\"; printf 'fail\tlint\t\n'" "ship.ci_watch: off"
+run "$proj" 12
+check "off never asks the platform" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: none" ] && [ ! -e "$tmp/called" ]'
 
-settings "platform: github" "ci_command: printf 'pending\tunit\thttp://ci/1\n'; test \"\$PR_NUMBER\" = 12" "ship.ci_timeout: 0"
+settings "platform: github" "ci_command: echo \"pr=\$PR_NUMBER\" > \"$tmp/asked\"; printf 'pending\tunit\thttp://ci/1\n'" "ship.ci_timeout: 0"
 run "$proj" 12
-check "ci_command rows are read" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pending (timed out after 0m)" ] && [ ! -s "$log" ]'
-settings "platform: github" "ci_command: printf 'failure\te2e\thttp://ci/1\n'"
-run "$proj" 12
-check "ci_command fail without a github run id prints the link" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "ci: fail\ncheck: e2e\nlog: http://ci/1")" ]'
+check "the given PR number reaches ci_checks" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pending (timed out after 0m)" ] && [ "$(cat "$tmp/asked")" = "pr=12" ]'
 
 # The PR number comes from the current branch when it is not given.
-settings "platform: github"
+settings "platform: github" "$O_STATE" "ci_command: echo \"pr=\$PR_NUMBER\" > \"$tmp/asked\"; printf 'pass\tbuild\thttps://x/runs/5/job/1\n'"
 git_ -C "$proj" checkout -q -b feature/x
-FAKE_HEAD='9\tOPEN\taaa\n' FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\n' run "$proj"
-check "PR from the branch" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pass" ] && logged "gh pr checks 9"'
+FAKE_STATE='open #9 aaa' run "$proj"
+check "PR from the branch" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pass" ] && [ "$(cat "$tmp/asked")" = "pr=9" ]'
 run "$proj"
-check "no open PR for the branch" 'rc 3 && has "? (no open PR for feature/x)"'
+check "no PR for the branch" 'rc 3 && has "? (no open PR for feature/x)"'
+FAKE_STATE='merged #7 abc' run "$proj"
+check "a merged PR is not open" 'rc 3 && has "? (no open PR for feature/x)"'
+settings "platform: github" "pr_state_command: echo oops >&2; exit 1"
+run "$proj"
+check "platform trouble on the PR lookup passes its line on" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_state_command failed: oops)" ]'
 
-FAKE_FAIL=yes run "$proj" 12
-check "platform trouble passes its line on" 'rc 3 && has "? (gh pr checks failed: HTTP 502)"'
+settings "platform: github" "pr_state_command: echo garbage"
+run "$proj"
+check "a malformed pr_state answer is exit 3 with the platform's reason" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_state_command printed: garbage)" ]'
+settings "platform: github" "ci_command: echo garbage"
+run "$proj" 12
+check "a malformed ci_checks answer is exit 3 with the platform's reason" 'rc 3 && [ "$(cat "$tmp/out")" = "? (ci_command printed: garbage)" ]'
+
+settings "platform: github" "ci_command: echo 'HTTP 502' >&2; exit 1"
+run "$proj" 12
+check "platform trouble passes its line on" 'rc 3 && has "? (ci_command failed: HTTP 502)"'
 
 finish

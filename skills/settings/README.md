@@ -7,7 +7,7 @@ It needs POSIX `sh`, `git` and `awk`, all of which come with Git for Windows.
 ## Usage
 
 ```text
-sh skills/settings/settings.sh <repo> get <key> [flow] [--source]
+sh skills/settings/settings.sh <repo> get <key>... [--flow <flow>] [--source]
 sh skills/settings/settings.sh <repo> in-force [--source]
 sh skills/settings/policy.sh <repo> get <key> [flow]
 ```
@@ -19,10 +19,11 @@ sh skills/settings/policy.sh <repo> get <key> [flow]
 A project has no `skills/` folder, so `templates/.githooks/` holds byte copies of `policy.sh`, `parse.awk` and `defaults.md`, and `Install-Workflow.ps1` copies them into the project's `.githooks/` with the hooks. Both hooks source `.githooks/policy.sh` for `main_branch`, `main_paths_file`, `private_terms_check` and `private_terms_file`; `tools/New-AzurePr.ps1` runs `sh .githooks/policy.sh <repo> get code_pattern` (`skills/settings/policy.sh` when run inside the toolbox). `defaults.md` is copied too, so the installed copy gives the same answers as the toolbox; a copy without it would still work, because `get` skips a missing defaults file. Change the module only in `skills/settings/`; `tools/githooks-test.sh` byte-compares each copy (the template's and this repo's own `.githooks/`) with the source and fails on any difference, so after an edit copy the three files into both folders.
 
 - `<repo>`: any folder inside the repo; its top level is used. `--source` may come anywhere after it.
-- `get` prints the resolved value, or nothing (exit 0) when the key is unset everywhere. With a `flow`, `key.flow` is tried before `key` (for example `get . review small-change` tries `review.small-change`, then `review`).
-- `in-force` prints one `key: value` line for every key with a resolved value: the keys in the defaults file (in its order), then every other key found in the Checks section (in its order), then every other `pr.*` key found in `workflow-settings.md`. A key unset everywhere is not listed. The `pr.` rule is deliberate: only keys starting `pr.` are listed from `workflow-settings.md` (matched as `^pr\.`), because that file also holds other knobs (preset, platform and the like) that are not settings in force. `get` is not limited this way and reads any key from any source.
+- `get` with one key prints the resolved value, or nothing (exit 0) when the key is unset everywhere. With several keys it prints `<key>: <value>` lines in the order asked (an unset key prints `<key>:`). With `--flow <flow>`, `key.flow` is tried before `key` (for example `get . review --flow small-change` tries `review.small-change`, then `review`).
+- **Checks on read.** Each value is checked against the kind its key declares in `defaults.md` (the first bracket of the key's comment: `[a|b|c]`, `[n]` or `[n 1..60]`, `[paths]`, `[text]`). A bad value is exit 2 with `bad setting: <key> must be <kind>, got '<value>' (from <source>)`; a key no source (defaults included) has a value for is exit 2 with `no value for <key>; is skills/settings/defaults.md installed?` when `defaults.md` is not installed, or when it declares a kind for the key but no value (an older copy missing a default; a `<...>` placeholder default such as `pr.track` is deliberately unset and fine). A number of more than 9 digits is refused before it is compared. Unset (empty or `<...>`) always passes, and a key `defaults.md` does not declare has no kind and no check. With several keys any bad or missing key fails the whole call, naming the first in the order asked, and nothing is printed. Callers keep no checks of their own.
+- `in-force` prints one `key: value` line for every key with a resolved value: the keys in the defaults file (in its order), then every other key found in the Checks section (in its order), then every other `pr.*` key found in `workflow-settings.md`. A key unset everywhere is not listed. `in-force` lists values as resolved and does not check them: `get` is where values are checked against their kinds. The `pr.` rule is deliberate: only keys starting `pr.` are listed from `workflow-settings.md` (matched as `^pr\.`), because that file also holds other knobs (preset, platform and the like) that are not settings in force. `get` is not limited this way and reads any key from any source.
 - `--source` appends the source in parentheses after two spaces: `review: code-review  (checks)`, and for `get` just `code-review  (checks)`. The source is `checks`, `settings` or `defaults`.
-- Exit codes: `0` done; `1` not a git repo or not a folder (stderr says why); `2` usage error.
+- Exit codes: `0` done; `1` not a git repo or not a folder (stderr says why); `2` usage error, a bad setting or no value.
 
 ## Sources and order
 
@@ -45,7 +46,7 @@ The rule is written once, in [`parse.awk`](parse.awk) (optional `src` and `sect`
 
 ## The defaults file
 
-[`defaults.md`](defaults.md) holds the toolbox's defaults in the same `- key: value  # reason` form, grouped under headings: the four seeded Checks settings plus `review.small-change` (the flow line for review), the PR track settings (`pr.track` is written as `<unset>`, so it parses as unset), and the four `ship.*` Shipping settings (`ship.ci_watch: auto`, `ship.ci_tries: 3`, `ship.ci_timeout: 20` minutes, `ship.ci_grace: 90` seconds; read by `ci-watch` and `/open-pr`). Defaults are changed only in the toolbox, in one place.
+[`defaults.md`](defaults.md) holds the toolbox's defaults in the same `- key: value  # reason` form, grouped under headings: the four seeded Checks settings plus `review.small-change` (the flow line for review), the PR track settings (`pr.track` is written as `<unset>`, so it parses as unset), and the four `ship.*` Shipping settings (`ship.ci_watch: auto`, `ship.ci_tries: 3`, `ship.ci_timeout: 20` minutes, `ship.ci_grace: 90` seconds; read by `ci-watch` and `/open-pr`). Every key's comment starts with its kind in a bracket, and the kinds live only here (`CUSTOMISING.md` links to this file); `parse.awk` drops comments, so it is unchanged. Defaults are changed only in the toolbox, in one place.
 
 ## How to see and change a value
 

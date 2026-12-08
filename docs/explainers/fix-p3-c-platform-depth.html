@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3-c platform depth</title>
+<meta name="claude:search" content="Explainer of a pull request that deepens the Workflow toolbox platform module: one dispatch table, guaranteed answers, tests at one seam and typed settings. Read it as a guided tour with diagrams and a testing guide. Light and dark friendly, readable on a phone.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#e8eaed);--mute:light-dark(#555,#9aa3ad);--line:light-dark(#ddd,#2a313b);--card:light-dark(#f5f6f8,#161b22);--blue:light-dark(#0a5cff,#4d8dff);--green:#00a05a;--red:#e6261f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.1;margin:0 0 12px}
+h2{font-size:24px;margin:36px 0 10px}
+p,li{max-width:70ch}.lede{font-size:18px;color:var(--mute)}
+figure{margin:20px 0}figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+pre{background:var(--card);padding:14px;border-radius:6px;font-size:13.5px;overflow-x:auto}
+code{font-size:.92em;overflow-wrap:anywhere}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:16px}.ba div{background:var(--card);padding:14px 16px;border-radius:6px}
+@media(max-width:600px){.ba{grid-template-columns:1fr}}
+</style>
+</head>
+<body><div class="wrap">
+<h1>P3-c platform depth</h1>
+<p class="lede">The platform module is the one place that talks to GitHub or Azure. This pass makes it deeper: callers get one guaranteed kind of answer, and nobody else needs to know how it was produced.</p>
+
+<h2>The short version</h2>
+<p>Every platform operation is now one entry in a table, run by one runner, and every answer is checked before a caller sees it. Callers branch only on the first word of the answer, so a garbled answer reads the same in repo-facts, sync-main and ci-watch. Settings are typed and checked when read, so a bad value stops with one clear line.</p>
+
+<h2>What changed, in plain terms</h2>
+<div class="ba">
+<div><b>Before</b>Each operation had its own special cases for sign-in and for the <code>?</code> (unknown) answer. Callers parsed platform text and state words themselves, and many test files faked <code>gh</code> and <code>az</code>.</div>
+<div><b>After</b>A bad answer such as <code>garbage</code> from <code>pr_state_command</code> gives <code>? (pr_state_command printed: garbage)</code> everywhere. Only the platform test fakes <code>gh</code> or <code>az</code>. A setting like <code>ship.ci_tries: lots</code> is refused with a <code>bad setting:</code> line.</div>
+</div>
+
+<h2>Why it was done this way</h2>
+<ul>
+<li><b>One dispatch table and runner</b> (ticket 01): per-operation overrides, sign-in checks and <code>?</code> codes collapse into table entries. Adding an operation means adding a row.</li>
+<li><b>Guaranteed answers</b> (02): each answer is checked in the runner. Decision: <code>create</code> relaxed from "exactly one line" to "at least one non-empty line, print the URL line", because Azure's <code>New-AzurePr.ps1</code> prints three lines and the PR already exists by then.</li>
+<li><b>Tests at the seam</b> (03): shared fake <code>gh</code> and <code>az</code> in <code>tools/fakes/</code>; callers' tests no longer fake the CLIs. The repo-facts Azure cases were dropped as covered by the platform suite.</li>
+<li><b>Typed settings</b> (04): a declared key with no value anywhere exits 2 with <code>no value for &lt;key&gt;</code>, except keys whose default is a placeholder such as <code>pr.track</code>. <code>settings.sh get</code> takes <code>--flow &lt;name&gt;</code> instead of a positional third word. <code>ship.ci_tries</code> is bounded 1 to 10; <code>ship.ci_timeout</code> and <code>ci_grace</code> are unbounded.</li>
+<li><b>Wrap-up</b> (05): docs match the new interfaces; the spec is archived.</li>
+</ul>
+
+<h2>How it fits the wider system</h2>
+<figure>
+<svg class="d" viewBox="0 0 640 190" role="img" aria-labelledby="t1 d1"><title id="t1">Callers, platform module, CLIs</title><desc id="d1">repo-facts, sync-main and ci-watch call the platform module, which has a table and runner in front of gh and az. The settings module feeds the callers.</desc>
+<g font-family="system-ui,sans-serif" font-size="14" fill="currentColor" stroke="currentColor">
+<rect x="10" y="15" width="150" height="34" rx="6" fill="none"/><text x="30" y="37" stroke="none">repo-facts</text>
+<rect x="10" y="78" width="150" height="34" rx="6" fill="none"/><text x="30" y="100" stroke="none">sync-main</text>
+<rect x="10" y="141" width="150" height="34" rx="6" fill="none"/><text x="30" y="163" stroke="none">ci-watch</text>
+<rect x="240" y="55" width="190" height="80" rx="8" fill="none" stroke="#0a5cff" stroke-width="3"/><text x="262" y="88" stroke="none">platform: table</text><text x="262" y="110" stroke="none">+ runner + check</text>
+<rect x="500" y="40" width="130" height="34" rx="6" fill="none"/><text x="545" y="62" stroke="none">gh</text>
+<rect x="500" y="116" width="130" height="34" rx="6" fill="none"/><text x="545" y="138" stroke="none">az</text>
+<path d="M160 32L240 80M160 95H240M160 158L240 110M430 85L500 57M430 105L500 133" fill="none"/>
+</g></svg>
+<figcaption>Changed parts: the blue module and the settings checks the callers use.</figcaption>
+</figure>
+<figure>
+<svg class="d" viewBox="0 0 640 200" role="img" aria-labelledby="t2 d2"><title id="t2">Sequence of an answer</title><desc id="d2">A caller asks the runner, the runner runs the adapter, checks the answer, and returns a first word the caller branches on.</desc>
+<g font-family="system-ui,sans-serif" font-size="14" fill="currentColor" stroke="currentColor">
+<text x="30" y="20" stroke="none">caller</text><text x="270" y="20" stroke="none">runner</text><text x="500" y="20" stroke="none">gh / az</text>
+<path d="M50 28V190M290 28V190M530 28V190" fill="none" stroke-dasharray="4 4"/>
+<path d="M50 60H285M285 90H535M530 120H295M290 160H55" fill="none"/>
+<text x="90" y="54" stroke="none">1 ask: pr_state</text><text x="330" y="84" stroke="none">2 run adapter</text><text x="340" y="114" stroke="none">3 raw answer, checked</text><text x="90" y="154" stroke="none">4 first word, or ? (reason)</text>
+</g></svg>
+<figcaption>The check in step 3 is the new part: a bad answer never reaches the caller as raw text.</figcaption>
+</figure>
+
+<h2>How to test and use it</h2>
+<pre>sh skills/platform/test.sh
+sh skills/repo-facts/test.sh
+sh skills/session-facts/test.sh
+sh skills/sync-main/test.sh
+sh skills/ci-watch/test.sh
+sh skills/settings/test.sh
+sh tools/githooks-test.sh
+sh tools/lint-skills</pre>
+<p>Each suite ends with <code>all checks passed</code>; a failure prints the failing check. Run no more than four at once, as the machine runs out of memory. Then the three spec checks in a fixture with <code>pr_state_command: echo garbage</code>:</p>
+<table><tr><th>Check</th><th>Expected</th></tr>
+<tr><td>repo-facts, sync-main, ci-watch</td><td><code>? (pr_state_command printed: garbage)</code>; sync-main refuses (rc 1); ci-watch rc 3</td></tr>
+<tr><td>grep for <code>gh|az</code> calls in test files</td><td>only <code>skills/platform/test.sh</code></td></tr>
+<tr><td><code>ship.ci_tries: lots</code></td><td>ci-watch rc 2, <code>bad setting: ship.ci_tries must be a whole number from 1 to 10</code></td></tr></table>
+
+<h2>Next steps</h2>
+<ul>
+<li>Suites are slow serially (about 33 minutes for callers); a ratchet idea is in the home inbox.</li>
+<li>P3-e (bookends) and P3-f/P3-j follow on other branches; they touch USING.md and the systems map too.</li>
+<li>Merge type: merge commit, one commit per ticket (spec decision 16).</li>
+</ul>
+</div></body>
+</html>

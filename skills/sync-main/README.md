@@ -12,7 +12,7 @@ sh skills/sync-main/sync-main.sh <path> [--remove-worktree]
 
 It acts on the branch checked out at `<path>`. To clean up a lane (a linked worktree), the caller passes that worktree's own path; a call from the main clone while it is on main refuses (`already on <main>`). Exit codes: `0` done; `1` refused or failed; `2` usage error.
 
-The PR state comes from `sh ../platform/platform.sh <path> pr_state <branch>` ([P3-c Shipping 2](../../workspace/specs/p3-c-shipping-2/spec.md), decision 10), so a `pr_state_command` override applies too. A `merged` answer needs a numeric PR number (an override may print `merged 7 <sha>` without the `#`); anything else refuses as `unexpected pr_state answer`.
+The PR state comes from `sh ../platform/platform.sh <path> pr_state <branch>` ([P3-c Shipping 2](../../workspace/specs/p3-c-shipping-2/spec.md), decision 10), so a `pr_state_command` override applies too. The module checks its answer, so a malformed one (an override printing `garbage`) arrives as a `? (<source> printed: ...)` line and refuses with that reason; sync-main only switches on the first word.
 
 ## Output lines
 
@@ -49,4 +49,4 @@ The remote branch is never deleted: the platform does that on merge (GitHub's "d
 
 ## Test
 
-`sh skills/sync-main/test.sh`: fixture repos with a bare origin and a fake `gh` and `az` first on the PATH (github and azure cases, not-signed-in and missing-module refusals).
+`sh skills/sync-main/test.sh`: fixture repos with a bare origin and `pr_state_command` lines in their settings (no fake `gh` or `az`; the platform suite owns those cases): merged, open, none, garbage and failing answers, missing-module refusals.
