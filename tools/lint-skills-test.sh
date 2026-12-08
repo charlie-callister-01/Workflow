@@ -113,6 +113,18 @@ check "budget: no budget file means no budget check" 'rc 0 && [ -z "$out" ] && [
 r=$tmp/b8; bskill "$r" big 900; budgetfile "$r" 'skills/big 100\n'; run "$r"
 check "budget: ceiling is min(800, recorded): recorded 100 warns at 905 with ceiling 100" 'rc 0 && echo "$out" | grep -q "over its budget of 100"'
 
+r=$tmp/b9; bskill "$r" low 50; n=$(wc -w < "$r/skills/low/SKILL.md" | tr -d ' '); budgetfile "$r" "skills/low 300\n"; capture env CI=true sh "$lint" "$r"; out=$(cat "$tmp/out")
+check "budget: under CI the file is not rewritten and a warning says so" 'rc 0 && echo "$out" | grep -q "warning: budget: skills/low 300 -> $n not committed" && [ "$(cat "$r/tools/skill-budgets.txt")" = "skills/low 300" ]'
+r=$tmp/b10; bskill "$r" low 50; budgetfile "$r" ""; capture env CI=true sh "$lint" "$r"; out=$(cat "$tmp/out")
+check "budget: under CI a missing entry is a warning, nothing written" 'rc 0 && echo "$out" | grep -q "warning: budget: skills/low missing" && [ ! -s "$r/tools/skill-budgets.txt" ]'
+
+r=$tmp/b11; bskill "$r" nb 20; printf 'a\302\240b c\n' >> "$r/skills/nb/SKILL.md"; n=$(LC_ALL=C wc -w < "$r/skills/nb/SKILL.md" | tr -d ' '); budgetfile "$r" "skills/nb $n\n"
+capture env LC_ALL=C.UTF-8 sh "$lint" "$r"; out=$(cat "$tmp/out")
+check "budget: counts are byte-locale, the same under LC_ALL=C.UTF-8 (no warning, no rewrite)" 'rc 0 && [ -z "$out" ] && [ "$(cat "$r/tools/skill-budgets.txt")" = "skills/nb $n" ]'
+
+r=$tmp/b12; bskill "$r" ok 20; budgetfile "$r" "skills/ok abc\nskills/ok2\n"; run "$r"
+check "budget: a non-numeric or missing count is a warning, not a shell error" 'rc 0 && echo "$out" | grep -q "warning: line for .skills/ok. has no numeric word count" && echo "$out" | grep -q "line for .skills/ok2. has no numeric" && ! echo "$out" | grep -qi "illegal\|integer expression"'
+
 capture sh "$lint" "$tmp/nonexistent"
 check "bad root exits 2" 'rc 2'
 

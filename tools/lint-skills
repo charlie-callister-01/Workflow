@@ -101,44 +101,58 @@ done
 
 # Word-budget ratchet: tools/skill-budgets.txt holds `<skill-folder> <words>` lines (# comments allowed).
 # Ceiling per skill = min(800, recorded). Over it: a warning. Below the recorded count: the line is
-# rewritten to the lower count (`budget: <skill> <old> -> <new>`), so the file only drops. A skill missing
-# from the file is added at its current count. No file: no budget check. Never changes the exit code.
+# rewritten to the lower count (`budget: <skill> <old> -> <new>`), so the file only drops; under CI
+# (CI set) nothing is rewritten and a warning says the lowered file is not committed. A skill missing
+# from the file is added at its current count. Words are counted with `LC_ALL=C wc -w` (byte locale), so
+# every machine gets the same numbers. No file: no budget check. Never changes the exit code.
 note() { if [ "$tsv" = 1 ]; then echo "$1" >&2; else echo "$1"; fi; }
 budgets="$root/tools/skill-budgets.txt"
 if [ -f "$budgets" ]; then
   BUDGET_MAX=800
-  tmpb="$budgets.tmp.$$"
-  : > "$tmpb"
-  changed=0
+  bdir=$(mktemp -d) || bdir=
+  if [ -n "$bdir" ]; then
+  trap 'rm -rf "$bdir"' EXIT
+  tmpb="$bdir/new"; cur_file="$bdir/cur"
+  : > "$tmpb"; : > "$cur_file"
+  changed=0; seen=" "
   for d in "$root"/skills/*/ "$root"/beta/skills/*/; do
     [ -f "${d}SKILL.md" ] || continue
     d=${d%/}; rel=${d#"$root"/}
-    words=$(wc -w < "$d/SKILL.md" | tr -d ' ')
-    echo "$rel $words" >> "$tmpb.cur"
+    words=$(LC_ALL=C wc -w < "$d/SKILL.md" | tr -d ' ')
+    echo "$rel $words" >> "$cur_file"
   done
-  [ -f "$tmpb.cur" ] || : > "$tmpb.cur"
   while IFS= read -r line || [ -n "$line" ]; do
     line=${line%"$(printf '\r')"}
     case "$line" in ''|'#'*) printf '%s\n' "$line" >> "$tmpb"; continue ;; esac
     set -- $line
-    sk=$1; rec=${2:-0}
-    cur=$(awk -v s="$sk" '$1 == s { print $2 }' "$tmpb.cur")
+    sk=$1; rec=${2:-}
+    printf '%s\n' "$line" > "$bdir/line"
+    case "$rec" in ''|*[!0-9]*) warn "tools/skill-budgets.txt" "line for '$sk' has no numeric word count: $line"; printf '%s\n' "$line" >> "$tmpb"; seen="$seen$sk "; continue ;; esac
+    cur=$(awk -v s="$sk" '$1 == s { print $2 }' "$cur_file")
     if [ -z "$cur" ]; then printf '%s\n' "$line" >> "$tmpb"; continue; fi   # skill gone: leave the line
-    seen="$seen $sk "
+    seen="$seen$sk "
     ceil=$rec; [ "$ceil" -gt "$BUDGET_MAX" ] && ceil=$BUDGET_MAX
     if [ "$cur" -gt "$ceil" ]; then warn "$sk/SKILL.md" "$cur words, over its budget of $ceil (recorded $rec, cap $BUDGET_MAX)"; fi
     if [ "$cur" -lt "$rec" ]; then
-      note "budget: $sk $rec -> $cur"; printf '%s %s\n' "$sk" "$cur" >> "$tmpb"; changed=1
+      if [ -n "${CI:-}" ]; then
+        warn "tools/skill-budgets.txt" "budget: $sk $rec -> $cur not committed (run lint locally and commit tools/skill-budgets.txt)"
+        printf '%s\n' "$line" >> "$tmpb"
+      else
+        note "budget: $sk $rec -> $cur"; printf '%s %s\n' "$sk" "$cur" >> "$tmpb"; changed=1
+      fi
     else printf '%s\n' "$line" >> "$tmpb"; fi
   done < "$budgets"
   while read -r sk cur; do
     case "$seen" in *" $sk "*) continue ;; esac
-    grep -q "^$sk " "$budgets" && continue
-    note "budget: $sk added at $cur"; printf '%s %s\n' "$sk" "$cur" >> "$tmpb"; changed=1
+    if [ -n "${CI:-}" ]; then
+      warn "tools/skill-budgets.txt" "budget: $sk missing, $cur words not recorded (run lint locally and commit tools/skill-budgets.txt)"
+    else
+      note "budget: $sk added at $cur"; printf '%s %s\n' "$sk" "$cur" >> "$tmpb"; changed=1
+    fi
     [ "$cur" -gt "$BUDGET_MAX" ] && warn "$sk/SKILL.md" "$cur words, over the cap of $BUDGET_MAX"
-  done < "$tmpb.cur"
-  [ "$changed" = 1 ] && cat "$tmpb" > "$budgets"
-  rm -f "$tmpb" "$tmpb.cur"
+  done < "$cur_file"
+  if [ "$changed" = 1 ]; then cp "$tmpb" "$budgets.new.$$" && mv "$budgets.new.$$" "$budgets"; fi
+  fi
 fi
 
 if [ "$fails" -gt 0 ]; then echo "lint-skills: $fails problem(s), $warns warning(s)" >&2; exit 1; fi
