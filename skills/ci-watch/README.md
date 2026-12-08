@@ -14,7 +14,7 @@ One blocking call: run it in the background so the session is told when it ends.
 
 - `ci: pass`
 - `ci: fail`, then one `check: <name>` line per failing check, then the last 30 lines of the first failing check's log, or `log: <url>` when there is no log to read (always on azure)
-- `ci: pending (timed out after <n>m)`
+- `ci: pending (timed out after <n>m)`, or `ci: pending (timed out after <n>m, no checks registered)` when no check ever appeared
 - `ci: none`
 
 Any pending check keeps it waiting; any failed check (cancelled counts) makes the result `fail`; skipped and neutral count as pass. Exit `0` when a result was printed, `2` on a usage error or a bad setting (`ship.ci_watch` not `auto`, `on` or `off`; `ship.ci_grace`, `ship.ci_timeout` or `CI_WATCH_INTERVAL` not a whole number; stderr: `bad setting: <key> must be <what>, got '<value>'`), `3` on platform trouble (stdout: the `? (<why>)` line, also for "no open PR for <branch>").

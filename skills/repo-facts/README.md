@@ -49,7 +49,7 @@ pr: #12 Fix the thing (fix/thing)
 | `newer_branches` | remote branches whose last commit is newer than this branch's tip, newest first, without this branch's own `origin/` copy; `-` if none |
 | `main_branch_note` | only when the settings file's `main_branch` disagrees with git; git wins, and `main_branch` is the value to use |
 | `hooks` | only `hooks: off`, when the repo has a `.githooks/` folder and `core.hooksPath` is not `.githooks` (unset or another path); it does not travel with a clone. Left out otherwise. After `main_branch_note` |
-| `pr_state` | the current branch's PR: `open #<n>`, else `merged #<n>`, else `none` (a closed or abandoned PR counts as none); `? (<why>)` when the platform can't answer or HEAD is detached. Read through the platform module; `pr_state_command` overrides it, `pr_list_command` doesn't |
+| `pr_state` | the current branch's PR: `open #<n>`, else `merged #<n>`, else `none` (a closed or abandoned PR counts as none); `? (<why>)` when the platform can't answer (a malformed answer too: `? (pr_state_command printed: garbage)`) or HEAD is detached. Read through the platform module; `pr_state_command` overrides it, `pr_list_command` doesn't |
 | `prs` | the number of open PRs, then one `pr:` line each; or `prs: ? (<why>)` |
 
 `prs` prints the same `prs:` and `pr:` lines on their own.

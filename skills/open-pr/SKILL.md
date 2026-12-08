@@ -28,14 +28,14 @@ tier: core
 8. **Watch CI.** `fast` or `notes` track with `settings <path> get ci.skip_docs` `on`: skip this step and step 9 reads `CI: skipped (docs, ci.skip_docs)`. `settings <path> get ship.ci_watch` `off`: skip, `CI: skipped (ship.ci_watch off)`. Else run `sh <this skill's folder>/../ci-watch/ci-watch.sh <path> <pr>` in the background (the session is told when it ends; no polling turns). Each run is one try (`<n>`), and `ship.ci_tries` is how many red runs you accept. Act on its one result:
    - `ci: pass` or `ci: none`: done.
    - `ci: fail`: fix the cause named by the `check:` and log lines, commit, `git -C <path> push`, watch again. After `ship.ci_tries` red runs: stop and report.
-   - `ci: pending (timed out after <m>m)`: stop with no fix. Run `sh <this skill's folder>/../platform/platform.sh <path> ci_checks <pr>` once: no rows means no checks registered.
+   - `ci: pending (timed out after <m>m)` or `ci: pending (timed out after <m>m, no checks registered)`: stop with no fix. The reason is already in the line; do not call the platform yourself.
    - A `?` line (exit 3) or exit 2 (a bad `ship.*` setting): stop, say why.
 9. **Record the CI line.** Pick it (`<n>` = runs watched, `<m>` = minutes since step 7):
    - `CI: pass after <n> tries, <m>m` (green the first time is 1 try)
    - `CI: none`
    - `CI: skipped (docs, ci.skip_docs)` or `CI: skipped (ship.ci_watch off)`
    - `CI: gave up after <n> tries (<checks>)`
-   - `CI: timed out after <m>m`, plus ` (no checks registered)` when step 8 found no rows
+   - `CI: timed out after <m>m`, plus ` (no checks registered)` when the ci-watch line says so
    - `CI: none (<why>)` for a `?` line or a bad setting
 
    Put it in the body file's `## Verification`; on the `fast` and `notes` tracks create that section holding only this line. Then update the PR: `sh <this skill's folder>/../platform/platform.sh <path> pr_edit <pr> <file>`.

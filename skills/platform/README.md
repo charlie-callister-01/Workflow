@@ -36,15 +36,29 @@ Every operation that calls `gh` or `az` checks sign-in first, `create` and `pr_e
 
 A setting `<op>_command` replaces the adapter on any platform. It runs in the project folder with the environment names above set. Its output goes through the same filter as the adapter's (so `ci_command` rows and `ci_log_command` lines are normalised and cut like the adapter's). An override that fails gives `? (<setting> failed: <first error line>)`.
 
-## Exit codes
+## Exit codes (the whole interface callers may rely on)
 
-- `0` done.
-- `2` usage error.
-- `3` platform problem: stdout is one `? (<why>)` line, e.g. `? (gh not signed in)`, `? (gh pr list failed: HTTP 502)`, `? (no platform: line in workflow-settings.md)`.
+- `0` answer: the checked answer is on stdout.
+- `2` usage error: the message is on stderr.
+- `3` platform problem: stdout is exactly one `? (<why>)` line, and nothing a caller needs is on stderr. E.g. `? (gh not signed in)`, `? (gh pr list failed: HTTP 502)`, `? (no platform: line in workflow-settings.md)`.
+
+Callers branch on the first word of stdout (`?`, or the answer's own first word) and copy the reason through; they never parse stderr or re-check an answer.
+
+## Checked answers
+
+The runner judges every answer after the filter and before printing it. A failed check is exit 3 with `? (<source> printed: <first line, cut to 60 chars>)` (`nothing` when empty), where `<source>` is the override setting name or the adapter's CLI label (`gh pr list`).
+
+| Operation | Check |
+|---|---|
+| `pr_state` | exactly one line: `open\|merged\|closed #<digits> <sha or ->`, or `none` |
+| `open_prs` | rows of `<digits><TAB><title><TAB><branch>` (none is fine); `refs/heads/` is stripped here, once |
+| `ci_checks` | rows of `<pass\|fail\|pending><TAB><name><TAB><link>` after normalising (none is fine); a row without three fields is not normalised and fails |
+| `create` | exactly one non-empty line (the PR's link or id); blank lines are ignored |
+| `pr_edit`, `ci_log`, `signed_in` | none: `pr_edit` counts by its exit code only |
 
 ## Not here
 
-`ps1` ports and REST fallbacks (`gh api`, `az devops invoke`). Answer checks come with ticket 02 of the platform-depth spec (the table's check slot passes everything through for now).
+`ps1` ports and REST fallbacks (`gh api`, `az devops invoke`).
 
 ## Test
 

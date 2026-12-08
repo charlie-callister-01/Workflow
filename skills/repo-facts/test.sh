@@ -134,7 +134,7 @@ cat > "$proj/docs/agents/workflow-settings.md" <<'EOF'
 
 - platform: github
 - pr_list_command: `printf '7\tOverride PR\tfeat/o\n'`  # trailing note
-- pr_command: `printf '%s|%s|%s|%s\n' "<title>" <file> <base> "$(basename "$(pwd)")" > "$CREATED"`
+- pr_command: `printf '%s|%s|%s|%s\n' "<title>" <file> <base> "$(basename "$(pwd)")" > "$CREATED"; echo https://x/pull/1`
 EOF
 export CREATED="$tmp/created"
 run "$proj" prs
@@ -144,6 +144,9 @@ check "pr_state ignores pr_list_command" 'has "pr_state: open #9" && has "pr: #7
 echo body > "$tmp/body.md"
 run "$proj" pr-create --title 'Say "hi" & $HOME' --body-file "$tmp/body.md"
 check "pr_command fills title, file and base safely" 'rc 0 && [ "$(cat "$tmp/created")" = "Say \"hi\" & \$HOME|$tmp/body.md|main|my-project" ]'
+settings "$proj" "platform: github" "pr_state_command: echo garbage" "pr_list_command: echo garbage"
+run "$proj" --no-fetch
+check "a malformed platform answer is a ? line, like platform trouble" 'rc 0 && has "pr_state: ? (pr_state_command printed: garbage)" && has "prs: ? (pr_list_command printed: garbage)"'
 settings "$proj" "platform: github" "pr_list_command: <see platforms/...>"
 run "$proj" prs
 check "template placeholder counts as unset" 'rc 0 && has "prs: 2" && logged "gh [my-project] pr list"'

@@ -6,7 +6,7 @@
 #   ci: pass
 #   ci: fail                  then one "check: <name>" line per failing check and the first failing
 #                             check's log tail (or "log: <url>" when there is no log to read)
-#   ci: pending (timed out after <n>m)
+#   ci: pending (timed out after <n>m)                         or "(timed out after <n>m, no checks registered)"
 #   ci: none
 # Exit codes: 0 a result was printed; 2 usage error or a bad setting (stderr names the key and value);
 # 3 platform problem (stdout: one "? (<why>)" line).
@@ -53,22 +53,26 @@ if [ -z "$pr" ]; then
   branch=$(git -C "$repo" branch --show-current 2>/dev/null)
   [ -n "$branch" ] || { echo "? (no branch checked out and no PR number given)"; exit 3; }
   state=$(platform pr_state "$branch") || { echo "$state"; exit 3; }
-  case "$state" in
-    "open #"*) pr=${state#open #}; pr=${pr%% *} ;;
+  set -- $state   # the platform module's answer: first word open, merged, closed or none (a "?" line was passed on above)
+  case "$1" in
+    open) pr=${2#"#"} ;;
     *) echo "? (no open PR for $branch)"; exit 3 ;;
   esac
 fi
 
 start=$(date +%s)
+seen=
 while :; do
   platform ci_checks "$pr" > "$rows" || { cat "$rows"; exit 3; }
   waited=$(( $(date +%s) - start ))
   total=$(awk 'END { print NR }' "$rows")
   pending=$(awk -F '\t' '$1 == "pending" { n++ } END { print n + 0 }' "$rows")
+  [ "$total" -eq 0 ] || seen=1
   if [ "$total" -gt 0 ] && [ "$pending" -eq 0 ]; then break; fi
   if [ "$total" -eq 0 ] && [ "$mode" = auto ] && [ "$waited" -ge "$grace" ]; then echo "ci: none"; exit 0; fi
   if [ "$waited" -ge $(( timeout_min * 60 )) ]; then
-    echo "ci: pending (timed out after $(( waited / 60 ))m)"; exit 0
+    none_note=; [ -n "$seen" ] || none_note=", no checks registered"
+    echo "ci: pending (timed out after $(( waited / 60 ))m$none_note)"; exit 0
   fi
   sleep "$interval"
 done

@@ -164,7 +164,7 @@ check "azure ci_log has no log" 'rc 3 && has "? (no log on azure)"'
 # 4. Overrides run in the project folder and replace the platform call.
 settings "platform: github" "pr_list_command: printf '7\tOverride PR\trefs/heads/feat/o\n'  # a note" \
   "pr_state_command: printf 'merged %s abc123\n' '#3'" \
-  "pr_command: printf '%s|%s|%s|%s\n' \"<title>\" <file> <base> \"\$(basename \"\$(pwd)\")\" > \"$tmp/created\""
+  "pr_command: printf '%s|%s|%s|%s\n' \"<title>\" <file> <base> \"\$(basename \"\$(pwd)\")\" > \"$tmp/created\"; echo https://x/pull/9"
 FAKE_AUTH=no run "$proj" open_prs
 check "pr_list_command replaces open_prs (no sign-in, no gh)" 'rc 0 && has "$(printf "7\tOverride PR\tfeat/o")" && [ ! -s "$log" ]'
 FAKE_AUTH=no run "$proj" pr_state feature/x
@@ -185,7 +185,54 @@ run "$proj" create main feature/x t "$tmp/body.md"
 check "pr_command failing after output: one reason line with the first error line" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command failed: nope)" ]'
 settings "platform: github" "pr_command: true"
 run "$proj" create main feature/x t "$tmp/body.md"
-check "pr_command printing nothing gives empty stdout" 'rc 0 && [ ! -s "$tmp/out" ]'
+check "pr_command printing nothing fails the create check" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command printed: nothing)" ]'
+settings "platform: github" "pr_command: printf 'one\ntwo\n'"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "pr_command printing two lines fails the create check" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command printed: one)" ]'
+settings "platform: github" "pr_command: printf '\nhttps://x/pull/1\n\n'"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "create allows blank lines around its one line" 'rc 0 && has "https://x/pull/1"'
+
+# 4b. Output checks: one malformed-answer case per check; a failed check is exit 3 with the source and the first line.
+settings "platform: github" "pr_state_command: echo garbage"
+run "$proj" pr_state feature/x
+check "pr_state check: garbage" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_state_command printed: garbage)" ]'
+settings "platform: github" "pr_state_command: printf 'open %s abc\n' '#x'"
+run "$proj" pr_state feature/x
+check "pr_state check: bad number" 'rc 3 && has "? (pr_state_command printed: open #x abc)"'
+settings "platform: github" "pr_state_command: printf 'open %s abc\nnone\n' '#4'"
+run "$proj" pr_state feature/x
+check "pr_state check: two lines" 'rc 3 && has "? (pr_state_command printed: open #4 abc)"'
+settings "platform: github" "pr_state_command: true"
+run "$proj" pr_state feature/x
+check "pr_state check: nothing" 'rc 3 && has "? (pr_state_command printed: nothing)"'
+settings "platform: github" "pr_state_command: printf 'closed %s -\n' '#7'"
+run "$proj" pr_state feature/x
+check "pr_state check: a good answer passes" 'rc 0 && has "closed #7 -"'
+settings "platform: github" "pr_state_command: echo 'a very long garbage line that goes on and on past sixty characters for sure'"
+run "$proj" pr_state feature/x
+check "failed check cuts the printed line to 60 characters" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_state_command printed: a very long garbage line that goes on and on past sixty char)" ]'
+settings "platform: github" "pr_list_command: echo garbage"
+run "$proj" open_prs
+check "open_prs check: garbage" 'rc 3 && has "? (pr_list_command printed: garbage)"'
+settings "platform: github" "pr_list_command: printf 'x\tTitle\tbranch\n'"
+run "$proj" open_prs
+check "open_prs check: non-numeric number" 'rc 3 && has "$(printf "? (pr_list_command printed: x	Title	branch)")"'
+settings "platform: github" "pr_list_command: printf '5\tTitle\trefs/heads/a/b\n6\tTwo\tc\n'"
+run "$proj" open_prs
+check "open_prs strips refs/heads/ once" 'rc 0 && has "$(printf "5\tTitle\ta/b")" && has "$(printf "6\tTwo\tc")"'
+settings "platform: github" "pr_list_command: true"
+run "$proj" open_prs
+check "open_prs with no rows is an empty answer" 'rc 0 && [ ! -s "$tmp/out" ]'
+settings "platform: github" "ci_command: echo garbage"
+run "$proj" ci_checks 12
+check "ci_checks check: garbage" 'rc 3 && has "? (ci_command printed: garbage)"'
+settings "platform: github" "ci_command: printf 'pass\t\thttp://x\n'"
+run "$proj" ci_checks 12
+check "ci_checks check: empty name" 'rc 3 && has "$(printf "? (ci_command printed: pass		http://x)")"'
+settings "platform: github" "pr_edit_command: echo whatever; echo more"
+run "$proj" pr_edit 12 "$tmp/body.md"
+check "pr_edit has no output check, exit code only" 'rc 0 && has whatever && has more'
 settings "platform: github" "pr_edit_command: printf '%s|%s|%s\n' \"\$PR_NUMBER\" \"\$PR_FILE\" \"\$(basename \"\$(pwd)\")\" > \"$tmp/edited\""
 FAKE_AUTH=no run "$proj" pr_edit 12 "$tmp/body.md"
 check "pr_edit_command replaces pr_edit and gets PR_NUMBER and PR_FILE" 'rc 0 && [ "$(cat "$tmp/edited")" = "12|$tmp/body.md|my-project" ] && [ ! -s "$log" ]'

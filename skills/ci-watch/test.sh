@@ -89,7 +89,7 @@ check "auto with no checks after the grace is none" 'rc 0 && [ "$(cat "$tmp/out"
 
 settings "platform: github" "ship.ci_watch: on" "ship.ci_timeout: 0"
 run "$proj" 12
-check "on with no checks keeps waiting until the timeout" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pending (timed out after 0m)" ]'
+check "on with no checks keeps waiting until the timeout, and says none registered" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pending (timed out after 0m, no checks registered)" ]'
 FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\n' run "$proj" 12
 check "on with passing checks is pass" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pass" ]'
 
@@ -111,6 +111,14 @@ FAKE_HEAD='9\tOPEN\taaa\n' FAKE_CHECKS='SUCCESS\tbuild\thttps://x/runs/5/job/1\n
 check "PR from the branch" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pass" ] && logged "gh pr checks 9"'
 run "$proj"
 check "no open PR for the branch" 'rc 3 && has "? (no open PR for feature/x)"'
+
+settings "platform: github" "pr_state_command: echo garbage"
+run "$proj"
+check "a malformed pr_state answer is exit 3 with the platform's reason" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_state_command printed: garbage)" ]'
+settings "platform: github" "ci_command: echo garbage"
+run "$proj" 12
+check "a malformed ci_checks answer is exit 3 with the platform's reason" 'rc 3 && [ "$(cat "$tmp/out")" = "? (ci_command printed: garbage)" ]'
+settings "platform: github"
 
 FAKE_FAIL=yes run "$proj" 12
 check "platform trouble passes its line on" 'rc 3 && has "? (gh pr checks failed: HTTP 502)"'

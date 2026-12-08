@@ -26,14 +26,14 @@ fail() { echo "? ($*)"; exit 3; }
 # --- the table: one line per operation ----------------------------------------------------
 # operation | argument count | override setting | environment names (NAME=argument number) |
 # placeholders (word=NAME) | filter (normalises, adapter and override output alike) |
-# check (pass-through slot, filled by a later ticket) | needs sign-in | gh label | az label
+# check (judges the filtered answer) | needs sign-in | gh label | az label
 # "-" is empty. The labels name the CLI call in "? (<label> failed: ...)" lines.
 table='
 signed_in|0|-|-|-|cat|cat|no|gh auth status|az account show
-open_prs|0|pr_list_command|-|-|norm_open_prs|cat|yes|gh pr list|az repos pr list
-pr_state|1|pr_state_command|PR_BRANCH=1|-|cat|cat|yes|gh pr list|az repos pr list
-create|4|pr_command|PR_BASE=1 PR_TITLE=3 PR_FILE=4|title=PR_TITLE file=PR_FILE base=PR_BASE|cat|cat|yes|gh pr create|az repos pr create
-ci_checks|1|ci_command|PR_NUMBER=1|-|norm_ci_checks|cat|yes|gh pr checks|az repos pr policy list
+open_prs|0|pr_list_command|-|-|norm_open_prs|check_open_prs|yes|gh pr list|az repos pr list
+pr_state|1|pr_state_command|PR_BRANCH=1|-|cat|check_pr_state|yes|gh pr list|az repos pr list
+create|4|pr_command|PR_BASE=1 PR_TITLE=3 PR_FILE=4|title=PR_TITLE file=PR_FILE base=PR_BASE|cat|check_create|yes|gh pr create|az repos pr create
+ci_checks|1|ci_command|PR_NUMBER=1|-|norm_ci_checks|check_ci_checks|yes|gh pr checks|az repos pr policy list
 ci_log|1|ci_log_command|PR_CHECK_LINK=1|-|last30|cat|yes|gh run view|az repos pr policy list
 pr_edit|2|pr_edit_command|PR_NUMBER=1 PR_FILE=2|-|cat|cat|yes|gh pr edit|az repos pr update
 '
@@ -79,6 +79,7 @@ last30() { tail -n 30; }
 norm_ci_checks() {
   awk -F '\t' '
     { sub(/\r$/, "") } NF == 0 { next }
+    NF != 3 { print; next }
     { s = tolower($1)
       if (s ~ /^(success|skipped|skipping|neutral|stale|approved|notapplicable|pass)$/) w = "pass"
       else if (s ~ /^(failure|error|cancelled|canceled|timed_out|action_required|startup_failure|rejected|expired|broken|fail)$/) w = "fail"
@@ -86,9 +87,23 @@ norm_ci_checks() {
       print w "\t" $2 "\t" $3 }'
 }
 
-# open_prs rows: "number<TAB>title<TAB>branch", refs/heads/ stripped; other lines pass as-is.
+# open_prs rows: "number<TAB>title<TAB>branch", refs/heads/ stripped (here, once); other lines pass as-is.
 norm_open_prs() {
-  awk -F '\t' '{ sub(/\r$/, "") } NF == 0 { next } NF >= 3 { sub(/^refs\/heads\//, "", $3); print $1 "\t" $2 "\t" $3; next } { print }'
+  awk -F '\t' '{ sub(/\r$/, "") } NF == 0 { next } NF == 3 { sub(/^refs\/heads\//, "", $3); print $1 "\t" $2 "\t" $3; next } { print }'
+}
+
+# --- output checks (named in the table): read the filtered answer, return 1 when it is malformed ---
+check_pr_state() {
+  awk '{ sub(/\r$/, "") } NR == 1 && ($0 == "none" || $0 ~ /^(open|merged|closed) #[0-9]+ [^ ]+$/) { ok = 1 } END { exit !(ok && NR == 1) }'
+}
+check_open_prs() {
+  awk -F '\t' '{ sub(/\r$/, "") } !($1 ~ /^[0-9]+$/ && NF == 3 && $3 != "") { bad = 1 } END { exit bad }'
+}
+check_ci_checks() {
+  awk -F '\t' '{ sub(/\r$/, "") } !(NF == 3 && $1 ~ /^(pass|fail|pending)$/ && $2 != "") { bad = 1 } END { exit bad }'
+}
+check_create() {
+  awk 'NF { n++ } END { exit n != 1 }'
 }
 
 # pr_state rows "number<TAB>state[<TAB>sha]" newest first: the first open one, else the first
@@ -215,7 +230,14 @@ run() {
   "$@" > "$out" 2> "$err"
   code=$?
   if [ $code -eq 0 ]; then
-    "$filter" < "$out" | "$check"
+    tr -d '\r' < "$out" > "$err"
+    "$filter" < "$err" > "$out"
+    if ! "$check" < "$out" > /dev/null; then
+      seen=$(first_line "$out" | cut -c1-60)
+      rm -f "$out" "$err"
+      fail "$label printed: ${seen:-nothing}"
+    fi
+    cat "$out"
     rm -f "$out" "$err"
     exit 0
   fi

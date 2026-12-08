@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-08
 - Marker reader gains `wall_min` and `active_min` (P3-g): minutes first to last message, and the sum of gaps under 5 minutes (idle waits left out), appended after `sub_tokens`; `n/a` without timestamps. New fixture suite `skills/marker-reader/test.sh`.
+- Platform answers are checked (P3-c platform depth ticket 02): `platform.sh` judges `pr_state`, `open_prs` (strips `refs/heads/` once), `ci_checks`, `create` (one non-empty line) and `pr_edit` (exit code only) and turns a malformed answer into exit 3 `? (<source> printed: <first line, 60 chars>)`; the README states the exit interface once; `repo-facts`, `sync-main` and `ci-watch` switch on the first word instead of parsing (sync-main no longer reads stderr or checks the number); `ci-watch` says `ci: pending (timed out after <m>m, no checks registered)` and `/open-pr` copies it instead of calling `ci_checks`. Why: a bad answer meant something different in each caller.
 
 ## 2026-12-07
 - Phase-close review is `/code-review max` (P3-h, map 04): `/end-session`'s phase-finished reminder and USING.md's "A phase is finished" row replace `/thermo-nuclear-code-quality-review` with one `/code-review max` run by the main chat over the whole phase diff (merge-base of the phase's first PR to `main`) as the last step before the phase is marked done; findings become `fix/` tickets in the next phase, not a blocker. Why: one cheap review per PR plus one deep review per phase.

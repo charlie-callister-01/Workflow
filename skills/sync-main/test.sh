@@ -171,14 +171,14 @@ check "not signed in: repo unchanged" '[ "$(snap "$tmp/l")" = "$before" ]'
 mk m; squash m
 FAKE_AUTH=no FAKE_HEAD="7\tMERGED\t$(tip m)\n" run "$tmp/m"
 check "github not signed in refused" 'rc 1 && has "refused: gh not signed in"'
-printf -- '- pr_state_command: echo merged 7 -\n' >> "$tmp/m/docs/agents/workflow-settings.md"
+printf -- '- pr_state_command: echo merged "#7" -\n' >> "$tmp/m/docs/agents/workflow-settings.md"
 git_ -C "$tmp/m" commit -qam override
 before=$(snap "$tmp/m")
 run "$tmp/m"
 check "override printing - refused" 'rc 1 && has "refused: merged PR #7 has no head commit"'
 check "override refusal: repo unchanged" '[ "$(snap "$tmp/m")" = "$before" ]'
 
-# 7c2. Override edge cases: a platform module that exits 3 with no output, a glob in the answer, a non-numeric PR number.
+# 7c2. Override edge cases: a platform module that exits 3 with no output, a glob in the answer, a non-numeric PR number (malformed answers are the platform module's own refusal).
 mk n; squash n
 mkdir -p "$tmp/stub/sync-main" "$tmp/stub/settings" "$tmp/stub/platform"
 cp "$(dirname "$script")/sync-main.sh" "$tmp/stub/sync-main/"; cp "$(dirname "$script")/../settings/"*.sh "$tmp/stub/settings/"
@@ -199,7 +199,7 @@ printf -- '- pr_state_command: echo merged "#x" abc\n' >> "$tmp/p/docs/agents/wo
 git_ -C "$tmp/p" commit -qam override
 before=$(snap "$tmp/p")
 run "$tmp/p"
-check "non-numeric PR number refused" 'rc 1 && has "refused: unexpected pr_state answer: merged #x abc"'
+check "non-numeric PR number refused with the platform reason" 'rc 1 && has "refused: pr_state_command printed: merged #x abc"'
 check "non-numeric PR: repo unchanged" '[ "$(snap "$tmp/p")" = "$before" ]'
 
 # 7d. A missing platform module next to the script refuses.

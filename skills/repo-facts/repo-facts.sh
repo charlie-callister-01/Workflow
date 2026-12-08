@@ -83,19 +83,20 @@ platform_sh="$(cd "$(dirname "$0")" && pwd)/../platform/platform.sh"
 # the reason (the text inside "? (...)") and the return is 1.
 plat() { # plat <op> [args...]
   plat_out=$(sh "$platform_sh" "$repo" "$@") && return 0
-  why=$(printf '%s\n' "$plat_out" | sed -n 's/^? (\(.*\))$/\1/p' | tail -n 1)
-  [ -n "$why" ] || why="platform module failed"
+  case "$plat_out" in
+    "? ("*) why=${plat_out#"? ("}; why=${why%")"} ;;   # exit 3: the one "? (<why>)" line
+    *) why="platform module failed" ;;
+  esac
   return 1
 }
 
 # PRs as "prs: <n>" plus one "pr: #<n> <title> (<branch>)" line each, or "prs: ? (<why>)".
-# Tab-separated "number title branch" rows are formatted; any other line is passed on as-is.
+# The module guarantees "number<TAB>title<TAB>branch" rows (branch already without refs/heads/).
 format_prs() {
   awk -F '\t' '
     { sub(/\r$/, "") }
     NF == 0 { next }
-    NF >= 3 { b = $3; sub(/^refs\/heads\//, "", b); rows[++n] = "pr: #" $1 " " $2 " (" b ")"; next }
-    { rows[++n] = "pr: " $0 }
+    { rows[++n] = "pr: #" $1 " " $2 " (" $3 ")" }
     END { print "prs: " n + 0; for (i = 1; i <= n; i++) print rows[i] }
   '
 }
