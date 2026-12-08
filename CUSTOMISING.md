@@ -136,4 +136,4 @@ Numbers and rules you might tune per project or per person. They are written in 
 | STATUS / HANDOFF length | ~40 / ~10 lines | end-session, while a project has them |
 | Merge type | squash for docs, normal merge for code | open-pr, platform |
 | Boards mirror | phases + specs, one way, by hand | platforms/azure.md |
-| Phase-end review | `/code-review max` -> `fix/` tickets | end-session |
+| Phase-end review | `/code-review max` -> `fix/` tickets, then one trim pass on the biggest skills (informed by the lesson lines on unneeded steps), budgets lowered in `tools/skill-budgets.txt` | end-session |
