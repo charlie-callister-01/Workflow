@@ -11,7 +11,7 @@
 set -eu
 
 if [ "${1:-}" = "--header" ]; then
-  printf 'session\tdate\tcli\tmodel\tturns\tcalls\tinput\tcache_write\tcache_read\toutput\ttokens\tpeak_context\tstart_calls\tstart_tokens\tstart_context\tsubagents\tsub_tokens\n'
+  printf 'session\tdate\tcli\tmodel\tturns\tcalls\tinput\tcache_write\tcache_read\toutput\ttokens\tpeak_context\tstart_calls\tstart_tokens\tstart_context\tsubagents\tsub_tokens\twall_min\tactive_min\n'
   shift
 fi
 
@@ -84,6 +84,37 @@ read_usage() {
   ' "$2"
 }
 
+# Minutes between the first and last message timestamp (wall) and the sum of
+# the gaps between consecutive messages shorter than 5 minutes (active: idle
+# waits left out). Prints "wall<TAB>active", whole minutes, or n/a<TAB>n/a.
+read_time() {
+  awk '
+    function epoch(ts,   y, m, d, h, mi, s, days) {
+      if (!match(ts, /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]/)) return -1
+      y = substr(ts, 1, 4) + 0; m = substr(ts, 6, 2) + 0; d = substr(ts, 9, 2) + 0
+      h = substr(ts, 12, 2) + 0; mi = substr(ts, 15, 2) + 0; s = substr(ts, 18, 2) + 0
+      if (m <= 2) { y--; m += 12 }
+      days = 365 * y + int(y / 4) - int(y / 100) + int(y / 400) + int((153 * (m - 3) + 2) / 5) + d
+      return days * 86400 + h * 3600 + mi * 60 + s
+    }
+    /"timestamp":"/ {
+      if (!match($0, /"timestamp":"[^"]*"/)) next
+      t = substr($0, RSTART + 13, RLENGTH - 14)
+      t = epoch(t)
+      if (t < 0) next
+      n++
+      if (n == 1) first = t
+      else if (t - prev > 0 && t - prev < 300) active += t - prev
+      if (t > last || n == 1) last = t
+      prev = t
+    }
+    END {
+      if (n < 2) { if (n == 0) printf "n/a\tn/a"; else printf "0\t0"; exit }
+      printf "%.0f\t%.0f", (last - first) / 60, active / 60
+    }
+  ' "$1"
+}
+
 for f in "$@"; do
   if [ ! -f "$f" ]; then
     echo "marker-reader: no such file: $f" >&2
@@ -103,5 +134,5 @@ for f in "$@"; do
     done
   fi
 
-  printf '%s\t%s\t%s\t%s\n' "$session" "$main" "$subagents" "$sub_tokens"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$session" "$main" "$subagents" "$sub_tokens" "$(read_time "$f")"
 done
