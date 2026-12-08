@@ -39,7 +39,7 @@ Skills in `mattpocock-skills:` are Matt Pocock's; the rest are this toolbox's. W
 | Starting a session | `/start-session`: branch, open PRs, next step. See the [Session bookends guide](guides/session-bookends.md) |
 | About to `/clear`, or stopping mid-way | `/save-session` |
 | A change is ready for a PR | `/open-pr` (only ever this; it picks the track and rebases first) |
-| The session is done | `/end-session` (once the branch has a PR): folds the note into one `docs/LOG.md` line |
+| The session is done | `/end-session`: saves first, then (once the branch has a PR) folds the note into one `docs/LOG.md` line, adds a line to each other repo the session opened PRs in, and asks one lesson question |
 | I have an idea but it's vague | `/mattpocock-skills:grilling` until it's clear |
 | I have an idea to park, not work on | `/idea <text>` (in home) |
 | The way from idea to plan is really foggy | `/mattpocock-skills:wayfinder`: it charts a map of decisions first |
@@ -50,7 +50,7 @@ Skills in `mattpocock-skills:` are Matt Pocock's; the rest are this toolbox's. W
 | Something is broken | `/mattpocock-skills:diagnosing-bugs` |
 | I want to try a design quickly | `/mattpocock-skills:prototype` (throwaway) |
 | I need facts from docs or the web | `/mattpocock-skills:research` (writes a note) |
-| A phase is finished | `/thermo-nuclear-code-quality-review` (if installed); findings go to `docs/REFACTOR.md` |
+| A phase is finished | the main chat runs `/code-review max` over the whole phase diff (merge-base of the phase's first PR to `main`) as the last step before the phase is marked done; findings become `fix/` tickets in the next phase, not a blocker |
 | A code PR needs an explainer page | `/pr-explainer` (`/open-pr` calls it on the `detail` track) |
 | Something is worth remembering, or end of the day | `/vault-note`, `/day-log` (if installed, and a vault folder is set) |
 | The toolbox changed and I want the updates | `/refit-workflow` in the project: it shows what changed since `workflow_version` |

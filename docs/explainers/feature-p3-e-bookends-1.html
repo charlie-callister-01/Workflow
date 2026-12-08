@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3-e Bookends 1: /end-session rework</title>
+<style>
+:root{--bg:#fff;--fg:#1d2330;--mut:#5a6478;--card:#f3f5f9;--acc:#2563eb;--hi:#f59e0b;--line:#8a94a8}
+@media(prefers-color-scheme:dark){:root{--bg:#12151c;--fg:#e6e9f0;--mut:#9aa3b5;--card:#1c212c;--acc:#6ea0ff;--hi:#fbbf24;--line:#6b7488}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem}
+h1{font-size:1.5rem}h2{font-size:1.2rem;margin-top:2rem;border-bottom:1px solid var(--line)}
+code,pre{background:var(--card);border-radius:4px;font-size:.88em}code{padding:0 .25em}pre{padding:.7rem;overflow-x:auto}
+svg{max-width:100%;height:auto;background:var(--card);border-radius:8px}
+svg text{fill:var(--fg);font:13px system-ui,sans-serif}
+.box{fill:var(--bg);stroke:var(--line);stroke-width:1.5}.new{fill:var(--bg);stroke:var(--hi);stroke-width:3}
+.ln{stroke:var(--line);stroke-width:1.5;fill:none}.arrow{fill:var(--line)}
+</style>
+</head>
+<body>
+<h1>P3-e Bookends 1: the reworked /end-session</h1>
+<p><em>Branch <code>feature/p3-e-bookends-1</code>. Also carries P3-h's last piece, the phase-close review.</em></p>
+
+<h2>The short version</h2>
+<p>/end-session now always saves first, then folds the session note into the LOG, then writes a short LOG line into every other repo the session opened a pull request in, and finally asks one optional lesson question. A new helper script, <code>log-lines.sh</code>, does the cross-repo writing without touching anyone's working tree. It matters because work that spans repos used to leave only one repo with a record, and lessons from a session were lost unless someone remembered them.</p>
+
+<h2>What changed, in plain terms</h2>
+<p><strong>Before:</strong> /end-session folded the note into one LOG line, but only if the PR existed; otherwise it saved and stopped. Other repos got nothing, and there was no prompt for lessons.</p>
+<p><strong>After:</strong></p>
+<ul>
+<li>It saves the session first, in every case.</li>
+<li>When the branch's PR is open or merged, it folds as before, then lists the other repos the session named a PR in (<code>&lt;repo&gt; #n</code>) with one proposed sentence each. Nothing is written until the owner confirms or edits the list.</li>
+<li>Each confirmed repo gets one line in its <code>docs/LOG.md</code>, and one result line is shown per repo. A failing repo never blocks the others.</li>
+<li>Every path ends with "Anything to change in how we work?"; an answer goes to the idea inbox when the folder has <code>scripts/idea</code>.</li>
+<li>The phase-finished reminder now says to run one <code>/code-review max</code> over the whole phase diff (P3-h, map 04).</li>
+</ul>
+
+<h2>Why it was done this way</h2>
+<ul>
+<li><strong>No docs-only PRs in other repos.</strong> Map 05 point 5 is amended: if a repo has not opted in to direct LOG commits and has no open PR, the line is skipped, not forced through a new PR the owner did not ask for.</li>
+<li><strong>Target repo's PR number is passed in.</strong> The first draft scanned <code>#n</code> out of the words, but those end with the session project's own PR, which could match an unrelated PR in the other repo. The skill now passes the target repo's number explicitly.</li>
+<li><strong>Never push someone's unpushed work.</strong> The PR-branch fallback skips when the local branch has commits not on the remote.</li>
+<li><strong>Reuses existing modules.</strong> Appends go through <code>branch-commit</code> (compare-and-swap, working tree untouched, allow-list enforced) and PR lookup through <code>repo-facts prs</code>, so there is no new git or platform code.</li>
+<li><strong>Save runs inline.</strong> <code>save-session</code> is still user-only until P3-j, so the skill reads its SKILL.md and follows the steps, skipping its closing "Safe to clear." line.</li>
+</ul>
+
+<h2>How it fits the wider system</h2>
+<p>This is Bookends 1 of phase P3 (session loop). It builds on P3-a's <code>branch-commit</code> helper and settings policy module, and on P3-b's merged-PR check in save. P3-f (Bookends 2) builds on it next. Touched: <code>skills/end-session/</code> (SKILL.md, new README.md, <code>log-lines.sh</code>, <code>test.sh</code>), plus docs: USING, CUSTOMISING, the bookends guide, the systems map, map 05 and the roadmap.</p>
+<svg viewBox="0 0 640 210" role="img" aria-labelledby="d1t d1d">
+<title id="d1t">Where log-lines.sh sits</title><desc id="d1d">end-session calls log-lines.sh, which uses branch-commit, repo-facts and settings policy to write other repos' LOG files.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="arrow"/></marker></defs>
+<rect class="box" x="10" y="20" width="130" height="44" rx="6"/><text x="30" y="46">save-session</text>
+<rect class="box" x="10" y="85" width="130" height="44" rx="6"/><text x="22" y="111">session-facts fold</text>
+<rect class="new" x="190" y="85" width="140" height="44" rx="6"/><text x="214" y="111">log-lines.sh (new)</text>
+<rect class="new" x="190" y="20" width="140" height="44" rx="6"/><text x="204" y="46">end-session SKILL</text>
+<rect class="box" x="400" y="10" width="140" height="40" rx="6"/><text x="418" y="35">branch-commit</text>
+<rect class="box" x="400" y="80" width="140" height="40" rx="6"/><text x="425" y="105">repo-facts prs</text>
+<rect class="box" x="400" y="150" width="140" height="40" rx="6"/><text x="418" y="175">settings policy</text>
+<path class="ln" d="M190 42H140" marker-end="url(#a)"/><path class="ln" d="M260 64V85" marker-end="url(#a)"/><path class="ln" d="M190 52L140 100" marker-end="url(#a)"/>
+<path class="ln" d="M330 100L400 35" marker-end="url(#a)"/><path class="ln" d="M330 107H400" marker-end="url(#a)"/><path class="ln" d="M330 118L400 165" marker-end="url(#a)"/>
+<text x="10" y="205">Amber outlines: new or changed in this branch.</text>
+</svg>
+
+<h2>How to test and use it</h2>
+<pre>sh skills/end-session/test.sh     # 33 checks, about 8 minutes on Windows
+sh tools/lint-skills               # exit 0
+sh skills/end-session/log-lines.sh ../other-repo "Shipped X (from a tool session, tool PR #5)" 7</pre>
+<p>Expected: <code>33/33</code> pass; lint exits 0; <code>log-lines.sh</code> prints one line such as <code>log: other-repo ok main</code>, or <code>log: other-repo skipped (&lt;why&gt;)</code> (exit 3), or <code>failed &lt;why&gt;</code> (exit 1). Failure looks like a non-zero count in the suite summary, or a <code>failed</code> line naming the cause.</p>
+<p>In use: type <code>/end-session</code> after the PR is open; check the proposed per-repo sentences; answer or skip the lesson question.</p>
+<svg viewBox="0 0 640 300" role="img" aria-labelledby="d2t d2d">
+<title id="d2t">Order of steps in /end-session</title><desc id="d2d">Save, fold, per-repo LOG lines after owner confirmation, reminders, lesson question.</desc>
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="arrow"/></marker></defs>
+<line class="ln" x1="80" y1="40" x2="80" y2="270"/><line class="ln" x1="300" y1="40" x2="300" y2="270"/><line class="ln" x1="540" y1="40" x2="540" y2="270"/>
+<text x="50" y="25">Owner</text><text x="250" y="25">/end-session</text><text x="480" y="25">log-lines.sh</text>
+<path class="ln" d="M80 60H300" marker-end="url(#b)"/><text x="110" y="55">/end-session</text>
+<path class="ln" d="M300 90H320V105H300" marker-end="url(#b)"/><text x="330" y="100">save, then fold (open or merged PR)</text>
+<path class="ln" d="M300 140H80" marker-end="url(#b)"/><text x="100" y="135">proposed sentence per repo</text>
+<path class="ln" d="M80 170H300" marker-end="url(#b)"/><text x="100" y="165">confirm / edit</text>
+<path class="ln" d="M300 200H540" marker-end="url(#b)"/><text x="330" y="195">repo path, sentence, repo PR number</text>
+<path class="ln" d="M540 225H300" marker-end="url(#b)"/><text x="330" y="220">log: repo ok | skipped | failed</text>
+<path class="ln" d="M300 255H80" marker-end="url(#b)"/><text x="100" y="250">lesson question (skippable)</text>
+</svg>
+
+<h2>Next steps</h2>
+<ul>
+<li>P3-f (Bookends 2): STATUS/HANDOFF migration, <code>merge=union</code> for LOG and CHANGELOG, a "markers due" line.</li>
+<li>P3-j: once <code>save-session</code> is agent-callable, the inline read becomes a plain skill call.</li>
+<li>Caveat: a repo that has not put <code>docs/LOG.md append</code> in its allow-list and has no open PR gets no line, by design.</li>
+<li>Phase-close <code>/code-review max</code> runs at P3 close; its findings become next-phase <code>fix/</code> tickets.</li>
+</ul>
+</body>
+</html>

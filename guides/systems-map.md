@@ -44,7 +44,7 @@ flowchart TD
   O["<b>/open-pr</b>: <b>## Verification</b>, <b>tune</b><br/>later: pr-facts, Show or Ask, ci-watch"]:::p0
   M["merged by the owner<br/>sync-main"]
   SV["<b>/save-session</b><br/>session note updated,<br/>safe to clear"]:::p0
-  E["<b>/end-session</b><br/>session-facts --end: LOG line;<br/>lesson and idea offer from P3"]:::p0
+  E["<b>/end-session</b><br/>save first, LOG line,<br/>per-repo LOG lines, lesson question"]:::p0
   I["<b>/idea</b> any time<br/>idea script to home inbox/"]:::p0
 
   S --> F --> D --> PL --> B --> V --> R --> O --> M --> E

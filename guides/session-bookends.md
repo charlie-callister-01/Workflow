@@ -10,11 +10,11 @@ Every session starts and ends the same way, and `/clear` is safe at any point be
 | `session-facts` | `skills/session-facts/` (a script folder, not a skill) | The only code that reads or writes the note and the LOG line. Reads: branch, PRs, note, `missed_save`. Writes: `save` and `fold` (commit and push). [README](../skills/session-facts/README.md) |
 | `/start-session` | `skills/start-session/` | Picks the session project, reads its rules, calls `session-facts` once, proposes the next step |
 | `/save-session` | `skills/save-session/` | Writes the note and the day's LOG line, commits, pushes, says "Safe to clear." |
-| `/end-session` | `skills/end-session/` | PR open or merged: folds the note into one LOG line and deletes the note. Otherwise runs `/save-session` |
+| `/end-session` | `skills/end-session/` | PR open or merged: folds the note into one LOG line and deletes the note. Otherwise saves (`/save-session`'s steps) and says the work continues |
 | LOG line | `docs/LOG.md`, one `## YYYY-MM-DD: words` line per session | The permanent record of a session; the note is the temporary one |
 | Home | the starting folder (`AGENTS.md` with an `## Other repos` table) | `/start-session <name>` picks the session project from it. All git commands use that project's path |
 
-Not built yet: home `status`, and the lesson question and idea offer at `/end-session` (P3 Session bookends). Markers rows do not come from `/end-session`: home's markers sweep writes them (P2-b, [ADR 0025](../docs/adr/0025-build-first-trial-from-p5-markers-from-a-sweep.md)).
+Not built yet: home `status` (P3 Session bookends). `/end-session` asks the lesson question and offers the idea capture (P3-e). Markers rows do not come from `/end-session`: home's markers sweep writes them (P2-b, [ADR 0025](../docs/adr/0025-build-first-trial-from-p5-markers-from-a-sweep.md)).
 
 ## Why
 
