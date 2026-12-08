@@ -9,7 +9,7 @@ tier: optional
 
 Use this skill for an unusually strict review focused on implementation quality, maintainability, abstraction quality, and codebase health.
 
-> Source and adaptation: vendored from the cursor/plugins repo (cursor-team-kit), lightly generalised. Check that repo's licence before making this repo public. Favour simple, explicit designs and do not propose speculative abstractions (YAGNI). Run at the end of a phase (or milestone) over that diff, not per PR (per-PR review is `/pocock-code-review`), and add findings to the project's refactor backlog (setting `refactor_backlog`, default `docs/REFACTOR.md`). File-size limit follows the project's coding standards (default ~500 lines). Language-specific notes below use C# examples; swap them for your stack.
+> Source and adaptation: vendored from the cursor/plugins repo (cursor-team-kit), lightly generalised. Check that repo's licence before making this repo public. Favour simple, explicit designs and do not propose speculative abstractions (YAGNI). Run at the end of a phase (or milestone) over that diff, not per PR (per-PR review is `/code-review high`), and add findings to the project's refactor backlog (setting `refactor_backlog`, default `docs/REFACTOR.md`). File-size limit follows the project's coding standards (default ~500 lines). Language-specific notes below use C# examples; swap them for your stack.
 
 Above all, this skill should push the reviewer to be **ambitious** about code structure. Do not merely identify local cleanup opportunities. Actively search for "code judo" moves: restructurings that preserve behavior while making the implementation dramatically simpler, smaller, more direct, and more elegant.
 

@@ -1,6 +1,6 @@
 # ci-watch
 
-A shared script folder, not a skill: it has no `SKILL.md`, and `/open-pr` calls it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It waits for a PR's checks and prints the result. It reads checks through the [`platform`](../platform/README.md) module (one-shot `ci_checks` and `ci_log` calls) and its settings through [`settings`](../settings/README.md). Spec: [P3-c Shipping 2](../../workspace/specs/p3-c-shipping-2/spec.md).
+A shared script folder, not a skill: it has no `SKILL.md`, and `/open-pr` calls it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It waits for a PR's checks and prints the result. It reads checks through the [`platform`](../platform/README.md) module (one-shot `ci_checks` and `ci_log` calls) and its settings through [`settings`](../settings/README.md). Spec: [P3-c Shipping 2](../../workspace/archive/specs/p3-c-shipping-2/spec.md).
 
 Needs POSIX `sh`, `awk`, `sed`, `git`, and `gh` or `az`.
 

@@ -1,6 +1,6 @@
 # platform
 
-A shared script folder, not a skill: it has no `SKILL.md`, and other scripts call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the one place that runs `gh` (github) or `az repos` (azure) for a project's pull requests. `repo-facts` calls it; `sync-main` and `ci-watch` call it too. Specs: [P3-c Shipping 2](../../workspace/specs/p3-c-shipping-2/spec.md), [P3-c Platform depth](../../workspace/archive/specs/p3-c-platform-depth/spec.md).
+A shared script folder, not a skill: it has no `SKILL.md`, and other scripts call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the one place that runs `gh` (github) or `az repos` (azure) for a project's pull requests. `repo-facts` calls it; `sync-main` and `ci-watch` call it too. Specs: [P3-c Shipping 2](../../workspace/archive/specs/p3-c-shipping-2/spec.md), [P3-c Platform depth](../../workspace/archive/specs/p3-c-platform-depth/spec.md).
 
 It is **called, not sourced**, the same pattern as `skills/settings/policy.sh`. It needs POSIX `sh`, `awk`, `sed`, the `settings` folder next to it, and `gh` or `az`.
 
