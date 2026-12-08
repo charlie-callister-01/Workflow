@@ -1,0 +1,18 @@
+# Word budgets for toolbox skills: one `<skill-folder> <words>` line each (byte-locale `LC_ALL=C wc -w` of SKILL.md).
+# Rule (tools/lint-skills): ceiling = min(800, recorded count). Over it: a `warning:`; the exit code never changes.
+# Ratchet: when a skill is shorter than its line, lint-skills rewrites the line to the lower count and prints
+# `budget: <skill> <old> -> <new>`; commit the lowered file. A skill missing here is added at its current count.
+# Raising a ceiling means editing this file by hand, and the PR must give the reason.
+# Expected warnings: skills/open-pr (trimmed after the lane that rewrites it merges), idea, setup-workflow and thermo-nuclear-code-quality-review are over 800 and stay so until trimmed.
+skills/day-log 397
+skills/end-session 793
+skills/idea 1054
+skills/map-repo 393
+skills/open-pr 1196
+skills/pr-explainer 611
+skills/refit-workflow 756
+skills/save-session 613
+skills/setup-workflow 842
+skills/start-session 618
+skills/thermo-nuclear-code-quality-review 2006
+skills/vault-note 285
