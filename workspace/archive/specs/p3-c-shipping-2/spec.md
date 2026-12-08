@@ -1,7 +1,7 @@
 # P3-c Shipping 2
 
 Status: agreed 2026-12-07 (grilling, two rounds, 17 questions)
-Roadmap: P3-c. From: [decision 15](../../archive/maps/toolbox-roadmap/decisions/15-after-implementation.md#answer) points 5, 8, 9, 10 and 11 (stage 3), the P2 architecture review's candidate 5 (complete platform adapters) and the medium [`docs/REFACTOR.md`](../../../docs/REFACTOR.md) entry "repo-facts adapters take their inputs through globals". Depends on P3-b (building starts once P3-b tickets 01 and 02 have merged; this spec can merge before).
+Roadmap: P3-c. From: [decision 15](../../maps/toolbox-roadmap/decisions/15-after-implementation.md#answer) points 5, 8, 9, 10 and 11 (stage 3), the P2 architecture review's candidate 5 (complete platform adapters) and the medium [`docs/REFACTOR.md`](../../../../docs/REFACTOR.md) entry "repo-facts adapters take their inputs through globals". Depends on P3-b (building starts once P3-b tickets 01 and 02 have merged; this spec can merge before).
 
 ## Why
 

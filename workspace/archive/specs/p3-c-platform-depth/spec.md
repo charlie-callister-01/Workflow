@@ -1,7 +1,7 @@
 # P3-c Platform depth (architecture pass)
 
 Status: agreed 2026-12-07 (grilling, two rounds, 10 questions; see Grill notes)
-Roadmap: P3-c, the architecture pass its spec plans after ticket 04 ([P3-c spec](../../../specs/p3-c-shipping-2/spec.md), "Tickets 02 and 03 notes" item 7). From: the architecture review of 2026-12-07 over `platform`, `ci-watch`, `sync-main`, `repo-facts`, `session-facts` and `settings`, read at `ae68368` (candidates 1-4). Depends on P3-c ticket 04 (with its review fix-ups, which add `pr_edit`) being merged.
+Roadmap: P3-c, the architecture pass its spec plans after ticket 04 ([P3-c spec](../p3-c-shipping-2/spec.md), "Tickets 02 and 03 notes" item 7). From: the architecture review of 2026-12-07 over `platform`, `ci-watch`, `sync-main`, `repo-facts`, `session-facts` and `settings`, read at `ae68368` (candidates 1-4). Depends on P3-c ticket 04 (with its review fix-ups, which add `pr_edit`) being merged.
 
 ## Why
 
