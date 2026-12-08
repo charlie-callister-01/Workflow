@@ -63,13 +63,31 @@ legacy_remove_trailer="main-commit: remove"
 fetch() { g fetch --quiet origin "$br" > /dev/null 2>&1; }
 origin_tip() { g rev-parse -q --verify "refs/remotes/origin/$br"; }
 
+# policy.sh is sourced once and its settings read once: a `sh policy.sh` per call re-read every settings
+# file each time. Sourcing keeps our $0, so it only defines functions. top is the toplevel policy.sh resolves.
+POLICY_DIR=$settings_dir
+# shellcheck source=../settings/policy.sh
+. "$policy"
+policy_load "$top"
+
 # guarded: the guarded branch's name, or empty when none is found (policy's own reason is kept for a writer)
-guarded=$(sh "$policy" "$top" guarded-branch 2> "$tmpd/guarderr") || guarded=
+if guarded=$(policy_guarded_branch "$top"); then : > "$tmpd/guarderr"
+else guarded=; echo "policy: $policy_none_msg" > "$tmpd/guarderr"; fi
+
+# The allow-list is read once, at the first check, and handed back to policy_check for every later commit
+# (it runs in this shell, so the redefinition holds).
+allow_cached=
+cache_allow_entries() {
+  [ -z "$allow_cached" ] || return 0
+  allow_entries=$(policy_allow_entries "$top"); allow_cached=1
+  policy_allow_entries() { printf '%s\n' "$allow_entries"; }
+}
 
 # check_commit <parent> <commit>: on the guarded branch, refuse a commit the allow-list does not allow
 check_commit() {
   [ "$br" = "$guarded" ] || return 0
-  lines=$(sh "$policy" "$top" check "$1" "$2" 2> "$tmpd/checkerr"); check_rc=$?
+  cache_allow_entries
+  lines=$(policy_check "$top" "$1" "$2" 2> "$tmpd/checkerr"); check_rc=$?
   [ "$check_rc" -ne 0 ] || [ -n "$lines" ] || return 0
   [ -n "$lines" ] || lines=$(cat "$tmpd/checkerr")
   echo "branch-commit: refused on $br (not allowed by the allow-list), commit $(g rev-parse --short "$2"):" >&2
@@ -82,10 +100,12 @@ check_commit() {
 check_queue() {
   [ "$br" = "$guarded" ] || return 0
   if remote_sha=$(origin_tip); then
-    for queued in $(g rev-list --reverse "$remote_sha..$1"); do
-      queued_parent=$(g rev-parse "$queued^") || fail "cannot read the parent of queued commit $queued"
+    # --parents prints "<commit> <parents...>": the first parent comes with the commit (one git call, not one per commit)
+    g rev-list --reverse --parents "$remote_sha..$1" > "$tmpd/queue" || fail "cannot list the queued commits"
+    while read -r queued queued_parent _; do
+      [ -n "$queued_parent" ] || fail "cannot read the parent of queued commit $queued"
       check_commit "$queued_parent" "$queued"
-    done
+    done < "$tmpd/queue"
   elif [ -n "${2:-}" ]; then
     check_commit "$2" "$1"
   fi

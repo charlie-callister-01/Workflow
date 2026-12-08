@@ -34,6 +34,8 @@ The branch to protect comes from the settings module: `policy.sh guarded-branch`
 - **No guarded branch found:** every commit (`append`, `replace`, `remove`) is refused; `push` and `sync` still work.
 - **Any other branch:** no allow-list applies, only the safe-path rule.
 
+Speed: the script sources `policy.sh` once (`POLICY_DIR` set to its folder) and runs `guarded-branch` and `check` in-process, so the settings files are read once per run and the allow-list once per run, not once per queued commit.
+
 `policy.sh` is found relative to this script's folder (`../settings/policy.sh`), the same as `repo-facts` and `session-facts`; the installed skills copy keeps that layout.
 
 ## Test
