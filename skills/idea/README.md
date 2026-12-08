@@ -1,6 +1,6 @@
 # idea (script folder)
 
-`skills/idea/` is the `/idea` skill (`SKILL.md`) and also holds its script, `place.sh`, which applies the **owner-approved batch table** ([decision ticket 08](../../workspace/maps/p3-decisions/decisions/08-batch-placing-helper.md), roadmap P3-i; one `sh` body, [decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). **This README is the one home of the table's format and the file formats it writes**; `SKILL.md` points here.
+`skills/idea/` is the `/idea` skill (`SKILL.md`), the brief for its propose subagent (`propose.md`) and its script, `place.sh`, which applies the **owner-approved batch table** ([decision ticket 08](../../workspace/maps/p3-decisions/decisions/08-batch-placing-helper.md), roadmap P3-i; one `sh` body, [decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). **This README is the one home of the table's format and the file formats it writes**; `SKILL.md` points here.
 
 `place.sh` decides nothing: every row says where its line goes. It writes the lines and the `## Log` entries. It does **not** commit, clear the inbox or run `idea --check`: the skill's steps 5 and 6 do those, in that order, so the inbox is cleared only after the check passes. (Decision 08 listed the clear among the helper's jobs; it stays in the skill so a failed check never loses an inbox line.) New decision tickets are written by the model, never by this script.
 

@@ -6,7 +6,7 @@
 # Expected warnings: skills/open-pr (trimmed after the lane that rewrites it merges), idea, setup-workflow and thermo-nuclear-code-quality-review are over 800 and stay so until trimmed.
 skills/day-log 392
 skills/end-session 753
-skills/idea 1054
+skills/idea 787
 skills/map-repo 391
 skills/open-pr 1196
 skills/pr-explainer 610
