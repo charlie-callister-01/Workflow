@@ -7,7 +7,7 @@ needs: optional, for publishing: an agent that can publish a page (Claude Code's
 
 Read `docs/agents/workflow-settings.md` first; names in `backticks` below are its settings.
 
-Produce an explainer for the diff `<main_branch>...HEAD`. Facts come from the diff, `status_file`, `GLOSSARY.md`, any design digest, and the spec in `spec_folder`; never invent behaviour. Never include real customer or personal data.
+Produce an explainer for the diff `<main_branch>...HEAD`. Facts come from the diff, `GLOSSARY.md`, any design digest, and the spec in `spec_folder`; never invent behaviour. Never include real customer or personal data.
 
 1. Gather: `git log --oneline <main_branch>..HEAD`, `git diff --stat <main_branch>...HEAD`, then read the changed code ranges (grep first; do not read whole large files).
 2. If your agent has page design and diagramming guidance (in Claude Code, the `artifact-design` and `artifact-diagramming` skills), load it before writing.

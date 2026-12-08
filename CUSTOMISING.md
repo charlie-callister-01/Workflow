@@ -46,14 +46,12 @@ The Guide column links the module's guide where one is written, otherwise the de
 
 ### State files
 
-Where state lives. Start and end-session read STATUS and HANDOFF only when these name them and the files exist.
+Where state lives.
 
 | Setting | Default | In defaults.md | Used by | What it changes | Guide |
 |---|---|---|---|---|---|
 | `log_file` | `docs/LOG.md` | yes | session-facts, end-session | the session LOG, one line per session | [Session bookends](guides/session-bookends.md) |
 | `ideas_file` | `workspace/ideas.md` | yes | idea (batch) | the ideas file the inbox batch files backlog ideas into, with its `## Log` and `## Dropped` sections; a missing file is created | P2-i Idea batch (roadmap) |
-| `status_file` | `docs/STATUS.md` | no | start/end-session | where the project is now (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
-| `handoff_file` | `docs/HANDOFF.md` | no | start/end-session | what the next session reads first (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
 | `plan_file` | `docs/PLAN.md` | no | end-session | the plan (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
 | `phase_file` | `docs/phases/P-NN.md` | no | end-session | each phase's Specs list (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
 | `spec_folder` | `.scratch/pNN-<slug>/` | no | to-spec, implement | where a spec and its tickets live (`full`, `fast-lane`) | [0022](docs/adr/0022-agent-workspace-replaces-scratch.md) |
@@ -133,7 +131,6 @@ Numbers and rules you might tune per project or per person. They are written in 
 | Implement mode | `implement` by default; `implement-spec` for 3+ independent tickets | AGENTS.md |
 | File size | ~500 lines | coding standards, thermo review |
 | Session note length | ~15 lines, five headings | save-session, end-session (`skills/session-facts/session-note.md`) |
-| STATUS / HANDOFF length | ~40 / ~10 lines | end-session, while a project has them |
 | Merge type | squash for docs, normal merge for code | open-pr, platform |
 | Boards mirror | phases + specs, one way, by hand | platforms/azure.md |
 | Phase-end review | `/code-review max` -> `fix/` tickets, then one trim pass on the biggest skills (informed by the lesson lines on unneeded steps), budgets lowered in `tools/skill-budgets.txt` | end-session |

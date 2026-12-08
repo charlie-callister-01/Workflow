@@ -3,6 +3,7 @@
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
 ## 2026-12-08
+- P3-f Bookends 2 (toolbox side): `status_file` and `handoff_file` are gone from the template settings and presets, `/end-session` loses its state-files step (steps renumber), `/start-session` shows `scripts/status` as the menu and prints the `markers --due` and `machine-inventory --due` lines when the starting folder has them; `merge=union` was already in place.
 - P3-c is done: the Shipping 2 spec moves to `workspace/archive/specs/`, links follow, and its roadmap row says done.
 - Marker reader gains `wall_min` and `active_min` (P3-g): minutes first to last message, and the sum of gaps under 5 minutes (idle waits left out), appended after `sub_tokens`; `n/a` without timestamps. New fixture suite `skills/marker-reader/test.sh`.
 - Code-review fix-ups for P3-c platform depth: `create` no longer fails on output shape once the PR exists (azure's `pr_command` prints three lines; the first URL line is printed, a deliberate relaxation of "exactly one line"); a declared setting key with no value anywhere is exit 2 `no value for <key>` (ci-watch and repo-facts also refuse a key an older `defaults.md` lacks); `ci_checks` 2-field and `open_prs` longer rows are accepted again; numbers over 9 digits are refused; a passed-through refusal prints its `? (` line; `in-force` documented as unchecked; the azure `ci_log` label says `az ci log`. Why: the review of the integration branch.

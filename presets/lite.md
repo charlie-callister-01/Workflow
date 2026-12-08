@@ -18,7 +18,7 @@ For: a small personal project, a spike, or a weekend build. No phases, no vault,
 - Branches and PRs if the repo has CI; otherwise your call.
 
 ## Drops
-- STATUS, HANDOFF, PLAN, phase files, `.scratch` specs and tickets (tickets can live as a checklist in the README).
+- PLAN, phase files, `.scratch` specs and tickets (tickets can live as a checklist in the README).
 - Explainers, day logs, vault notes, phase-end reviews.
 
 ## Move up to `full` when
