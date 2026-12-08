@@ -7,6 +7,7 @@
 #   - beta copies (beta/skills/<x>) keep the plain skill name: <x> must match an existing skills/<x>, and
 #     neither folder nor name ends in -beta (distribute adds -beta on install)
 #   - the session-project paragraph is identical in save-session, end-session and open-pr
+#   - word budgets (tools/skill-budgets.txt): warns over min(800, recorded); ratchets the file down (see below)
 # Folders without a SKILL.md (script-only folders) are skipped.
 # Usage: sh tools/lint-skills [--tsv] [repo-root]   (default .)
 # Output: one `path: message` line per problem (warnings say `warning:`). With --tsv, one
@@ -96,6 +97,49 @@ for s in save-session end-session open-pr; do
   if [ -z "$first" ]; then first=$p; firstname=$s
   elif [ "$p" != "$first" ]; then problem "skills/$s/SKILL.md" "session-project paragraph differs from skills/$firstname/SKILL.md"; fi
 done
+
+
+# Word-budget ratchet: tools/skill-budgets.txt holds `<skill-folder> <words>` lines (# comments allowed).
+# Ceiling per skill = min(800, recorded). Over it: a warning. Below the recorded count: the line is
+# rewritten to the lower count (`budget: <skill> <old> -> <new>`), so the file only drops. A skill missing
+# from the file is added at its current count. No file: no budget check. Never changes the exit code.
+note() { if [ "$tsv" = 1 ]; then echo "$1" >&2; else echo "$1"; fi; }
+budgets="$root/tools/skill-budgets.txt"
+if [ -f "$budgets" ]; then
+  BUDGET_MAX=800
+  tmpb="$budgets.tmp.$$"
+  : > "$tmpb"
+  changed=0
+  for d in "$root"/skills/*/ "$root"/beta/skills/*/; do
+    [ -f "${d}SKILL.md" ] || continue
+    d=${d%/}; rel=${d#"$root"/}
+    words=$(wc -w < "$d/SKILL.md" | tr -d ' ')
+    echo "$rel $words" >> "$tmpb.cur"
+  done
+  [ -f "$tmpb.cur" ] || : > "$tmpb.cur"
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%"$(printf '\r')"}
+    case "$line" in ''|'#'*) printf '%s\n' "$line" >> "$tmpb"; continue ;; esac
+    set -- $line
+    sk=$1; rec=${2:-0}
+    cur=$(awk -v s="$sk" '$1 == s { print $2 }' "$tmpb.cur")
+    if [ -z "$cur" ]; then printf '%s\n' "$line" >> "$tmpb"; continue; fi   # skill gone: leave the line
+    seen="$seen $sk "
+    ceil=$rec; [ "$ceil" -gt "$BUDGET_MAX" ] && ceil=$BUDGET_MAX
+    if [ "$cur" -gt "$ceil" ]; then warn "$sk/SKILL.md" "$cur words, over its budget of $ceil (recorded $rec, cap $BUDGET_MAX)"; fi
+    if [ "$cur" -lt "$rec" ]; then
+      note "budget: $sk $rec -> $cur"; printf '%s %s\n' "$sk" "$cur" >> "$tmpb"; changed=1
+    else printf '%s\n' "$line" >> "$tmpb"; fi
+  done < "$budgets"
+  while read -r sk cur; do
+    case "$seen" in *" $sk "*) continue ;; esac
+    grep -q "^$sk " "$budgets" && continue
+    note "budget: $sk added at $cur"; printf '%s %s\n' "$sk" "$cur" >> "$tmpb"; changed=1
+    [ "$cur" -gt "$BUDGET_MAX" ] && warn "$sk/SKILL.md" "$cur words, over the cap of $BUDGET_MAX"
+  done < "$tmpb.cur"
+  [ "$changed" = 1 ] && cat "$tmpb" > "$budgets"
+  rm -f "$tmpb" "$tmpb.cur"
+fi
 
 if [ "$fails" -gt 0 ]; then echo "lint-skills: $fails problem(s), $warns warning(s)" >&2; exit 1; fi
 [ "$warns" -gt 0 ] && echo "lint-skills: clean, $warns warning(s)" >&2

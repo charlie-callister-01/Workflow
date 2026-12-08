@@ -78,6 +78,41 @@ check "--tsv: warnings alone keep exit 0" 'rc 0 && echo "$out" | grep -q "^skill
 capture sh "$lint" --tsv "$tmp/nonexistent"
 check "--tsv: bad root still exits 2" 'rc 2'
 
+
+# --- word budgets (tools/skill-budgets.txt) ---
+words() { awk -v n="$1" 'BEGIN { for (i = 0; i < n; i++) printf "w "; }'; }
+bskill() { skill "$1" skills "$2" "$2" "$good"; words "$3" >> "$1/skills/$2/SKILL.md"; }   # body is 1 word + $3
+budgetfile() { mkdir -p "$1/tools"; printf '%b' "$2" > "$1/tools/skill-budgets.txt"; }
+
+r=$tmp/b1; bskill "$r" big 900; budgetfile "$r" '# c\n\nskills/big 900\n'; run "$r"
+check "budget: over 800 warns even when recorded higher, exit 0" 'rc 0 && echo "$out" | grep -q "skills/big/SKILL.md: warning: 9[0-9][0-9] words, over its budget of 800"'
+check "budget: comment and blank lines kept, file unchanged at the same count" 'head -1 "$r/tools/skill-budgets.txt" | grep -q "^# c$" && [ "$(sed -n 3p "$r/tools/skill-budgets.txt")" = "skills/big 900" ]'
+
+r=$tmp/b2; bskill "$r" mid 120; n=$(wc -w < "$r/skills/mid/SKILL.md" | tr -d ' '); budgetfile "$r" "skills/mid $((n - 10))\n"; run "$r"
+check "budget: over the recorded count (below 800) warns, exit 0" 'rc 0 && echo "$out" | grep -q "warning: $n words, over its budget of $((n - 10))"'
+check "budget: a raised count is never written back" '[ "$(cat "$r/tools/skill-budgets.txt")" = "skills/mid $((n - 10))" ]'
+
+r=$tmp/b3; bskill "$r" low 50; n=$(wc -w < "$r/skills/low/SKILL.md" | tr -d ' '); budgetfile "$r" "# keep\nskills/low 300\n"; run "$r"
+check "budget: below the recorded count rewrites the line and says so" 'rc 0 && echo "$out" | grep -q "^budget: skills/low 300 -> $n$" && [ "$(sed -n 2p "$r/tools/skill-budgets.txt")" = "skills/low $n" ] && [ "$(sed -n 1p "$r/tools/skill-budgets.txt")" = "# keep" ]'
+run "$r"
+check "budget: second run is quiet (the ratchet settled)" 'rc 0 && [ -z "$out" ]'
+
+r=$tmp/b4; bskill "$r" old 40; bskill "$r" fresh 30; n=$(wc -w < "$r/skills/fresh/SKILL.md" | tr -d ' '); m=$(wc -w < "$r/skills/old/SKILL.md" | tr -d ' '); budgetfile "$r" "skills/old $m\n"; run "$r"
+check "budget: a missing skill is added at its current count, no warning under 800" 'rc 0 && echo "$out" | grep -q "^budget: skills/fresh added at $n$" && grep -q "^skills/fresh $n$" "$r/tools/skill-budgets.txt" && ! echo "$out" | grep -q warning'
+
+r=$tmp/b5; bskill "$r" huge 850; budgetfile "$r" "# empty\n"; run "$r"
+check "budget: a missing skill over 800 is added and warns" 'rc 0 && echo "$out" | grep -q "warning: 8[0-9][0-9] words, over the cap of 800" && grep -q "^skills/huge 8" "$r/tools/skill-budgets.txt"'
+
+r=$tmp/b6; bskill "$r" big 900; budgetfile "$r" 'skills/big 900\n'; capture sh "$lint" --tsv "$r"; out=$(cat "$tmp/out")
+check "budget: --tsv reports the warning as a warning row, exit 0" 'rc 0 && echo "$out" | grep -q "^skills/big	warning	"'
+
+r=$tmp/b7; bskill "$r" big 900; run "$r"
+check "budget: no budget file means no budget check" 'rc 0 && [ -z "$out" ] && [ ! -f "$r/tools/skill-budgets.txt" ]'
+
+# Ceiling check: min(800, recorded).
+r=$tmp/b8; bskill "$r" big 900; budgetfile "$r" 'skills/big 100\n'; run "$r"
+check "budget: ceiling is min(800, recorded): recorded 100 warns at 905 with ceiling 100" 'rc 0 && echo "$out" | grep -q "over its budget of 100"'
+
 capture sh "$lint" "$tmp/nonexistent"
 check "bad root exits 2" 'rc 2'
 
