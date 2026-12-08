@@ -1,6 +1,6 @@
 # 05 Wrap-up
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 03, 04
 Spec: [P3-c Platform depth](../spec.md), Done when, decision 16
 Repo: Workflow

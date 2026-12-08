@@ -1,6 +1,6 @@
 # 02 Answers: checked output, callers branch on the first word
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01
 Spec: [P3-c Platform depth](../spec.md), decisions 5-8
 Repo: Workflow

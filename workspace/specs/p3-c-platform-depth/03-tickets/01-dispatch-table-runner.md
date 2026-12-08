@@ -1,6 +1,6 @@
 # 01 Dispatch: one table, one runner
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Spec: [P3-c Platform depth](../spec.md), decisions 1-4, 15
 Repo: Workflow

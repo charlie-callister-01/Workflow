@@ -1,6 +1,6 @@
 # 04 Typed settings
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 02
 Spec: [P3-c Platform depth](../spec.md), decisions 12-14
 Repo: Workflow
