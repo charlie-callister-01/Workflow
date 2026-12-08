@@ -269,6 +269,8 @@ FAKE_AUTH=no run "$proj" pr_automerge 12 squash
 check "pr_automerge_command replaces the adapter, gets PR_NUMBER and PR_METHOD, answer is set" 'rc 0 && [ "$(cat "$tmp/out")" = set ] && [ "$(cat "$tmp/merged")" = "12|squash|my-project" ] && [ ! -s "$log" ]'
 settings "platform: github" "pr_automerge_command: echo nope >&2; exit 1"
 run "$proj" pr_automerge 12 squash; check "failing pr_automerge_command" 'rc 3 && has "? (pr_automerge_command failed: nope)"'
+settings "platform: github" "pr_automerge_command: printf 'set\r\n'"
+run "$proj" pr_automerge 12 squash; check "pr_automerge_command answering set with CRLF is accepted" 'rc 0 && [ "$(tr -d "\r" < "$tmp/out")" = set ]'
 
 # 5. Platform problems.
 rm "$proj/docs/agents/workflow-settings.md"

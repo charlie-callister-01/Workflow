@@ -144,7 +144,10 @@ explainer_line() {
   pattern=$(setting code_pattern)
   tpaths=$(sh "$settings_sh" "$repo" get pr.test_paths) || { echo "explainer: ? ($tpaths)"; return; }
   code=
-  [ -z "$pattern" ] || code=$(printf '%s\n' "$files" | grep -E -e "$pattern" 2>/dev/null)
+  if [ -n "$pattern" ]; then
+    code=$(printf '%s\n' "$files" | grep -E -e "$pattern" 2>/dev/null)
+    [ $? -ne 2 ] || { echo "explainer: ? (code_pattern is not a valid regex: $pattern)"; return; }
+  fi
   [ -n "$code" ] || { echo "explainer: no (no code changes)"; return; }
   set -f   # the test paths are words, never globs
   hit=
@@ -231,7 +234,7 @@ branch_and_dirty() {
   dirty=$(g status --porcelain | awk 'END { print NR }')
 }
 
-# The lines /open-pr needs, in one call: branch, dirty, pushed, track, why, pr_state.
+# The lines /open-pr needs, in one call: branch, dirty, pushed, track, why (and explainer on detail), pr_state.
 # Read-only; fetches like summary (--no-fetch skips). A fetch failure adds a fetch: line first.
 pr() {
   default_branch >/dev/null || exit 1   # track would exit 1 too; do it before printing anything

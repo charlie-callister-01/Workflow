@@ -24,7 +24,7 @@ Docs PRs used to wait and cost like code PRs, nothing checked that a code change
 1. **Agent:** works on a `feature/`, `chore/` or `fix/` branch, never `main`.
 2. **Owner:** `/open-pr`. The agent rebases, picks the track, and on `code-fast` and `detail` writes the three-question check (`Works:`, `Matches plan:`, `Simple:`) before the body. A `no`, a conflict or a missing `Check:` line stops and asks you.
 3. **Agent (subagent where possible):** opens the PR, watches CI in the background, fixes a red run up to `ship.ci_tries`, writes the `CI:` and `Ship:` lines, and reports the link, merge type and `CI:` line.
-4. **Owner:** merges (Ask), or leaves it to auto-merge (Show with `ship.automerge.docs: on`, after `CI: pass`).
+4. **Owner:** merges (Ask), or leaves it to auto-merge (Show with `ship.automerge.docs: on`, after `CI: pass`; fast and notes tracks only, never a code PR). With `ci.skip_docs` on, a docs PR reads `CI: skipped (docs, ci.skip_docs)`, so auto-merge never fires for it: merge it yourself, or set `ci.skip_docs` off if you want auto-merge on docs PRs.
 5. **Either:** `/start-session` or `/save-session` runs sync-main after the merge. For another repo, start the session in home and name that repo; its rules win over home's.
 
 ## How to configure it

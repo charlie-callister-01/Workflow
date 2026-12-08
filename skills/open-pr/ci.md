@@ -32,4 +32,4 @@ Without `ci-watch` or `platform`: no watch, `CI: none (ci-watch not installed)`.
 
 Put the `CI:` and `Ship:` lines in the body file's `## Verification` (on `fast` and `notes`, create that section holding only these two lines), then `<ps> pr_edit <pr> <file>`.
 
-Auto-merge: only when the PR is Show, `ship.automerge.docs` is `on` and the `CI:` line reads `pass` (not `none`, `skipped`, `gave up` or `timed out`): `<ps> pr_automerge <pr> squash`. `set` is done; a `?` line or non-zero exit: report the reason and leave the PR for the owner.
+Auto-merge: only when the track is `fast` or `notes` (never a code PR, even when `ship.mode` forces Show), the PR is Show, `ship.automerge.docs` is `on` and the `CI:` line reads `pass` (not `none`, `skipped`, `gave up` or `timed out`): `<ps> pr_automerge <pr> squash`. `set` is done; a `?` line or non-zero exit: report the reason and leave the PR for the owner.

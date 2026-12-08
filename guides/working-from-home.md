@@ -43,8 +43,8 @@ Working across several repos from inside one of them means skills copied into ev
    |---|---|---|
    | fast | docs-only, no decision files | title, 1 to 3 lines, changed files |
    | notes | docs touching ADRs, specs or research (`pr.track.notes_paths`) | `## Summary` and one why line |
-   | code-fast | code, small (`--small`, or under `pr.fast_code_max_lines` added plus removed lines) | `/pr` body, `## Verification`, self review, no explainer |
-   | detail | other code | explainer, `/pr` body, `## Verification`, `/pocock-code-review` |
+   | code-fast | code, small (`--small`, or under `pr.fast_code_max_lines` added plus removed lines) | `## Summary` and `## Evidence`, no Merge Danger, `## Verification` with the three-question check, self review, no explainer |
+   | detail | other code | explainer recommendation, `/pr` body, `## Verification` with the three-question check, `/pocock-code-review` |
 
    **`## Verification`** (code tracks only): the session note's `Check:` line (followed to the ticket's or spec's `## Check` when it is a path); for a runnable check, the command `/open-pr` ran and about the last 20 lines of its real output; for a manual one, its steps and result marked `manual`; then `settings <path> in-force`. With no `Check:` line anywhere it asks you for one; when `verify.evidence` is `required` and the check failed or can't run, it refuses and opens nothing. The tracks and the threshold are provisional and will be tuned.
 6. **Measure a session** (any time): `sh skills/marker-reader/marker-reader.sh --header ~/.claude/projects/<repo-slug>/<session>.jsonl`. From P2-b Evidence, `/end-session` does this for you.
