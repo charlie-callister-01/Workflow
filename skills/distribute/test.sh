@@ -176,7 +176,44 @@ git_ -C "$tb" rm -rq skills/badone && git_ -C "$tb" commit -qm "drop badone" && 
 run --target home --to "$home"
 check "clean toolbox: exit 0, no refuse count" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^plan: [0-9]* copy, [0-9]* replace, [0-9]* remove, [0-9]* skip$"'
 
-# 11. Usage errors.
+# 11. skills.agent_callable (P3-j): home unlocks the listed skills in the installed copy only.
+lockskill() { # lockskill <name> <body...>: a core skill with the flag, body given as printf format
+  mkdir -p "$tb/skills/$1"
+  printf -- '---\nname: %s\ndescription: "[wf] the %s skill"\ntier: core\ndisable-model-invocation: true\n---%b' "$1" "$1" "$2" > "$tb/skills/$1/SKILL.md"
+}
+lockskill locka '\n\n# Locka\n\nDo the locka thing.\n'
+lockskill lockb '\n\nDo the lockb thing.\n'
+lockskill lockc '\n\n# Lockc\n\nRun this only when the owner asked for this step in this conversation.\n\nDo the lockc thing.\n'
+lockskill lockd '\n\nDo the lockd thing.\n'
+mkdir -p "$tb/skills/globlock"
+printf -- '---\nname: globlock\ndescription: "[wf] the globlock skill"\ntier: global\ndisable-model-invocation: true\n---\n\nBody.\n' > "$tb/skills/globlock/SKILL.md"
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "locked skills" && git_ -C "$tb" push -q origin main 2>/dev/null
+owner_line="Run this only when the owner asked for this step in this conversation."
+homeu="$tmp/homeu"; mkdir -p "$homeu"
+printf '# Home\n\n## Checks\n- skills.agent_callable: locka, lockb, lockc, grilling, ghost\n\n## Other\n' > "$homeu/AGENTS.md"
+run --target home --to "$homeu" --dry-run
+check "dry run shows unlock: lines and changes nothing" 'hasre "^unlock: locka$" && hasre "^unlock: lockb$" && hasre "^unlock: grilling$" && ! hasre "^unlock: lockd" && [ ! -e "$homeu/.agents" ]'
+check "listed name not installed is a warning, exit 0" '[ "$(cat "$tmp/rc")" = 0 ] && grep -q "warning: skills.agent_callable lists ghost, which is not installed" "$tmp/err" && ! hasre "^unlock: ghost"'
+run --target home --to "$homeu"
+us="$homeu/.agents/skills"
+check "unlock run exits 0" '[ "$(cat "$tmp/rc")" = 0 ] || { cat "$tmp/err"; false; }'
+check "unlock: flag removed from the listed copy" '! grep -q "^disable-model-invocation" "$us/locka/SKILL.md" && ! grep -q "^disable-model-invocation" "$us/lockb/SKILL.md" && grep -q "^tier: core$" "$us/locka/SKILL.md"'
+check "unlock: line goes right under the H1" '[ "$(sed -n "/^# Locka$/,+3p" "$us/locka/SKILL.md" | tr "\n" "|")" = "# Locka||$owner_line||" ] && grep -q "^Do the locka thing.$" "$us/locka/SKILL.md"'
+check "unlock: no H1, line goes first in the body" '[ "$(sed -n "5,7p" "$us/lockb/SKILL.md" | tr "\n" "|")" = "---||$owner_line|" ] && grep -q "^Do the lockb thing.$" "$us/lockb/SKILL.md"'
+check "unlock: line already there is not added twice" '[ "$(grep -cxF "$owner_line" "$us/lockc/SKILL.md")" = 1 ] && ! grep -q "^disable-model-invocation" "$us/lockc/SKILL.md"'
+check "unlock: a pocock skill can be listed" '[ "$(grep -cxF "$owner_line" "$us/grilling/SKILL.md")" = 1 ]'
+check "unlock: a skill not listed keeps its flag" 'grep -q "^disable-model-invocation: true$" "$us/lockd/SKILL.md" && ! grep -qxF "$owner_line" "$us/lockd/SKILL.md"'
+check "unlock: the toolbox source is untouched" '[ "$(git -C "$tb" show origin/main:skills/locka/SKILL.md | grep -c "^disable-model-invocation: true$")" = 1 ] && ! git -C "$tb" show origin/main:skills/locka/SKILL.md | grep -qxF "$owner_line" && grep -q "^disable-model-invocation: true$" "$tb/skills/locka/SKILL.md" && ! grep -qxF "$owner_line" "$tb/skills/locka/SKILL.md"'
+run --target home --to "$homeu"
+check "second run unlocks again without doubling the line" '[ "$(grep -cxF "$owner_line" "$us/locka/SKILL.md")" = 1 ] && [ "$(grep -cxF "$owner_line" "$us/lockb/SKILL.md")" = 1 ] && ! grep -q "^disable-model-invocation" "$us/locka/SKILL.md"'
+homee="$tmp/homee"; mkdir -p "$homee"
+run --target home --to "$homee"
+check "empty setting changes nothing" '! hasre "^unlock:" && ! grep -q "warning:" "$tmp/err" && grep -q "^disable-model-invocation: true$" "$homee/.agents/skills/locka/SKILL.md" && ! grep -qxF "$owner_line" "$homee/.agents/skills/locka/SKILL.md"'
+gu="$tmp/globalu"
+run --target global --to "$gu"
+check "global ignores the setting" '! hasre "^unlock:" && [ "$(cat "$tmp/rc")" = 0 ] && grep -q "^disable-model-invocation: true$" "$gu/globlock/SKILL.md" && ! grep -qxF "$owner_line" "$gu/globlock/SKILL.md"'
+
+# 12. Usage errors.
 capture sh "$script" --target nowhere
 check "bad target is a usage error" 'rc 2'
 
