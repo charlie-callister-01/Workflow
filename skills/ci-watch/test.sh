@@ -37,6 +37,9 @@ check "bad ship.ci_grace exits 2 naming key and value" 'rc 2 && grep -q "ship.ci
 settings "platform: github" "ship.ci_timeout: 5m"
 run "$proj" 12
 check "bad ship.ci_timeout exits 2 naming key and value" 'rc 2 && grep -q "ship.ci_timeout" "$tmp/err" && grep -q "5m" "$tmp/err"'
+settings "platform: github" "ship.ci_tries: lots"
+run "$proj" 12
+check "bad ship.ci_tries exits 2 with the settings module's bad setting line" 'rc 2 && grep -qxF "bad setting: ship.ci_tries must be a whole number from 1 to 10, got '"'lots'"' (from settings)" "$tmp/err"'
 settings "platform: github"
 CI_WATCH_INTERVAL=fast run "$proj" 12
 check "bad CI_WATCH_INTERVAL exits 2 naming key and value" 'rc 2 && grep -q "CI_WATCH_INTERVAL" "$tmp/err" && grep -q "fast" "$tmp/err"'

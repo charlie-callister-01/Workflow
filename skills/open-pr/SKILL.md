@@ -25,11 +25,11 @@ tier: core
 
    When `settings <path> get verify.evidence` is `required` and there is no evidence (the check failed or can't run), refuse: report why, open nothing.
 7. **Open it.** `repo-facts <path> pr-create --title <title> --body-file <file>`, the title in `commit_format`.
-8. **Watch CI.** `fast` or `notes` track with `settings <path> get ci.skip_docs` `on`: skip this step and step 9 reads `CI: skipped (docs, ci.skip_docs)`. `settings <path> get ship.ci_watch` `off`: skip, `CI: skipped (ship.ci_watch off)`. Else run `sh <this skill's folder>/../ci-watch/ci-watch.sh <path> <pr>` in the background (the session is told when it ends; no polling turns). Each run is one try (`<n>`), and `ship.ci_tries` is how many red runs you accept. Act on its one result:
+8. **Watch CI.** Read the settings in one call, `settings <path> get ship.ci_watch ship.ci_tries ci.skip_docs` (it checks them: exit 2 is a bad `ship.*` setting, so stop and say why). `fast` or `notes` track with `ci.skip_docs` `on`: skip this step and step 9 reads `CI: skipped (docs, ci.skip_docs)`. `ship.ci_watch` `off`: skip, `CI: skipped (ship.ci_watch off)`. Else run `sh <this skill's folder>/../ci-watch/ci-watch.sh <path> <pr>` in the background (the session is told when it ends; no polling turns). Each run is one try (`<n>`), and `ship.ci_tries` is how many red runs you accept. Act on its one result:
    - `ci: pass` or `ci: none`: done.
    - `ci: fail`: fix the cause named by the `check:` and log lines, commit, `git -C <path> push`, watch again. After `ship.ci_tries` red runs: stop and report.
    - `ci: pending (timed out after <m>m)` or `ci: pending (timed out after <m>m, no checks registered)`: stop with no fix. The reason is already in the line; do not call the platform yourself.
-   - A `?` line (exit 3) or exit 2 (a bad `ship.*` setting): stop, say why.
+   - A `?` line (exit 3) or exit 2 (the settings module's `bad setting:` line): stop, say why.
 9. **Record the CI line.** Pick it (`<n>` = runs watched, `<m>` = minutes since step 7):
    - `CI: pass after <n> tries, <m>m` (green the first time is 1 try)
    - `CI: none`

@@ -130,15 +130,21 @@ pr_create() {
 # Print the two track lines: "track: <track>" and "why: <why>".
 say_track() { echo "track: $1"; echo "why: $2"; }
 
+# track_read <key>: the checked setting into $tr_v; when the settings module refuses (a bad value),
+# prints "track: ?" with its reason and returns 1.
+track_read() {
+  tr_v=$(sh "$settings_sh" "$repo" get "$1" 2>&1) && return 0
+  say_track "?" "$tr_v"; return 1
+}
+
 # The PR track from the branch's committed diff against origin/<main_branch>: two lines,
 # "track: <fast|notes|code-fast|detail|none|?>" and "why: <reason>". Read-only, no fetch.
 track() {
   tmain=$(default_branch) || exit 1
-  forced=$(setting pr.track)
+  track_read pr.track || return 0; forced=$tr_v
   case "$forced" in
     "") ;;
-    fast|notes|code-fast|detail) say_track "$forced" "forced by pr.track"; return ;;
-    *) say_track "?" "pr.track is '$forced' (want fast, notes, code-fast or detail)"; return ;;
+    *) say_track "$forced" "forced by pr.track"; return ;;
   esac
   has_ref "refs/remotes/origin/$tmain" || { say_track "?" "no origin/$tmain"; return; }
   files=$(g diff --no-renames --name-only "origin/$tmain...HEAD" 2>/dev/null) || { say_track "?" "git diff against origin/$tmain failed"; return; }
@@ -151,8 +157,7 @@ track() {
     codefile=$(printf '%s\n' "$matches" | head -n 1)
   fi
   if [ -n "$codefile" ]; then
-    max=$(setting pr.fast_code_max_lines)
-    case "$max" in ""|*[!0-9]*) say_track "?" "pr.fast_code_max_lines is '$max' (want a number)"; return ;; esac
+    track_read pr.fast_code_max_lines || return 0; max=$tr_v
     lines=$(g diff --no-renames --numstat "origin/$tmain...HEAD" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
     if [ -n "$small" ]; then say_track code-fast "code, --small"
     elif [ "$lines" -lt "$max" ]; then say_track code-fast "code, $lines lines < $max"
@@ -161,7 +166,8 @@ track() {
   fi
   set -f   # the notes paths are words, never globs
   notes_hit= notes_path=
-  for p in $(setting pr.track.notes_paths); do
+  track_read pr.track.notes_paths || return 0
+  for p in $tr_v; do
     hit=$(printf '%s\n' "$files" | awk -v p="$p" 'index($0, p) == 1 { print; exit }')
     if [ -n "$hit" ]; then notes_hit=$hit notes_path=$p; break; fi
   done

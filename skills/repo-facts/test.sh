@@ -239,9 +239,9 @@ check "only committed changes count" 'twhy "code, 5 lines < 100"'; rm -f "$trk/s
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: notes"; tbranch; tcommit src/app.sh 240; run "$trk" track
 check "pr.track forces the track" 'has "track: notes" && twhy "forced by pr.track"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: bogus"; run "$trk" track
-check "invalid pr.track: track ? naming it" 'rc 0 && has "track: ?" && twhy "pr.track is .bogus."'
+check "invalid pr.track: track ? with the settings module's reason" 'rc 0 && has "track: ?" && twhy "bad setting: pr.track must be fast, notes, code-fast or detail, got .bogus. (from settings)"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.fast_code_max_lines: many"; run "$trk" track
-check "non-numeric threshold: track ?" 'rc 0 && has "track: ?" && twhy "pr.fast_code_max_lines is .many."'
+check "non-numeric threshold: track ? with the settings module's reason" 'rc 0 && has "track: ?" && twhy "bad setting: pr.fast_code_max_lines must be a whole number, got .many. (from settings)"'
 settings "$trk" "pr.track.notes_paths: docs/adr/"; tbranch; tcommit src/app.sh 240; run "$trk" track
 check "no code_pattern: all counted as docs, said in why" 'has "track: fast" && twhy "no code_pattern set"'
 settings "$trk" "$code_pat_line" "$notes_paths_line"; git_ -C "$trk" update-ref -d refs/remotes/origin/main; run "$trk" track

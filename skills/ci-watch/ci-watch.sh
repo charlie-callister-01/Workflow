@@ -24,27 +24,21 @@ here="$(cd "$(dirname "$0")" && pwd)"
 platform_sh="$here/../platform/platform.sh"
 settings_sh="$here/../settings/settings.sh"
 platform() { sh "$platform_sh" "$repo" "$@"; }
-setting() { sh "$settings_sh" "$repo" get "$1"; }
 
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT TERM
 rows="$tmp/rows"
 
-# Settings. The defaults are in skills/settings/defaults.md (## Shipping); no fallbacks here.
-mode=$(setting ship.ci_watch)
-grace=$(setting ship.ci_grace)
-timeout_min=$(setting ship.ci_timeout)
+# Settings: read and checked in one call by the settings module (kinds and defaults are in
+# skills/settings/defaults.md; a bad or missing value is its exit 2 and its message, passed on).
+# ship.ci_tries is read by /open-pr, but a bad one is refused here too, before a watch starts.
+ship=$(sh "$settings_sh" "$repo" get ship.ci_watch ship.ci_grace ship.ci_timeout ship.ci_tries 2> "$tmp/set.err") || { cat "$tmp/set.err" >&2; exit 2; }
+mode=$(printf '%s\n' "$ship" | sed -n 's/^ship\.ci_watch: //p')
+grace=$(printf '%s\n' "$ship" | sed -n 's/^ship\.ci_grace: //p')
+timeout_min=$(printf '%s\n' "$ship" | sed -n 's/^ship\.ci_timeout: //p')
 interval=${CI_WATCH_INTERVAL:-15}
-bad() { echo "bad setting: $1 must be $2, got '$3'" >&2; exit 2; }
-for k in ship.ci_watch ship.ci_grace ship.ci_timeout; do
-  case $k in ship.ci_watch) v=$mode ;; ship.ci_grace) v=$grace ;; *) v=$timeout_min ;; esac
-  [ -n "$v" ] || { echo "no value for $k; is skills/settings/defaults.md installed?" >&2; exit 2; }
-done
-case "$mode" in auto|on|off) ;; *) bad ship.ci_watch "auto, on or off" "$mode" ;; esac
-case "$grace" in ''|*[!0-9]*) bad ship.ci_grace "a whole number of seconds" "$grace" ;; esac
-case "$timeout_min" in ''|*[!0-9]*) bad ship.ci_timeout "a whole number of minutes" "$timeout_min" ;; esac
-case "$interval" in ''|*[!0-9]*) bad CI_WATCH_INTERVAL "a whole number of seconds" "$interval" ;; esac
+case "$interval" in ''|*[!0-9]*) echo "bad setting: CI_WATCH_INTERVAL must be a whole number of seconds, got '$interval'" >&2; exit 2 ;; esac
 
 if [ "$mode" = off ]; then echo "ci: none"; exit 0; fi
 

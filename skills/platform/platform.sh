@@ -55,14 +55,25 @@ cd "$repo" || usage
 
 settings_sh="$(cd "$(dirname "$0")" && pwd)/../settings/settings.sh"
 [ -f "$settings_sh" ] || fail "settings module not found: $settings_sh"
-setting() { sh "$settings_sh" "$repo" get "$1"; }
 
 first_line() { awk 'NF { sub(/\r$/, ""); print; exit }' "$1"; }
+
+# One call to the settings module reads the platform and the override (checked there); a refusal is exit 3.
+settings_err=$(mktemp) || fail "no temp file"
+if [ -n "$ovr_setting" ]; then
+  both=$(sh "$settings_sh" "$repo" get platform "$ovr_setting" 2> "$settings_err") || fail "$(first_line "$settings_err")"
+  platform=$(printf '%s\n' "$both" | sed -n 's/^platform: \{0,1\}//p')
+  override=$(printf '%s\n' "$both" | sed -n "s/^$ovr_setting: \{0,1\}//p")
+else
+  platform=$(sh "$settings_sh" "$repo" get platform 2> "$settings_err") || fail "$(first_line "$settings_err")"
+  override=
+fi
+rm -f "$settings_err"
+
 
 # Sets $platform (github or azure) and $cli, or fails with exit 3.
 resolve() {
   [ -f "$repo/docs/agents/workflow-settings.md" ] || fail "no docs/agents/workflow-settings.md"
-  platform=$(setting platform)
   case "$platform" in
     "") fail "no platform: line in workflow-settings.md" ;;
     github) cli=gh ;;
@@ -250,8 +261,6 @@ run() {
 }
 
 # Order: usage (above), override, platform, sign-in, adapter or override, check, print or "?".
-override=
-[ -z "$ovr_setting" ] || override=$(setting "$ovr_setting")
 if [ -n "$override" ]; then
   run "$ovr_setting" override_exec "$override" "$@"
 fi
