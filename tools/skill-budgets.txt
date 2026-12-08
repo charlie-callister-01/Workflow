@@ -14,5 +14,5 @@ skills/refit-workflow 756
 skills/save-session 611
 skills/setup-workflow 838
 skills/start-session 618
-skills/thermo-nuclear-code-quality-review 1984
+skills/thermo-nuclear-code-quality-review 2017
 skills/vault-note 280
