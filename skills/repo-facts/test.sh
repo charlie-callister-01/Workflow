@@ -215,15 +215,15 @@ check "track output is exactly two lines" '[ "$(wc -l < "$tmp/out" | tr -d " ")"
 tbranch; tcommit docs/guide.md 3; tcommit docs/adr/0001-x.md 3; run "$trk" track
 check "track notes: docs under a notes path" 'has "track: notes" && twhy "docs only, docs/adr/0001-x.md is under docs/adr/"'
 tbranch; tcommit src/app.sh 5; run "$trk" track
-check "track code-fast: small code diff" 'has "track: code-fast" && twhy "code, 5 lines < 100"'
-tbranch; tcommit src/app.sh 240; run "$trk" track
-check "track detail: big code diff" 'has "track: detail" && twhy "code, 240 lines >= 100"'
-tbranch; tcommit src/app.sh 99; run "$trk" track
-check "threshold: 99 lines is code-fast" 'has "track: code-fast" && twhy "code, 99 lines < 100"'
-tbranch; tcommit src/app.sh 100; run "$trk" track
-check "threshold: 100 lines is detail" 'has "track: detail" && twhy "code, 100 lines >= 100"'
-tbranch; tcommit src/app.sh 5; tcommit docs/big.md 200; run "$trk" track
-check "lines count over all changed files, docs too" 'has "track: detail" && twhy "code, 205 lines >= 100"'
+check "track code-fast: small code diff" 'has "track: code-fast" && twhy "code, 5 lines < 300"'
+tbranch; tcommit src/app.sh 340; run "$trk" track
+check "track detail: big code diff" 'has "track: detail" && twhy "code, 340 lines >= 300"'
+tbranch; tcommit src/app.sh 299; run "$trk" track
+check "threshold: 99 lines is code-fast" 'has "track: code-fast" && twhy "code, 299 lines < 300"'
+tbranch; tcommit src/app.sh 300; run "$trk" track
+check "threshold: 100 lines is detail" 'has "track: detail" && twhy "code, 300 lines >= 300"'
+tbranch; tcommit src/app.sh 5; tcommit docs/big.md 300; run "$trk" track
+check "lines count over all changed files, docs too" 'has "track: detail" && twhy "code, 305 lines >= 300"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.fast_code_max_lines: 50"; tbranch; tcommit src/app.sh 60; run "$trk" track
 check "pr.fast_code_max_lines is read" 'has "track: detail" && twhy "code, 60 lines >= 50"'
 settings "$trk" "$code_pat_line" "$notes_paths_line"; tbranch; tcommit src/app.sh 240; run "$trk" track --small
@@ -232,11 +232,11 @@ tbranch; tcommit docs/adr/0001-x.md 3; run "$trk" track --small
 check "--small does not touch a docs diff" 'has "track: notes"'
 tbranch; mkdir -p "$trk/src"; printf 'a\000b\000c\n' > "$trk/src/blob.bin"  # a NUL byte: git sees binary on every run
 git_ -C "$trk" add -A; git_ -C "$trk" commit -qm blob; run "$trk" track
-check "binary file counts 0 lines" 'has "track: code-fast" && twhy "code, 0 lines < 100"'
+check "binary file counts 0 lines" 'has "track: code-fast" && twhy "code, 0 lines < 300"'
 tbranch; tcommit src/app.sh 5; echo dirty > "$trk/src/uncommitted.sh"; tcommit docs/x.md 1; rm "$trk/src/uncommitted.sh"
 git_ -C "$trk" reset -q --hard HEAD~1; echo dirty > "$trk/src/uncommitted.sh"; run "$trk" track
-check "only committed changes count" 'twhy "code, 5 lines < 100"'; rm -f "$trk/src/uncommitted.sh"
-settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: notes"; tbranch; tcommit src/app.sh 240; run "$trk" track
+check "only committed changes count" 'twhy "code, 5 lines < 300"'; rm -f "$trk/src/uncommitted.sh"
+settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: notes"; tbranch; tcommit src/app.sh 340; run "$trk" track
 check "pr.track forces the track" 'has "track: notes" && twhy "forced by pr.track"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: bogus"; run "$trk" track
 check "invalid pr.track: track ? with the settings module's reason" 'rc 0 && has "track: ?" && twhy "bad setting: pr.track must be fast, notes, code-fast or detail, got .bogus. (from settings)"'
@@ -247,7 +247,32 @@ mkdir -p "$tmp/tb3/skills"; cp -R "$(dirname "$script")/../settings" "$(dirname 
 sed -i '/^- pr\.fast_code_max_lines:/d' "$tmp/tb3/skills/settings/defaults.md"
 settings "$trk" "$code_pat_line" "$notes_paths_line"; tbranch; tcommit src/app.sh 5; ( PATH="$base"; capture sh "$tmp/tb3/skills/repo-facts/repo-facts.sh" "$trk" track )
 check "empty pr.fast_code_max_lines: track ? with the no value reason" 'rc 0 && has "track: ?" && twhy "no value for pr.fast_code_max_lines; is skills/settings/defaults.md installed?"'
-settings "$trk" "pr.track.notes_paths: docs/adr/"; tbranch; tcommit src/app.sh 240; run "$trk" track
+# explainer line (detail track only) and pr.test_paths
+small_line="pr.fast_code_max_lines: 1"
+settings "$trk" "$code_pat_line" "$notes_paths_line" "$small_line"; tbranch; tcommit src/app.sh 5; run "$trk" track
+check "explainer: yes when code changes outside test files" 'has "track: detail" && has "explainer: yes (src/app.sh is code, not a test file)"'
+tbranch; tcommit src/app-test.sh 5; run "$trk" track
+check "explainer: no for a test-only change (default test_paths)" 'has "track: detail" && has "explainer: no (code changes are test files only)"'
+tbranch; tcommit src/tests/a.sh 5; tcommit src/util.test.js 5; tcommit src/x_test.go 5; tcommit src/test.sh 5; run "$trk" track
+check "explainer: no for every default test pattern" 'has "explainer: no (code changes are test files only)"'
+tbranch; tcommit src/app-test.sh 5; tcommit src/app.sh 5; run "$trk" track
+check "explainer: yes when tests and code mix" 'has "explainer: yes (src/app.sh is code, not a test file)"'
+settings "$trk" "$code_pat_line" "$notes_paths_line" "$small_line" "pr.test_paths: spec/"; tbranch; tcommit src/app-test.sh 5; run "$trk" track
+check "pr.test_paths is read: the default patterns no longer apply" 'has "explainer: yes (src/app-test.sh is code, not a test file)"'
+tbranch; tcommit src/spec/a.sh 5; run "$trk" track
+check "pr.test_paths: a directory prefix matches at any depth" 'has "explainer: no (code changes are test files only)"'
+settings "$trk" "$code_pat_line" "$notes_paths_line"; tbranch; tcommit src/app.sh 5; run "$trk" track
+check "explainer: not printed on code-fast" 'has "track: code-fast" && ! has "explainer:"'
+tbranch; tcommit docs/guide.md 3; run "$trk" track
+check "explainer: not printed on docs tracks" '! has "explainer:"'
+settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: detail"; tbranch; tcommit docs/guide.md 3; run "$trk" track
+check "explainer: no for a docs change forced to detail" 'has "explainer: no (no code changes)"'
+# The script-branch idea: extensionless sh scripts under code_pattern are code.
+settings "$trk" "code_pattern: ^scripts/" "$notes_paths_line"; tbranch; tcommit scripts/idea 40; tcommit scripts/sweep 40; run "$trk" track
+check "script branch: extensionless sh scripts under code_pattern are code-fast" 'has "track: code-fast" && twhy "code, 80 lines < 300"'
+tbranch; tcommit scripts/idea 200; tcommit scripts/sweep 200; run "$trk" track
+check "script branch: a big one is detail, explainer yes" 'has "track: detail" && has "explainer: yes (scripts/idea is code, not a test file)"'
+settings "$trk" "pr.track.notes_paths: docs/adr/"; tbranch; tcommit src/app.sh 340; run "$trk" track
 check "no code_pattern: all counted as docs, said in why" 'has "track: fast" && twhy "no code_pattern set"'
 settings "$trk" "$code_pat_line" "$notes_paths_line"; git_ -C "$trk" update-ref -d refs/remotes/origin/main; run "$trk" track
 check "no origin/main: track ? with why" 'rc 0 && has "track: ?" && twhy "no origin/main"'

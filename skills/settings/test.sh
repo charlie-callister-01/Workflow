@@ -86,7 +86,7 @@ expect "source: defaults used when others lack the key" "required" "$tmp/b" get 
 expect "source: --source names settings" "from-settings  (settings)" "$tmp/b" get autonomy --source
 expect "source: --source names defaults" "required  (defaults)" "$tmp/b" get verify.evidence --source
 expect "source: settings value beats an unset defaults value" "notes" "$tmp/b" get pr.track
-expect "source: template value in settings falls through to defaults" "100" "$tmp/b" get pr.fast_code_max_lines
+expect "source: template value in settings falls through to defaults" "300" "$tmp/b" get pr.fast_code_max_lines
 # Each source is tried with key.flow then key, so a higher source's plain line beats a
 # lower source's flow line.
 expect "flow: higher source's plain key beats lower source's flow key" "from-checks" "$tmp/b" get review --flow small-change
@@ -130,14 +130,19 @@ review: code-review
 review.small-change: self
 autonomy: normal
 pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/
-pr.fast_code_max_lines: 100
+pr.fast_code_max_lines: 300
+pr.explainer: ask
+pr.test_paths: test.sh *-test.sh *_test.* *.test.* tests/
 log_file: docs/LOG.md
 ideas_file: workspace/ideas.md
 private_terms_check: off
 ship.ci_watch: auto
 ship.ci_tries: 3
 ship.ci_timeout: 20
-ship.ci_grace: 90" "$tmp/c3" in-force
+ship.ci_grace: 90
+ship.mode: auto
+ship.automerge.docs: off
+ship.helper: standard" "$tmp/c3" in-force
 run "$tmp/b" in-force --source
 want="verify.check_line: required  (defaults)
 verify.evidence: required  (defaults)
@@ -146,14 +151,19 @@ review.small-change: self  (defaults)
 autonomy: from-settings  (settings)
 pr.track: notes  (settings)
 pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  (defaults)
-pr.fast_code_max_lines: 100  (defaults)
+pr.fast_code_max_lines: 300  (defaults)
+pr.explainer: ask  (defaults)
+pr.test_paths: test.sh *-test.sh *_test.* *.test.* tests/  (defaults)
 log_file: docs/LOG.md  (defaults)
 ideas_file: workspace/ideas.md  (defaults)
 private_terms_check: off  (defaults)
 ship.ci_watch: auto  (defaults)
 ship.ci_tries: 3  (defaults)
 ship.ci_timeout: 20  (defaults)
-ship.ci_grace: 90  (defaults)"
+ship.ci_grace: 90  (defaults)
+ship.mode: auto  (defaults)
+ship.automerge.docs: off  (defaults)
+ship.helper: standard  (defaults)"
 check "in-force --source: each line names its source" 'rc 0 && [ "$out" = "$want" ]'
 run "$tmp/c" in-force --source
 check "in-force: extra Checks keys are listed" 'has "extra.knob: 1  (checks)"'
