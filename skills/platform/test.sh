@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fixture test for platform.sh: a throwaway project folder with a fake gh and az first on the
+# Fixture test for platform.sh: a throwaway project folder with the shared fake gh and az (tools/fakes/) first on the
 # PATH (the real ones are left off it). Checks each operation on both platforms, each override
 # and the failure lines.
 # Usage: sh skills/platform/test.sh    (prints one line per check, exit 1 if any fail)
@@ -14,7 +14,7 @@ for t in git sh awk sed mktemp cat basename dirname grep cut tr chmod rm env; do
   d=$(dirname "$(command -v "$t")")
   case ":$base:" in *":$d:"*) ;; *) base="$base${base:+:}$d" ;; esac
 done
-fake="$tmp/fakebin"; nobin="$tmp/nobin"; mkdir -p "$fake" "$nobin"
+fake="$(cd "$(dirname "$0")/../../tools/fakes" && pwd)"; nobin="$tmp/nobin"; mkdir -p "$nobin"
 log="$tmp/calls.log"
 
 # For the not-installed case: a folder of wrappers that exec the real tools by absolute path, so
@@ -27,38 +27,7 @@ for t in git sh awk sed mktemp cat basename dirname grep cut tr chmod rm env hea
   chmod +x "$wrap/$t"
 done
 
-# Fake gh and az: log the folder and arguments; FAKE_AUTH=no means not signed in, FAKE_FAIL=yes
-# makes a listing fail; FAKE_HEAD holds the rows a per-branch listing prints.
-cat > "$fake/gh" <<'EOF'
-#!/bin/sh
-echo "gh [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
-case "$1 $2" in
-  "auth status") [ "${FAKE_AUTH:-yes}" = yes ] ;;
-  "pr list") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
-    case " $* " in *" --head "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
-    printf '12\tFix the thing\tfix/thing\n3\tAdd docs\tchore/docs\n' ;;
-  "pr checks") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
-    printf "%b" "${FAKE_CHECKS:-}"; [ -n "${FAKE_CHECKS:-}" ] && exit 8; echo "no checks reported on the PR" >&2; exit 1 ;;
-  "run view") for i in $(seq 1 40); do echo "line $i"; done ;;
-  "pr create") [ "${FAKE_FAIL:-}" = yes ] && { echo "partial"; echo "boom" >&2; exit 1; }; echo "https://example.invalid/pull/13" ;;
-  "pr edit") [ "${FAKE_FAIL:-}" = yes ] && { echo "boom" >&2; exit 1; }; echo "https://example.invalid/pull/12" ;;
-esac
-EOF
-cat > "$fake/az" <<'EOF'
-#!/bin/sh
-echo "az [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
-case "$1 $2 $3" in
-  "account show "*) [ "${FAKE_AUTH:-yes}" = yes ] ;;
-  "repos pr list")
-    case " $* " in *" --source-branch "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
-    printf '41\tAzure change\trefs/heads/feature/az\n' ;;
-  "repos pr show") case " $* " in *" repository.webUrl "*) case "${FAKE_WEB:-}" in fail) exit 1 ;; none) ;; *) echo "https://dev.azure.com/org/proj/_git/repo" ;; esac ;; *) echo "cafe0001" ;; esac ;;
-  "repos pr policy") printf "%b" "${FAKE_CHECKS:-}" ;;
-  "repos pr create") echo 42 ;;
-  "repos pr update") echo 41 ;;
-esac
-EOF
-chmod +x "$fake/gh" "$fake/az"
+# The shared fake gh and az (tools/fakes/); their header says which FAKE_* names drive them.
 export FAKE_LOG="$log"
 
 run() { : > "$log"; ( PATH="$fake:$base"; capture sh "$script" "$@" ); }

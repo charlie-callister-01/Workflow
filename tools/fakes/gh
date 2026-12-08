@@ -1,0 +1,20 @@
+#!/bin/sh
+# Fake gh for the toolbox's tests (toolbox-only, never installed into a project). Only
+# skills/platform/test.sh puts it on the PATH; the callers' suites set <op>_command lines instead.
+# Logs "gh [<folder>] <args>" to $FAKE_LOG. Driven by environment:
+#   FAKE_AUTH=no     not signed in
+#   FAKE_FAIL=yes    listings, checks, create and edit fail (exit 1, "HTTP 502" or "boom" on stderr)
+#   FAKE_HEAD        the rows a per-branch PR listing (--head) prints, printf %b escapes
+#   FAKE_CHECKS      the rows `pr checks` prints (exit 8, as gh does); empty: "no checks reported"
+echo "gh [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
+case "$1 $2" in
+  "auth status") [ "${FAKE_AUTH:-yes}" = yes ] ;;
+  "pr list") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
+    case " $* " in *" --head "*) printf '%b' "${FAKE_HEAD:-}"; exit 0 ;; esac
+    printf '12\tFix the thing\tfix/thing\n3\tAdd docs\tchore/docs\n' ;;
+  "pr checks") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
+    printf "%b" "${FAKE_CHECKS:-}"; [ -n "${FAKE_CHECKS:-}" ] && exit 8; echo "no checks reported on the PR" >&2; exit 1 ;;
+  "run view") for i in $(seq 1 40); do echo "line $i"; done ;;
+  "pr create") [ "${FAKE_FAIL:-}" = yes ] && { echo "partial"; echo "boom" >&2; exit 1; }; echo "https://example.invalid/pull/13" ;;
+  "pr edit") [ "${FAKE_FAIL:-}" = yes ] && { echo "boom" >&2; exit 1; }; echo "https://example.invalid/pull/12" ;;
+esac
