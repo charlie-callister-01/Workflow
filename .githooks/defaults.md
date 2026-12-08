@@ -18,7 +18,9 @@ Read by `/open-pr` and `repo-facts track` to pick the PR track.
 
 - pr.track: <unset>  # [fast|notes|code-fast|detail] unset: the track is chosen from the diff; fast, notes, code-fast or detail forces one
 - pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  # [paths] docs here make a docs-only PR the notes track (space-separated path prefixes)
-- pr.fast_code_max_lines: 100  # [n] a code diff under this many added plus removed lines is code-fast (provisional)
+- pr.fast_code_max_lines: 300  # [n] a code diff under this many added plus removed lines is code-fast (provisional)
+- pr.explainer: ask  # [ask|always|off] ask: /open-pr offers /pr-explainer on a detail PR when repo-facts says yes; always runs it; off never offers it
+- pr.test_paths: test.sh *-test.sh *_test.* *.test.* tests/  # [text] changed paths that count as tests only (space-separated: a name glob, or a directory ending in /); `repo-facts track` uses them for its explainer line
 
 ## Session files
 
@@ -48,3 +50,6 @@ Read by `ci-watch` and `/open-pr` (the CI loop after a PR is opened).
 - ship.ci_tries: 3  # [n 1..10] CI runs (one ci-watch each) /open-pr watches before it gives up: green first time is 1 try; after this many red runs it stops and reports
 - ship.ci_timeout: 20  # [n] minutes to wait for pending checks
 - ship.ci_grace: 90  # [n] seconds auto waits for checks to appear
+- ship.mode: auto  # [auto|show|ask] auto: show for the fast and notes tracks, ask for code-fast and detail; show or ask forces one for every PR
+- ship.automerge.docs: off  # [on|off] on: a Show PR auto-merges (squash) after its CI: line reads pass
+- ship.helper: standard  # [light|standard] the model tier of the subagent that runs /open-pr's PR mechanics (the tier-to-model mapping is per agent)

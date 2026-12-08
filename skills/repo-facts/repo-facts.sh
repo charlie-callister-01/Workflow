@@ -137,6 +137,38 @@ track_read() {
   say_track "?" "$tr_v"; return 1
 }
 
+# The detail track's third line, "explainer: yes|no (<why>)", from the changed files in $files:
+# yes when a code_pattern file outside pr.test_paths changed. A test path is a name glob matched on the
+# file's base name, or, when it ends in "/", a directory prefix at any depth.
+explainer_line() {
+  pattern=$(setting code_pattern)
+  tpaths=$(sh "$settings_sh" "$repo" get pr.test_paths) || { echo "explainer: ? ($tpaths)"; return; }
+  code=
+  if [ -n "$pattern" ]; then
+    code=$(printf '%s\n' "$files" | grep -E -e "$pattern" 2>/dev/null)
+    [ $? -ne 2 ] || { echo "explainer: ? (code_pattern is not a valid regex: $pattern)"; return; }
+  fi
+  [ -n "$code" ] || { echo "explainer: no (no code changes)"; return; }
+  set -f   # the test paths are words, never globs
+  hit=
+  while IFS= read -r f; do
+    is_test=
+    for t in $tpaths; do
+      case "$t" in
+        */) case "/$f" in "/$t"*|*"/$t"*) is_test=1 ;; esac ;;
+        *) case "${f##*/}" in $t) is_test=1 ;; esac ;;
+      esac
+      [ -z "$is_test" ] || break
+    done
+    if [ -z "$is_test" ]; then hit=$f; break; fi
+  done <<EOF
+$code
+EOF
+  set +f
+  if [ -n "$hit" ]; then echo "explainer: yes ($hit is code, not a test file)"
+  else echo "explainer: no (code changes are test files only)"; fi
+}
+
 # The PR track from the branch's committed diff against origin/<main_branch>: two lines,
 # "track: <fast|notes|code-fast|detail|none|?>" and "why: <reason>". Read-only, no fetch.
 track() {
@@ -144,7 +176,11 @@ track() {
   track_read pr.track || return 0; forced=$tr_v
   case "$forced" in
     "") ;;
-    *) say_track "$forced" "forced by pr.track"; return ;;
+    *) say_track "$forced" "forced by pr.track"
+       if [ "$forced" = detail ] && has_ref "refs/remotes/origin/$tmain"; then
+         files=$(g diff --no-renames --name-only "origin/$tmain...HEAD" 2>/dev/null); explainer_line
+       fi
+       return ;;
   esac
   has_ref "refs/remotes/origin/$tmain" || { say_track "?" "no origin/$tmain"; return; }
   files=$(g diff --no-renames --name-only "origin/$tmain...HEAD" 2>/dev/null) || { say_track "?" "git diff against origin/$tmain failed"; return; }
@@ -163,7 +199,7 @@ track() {
     lines=$(g diff --no-renames --numstat "origin/$tmain...HEAD" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
     if [ -n "$small" ]; then say_track code-fast "code, --small"
     elif [ "$lines" -lt "$max" ]; then say_track code-fast "code, $lines lines < $max"
-    else say_track detail "code, $lines lines >= $max"; fi
+    else say_track detail "code, $lines lines >= $max"; explainer_line; fi
     return
   fi
   set -f   # the notes paths are words, never globs
@@ -198,7 +234,7 @@ branch_and_dirty() {
   dirty=$(g status --porcelain | awk 'END { print NR }')
 }
 
-# The lines /open-pr needs, in one call: branch, dirty, pushed, track, why, pr_state.
+# The lines /open-pr needs, in one call: branch, dirty, pushed, track, why (and explainer on detail), pr_state.
 # Read-only; fetches like summary (--no-fetch skips). A fetch failure adds a fetch: line first.
 pr() {
   default_branch >/dev/null || exit 1   # track would exit 1 too; do it before printing anything

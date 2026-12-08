@@ -43,8 +43,8 @@ Working across several repos from inside one of them means skills copied into ev
    |---|---|---|
    | fast | docs-only, no decision files | title, 1 to 3 lines, changed files |
    | notes | docs touching ADRs, specs or research (`pr.track.notes_paths`) | `## Summary` and one why line |
-   | code-fast | code, small (`--small`, or under `pr.fast_code_max_lines` added plus removed lines) | `/pr` body, `## Verification`, self review, no explainer |
-   | detail | other code | explainer, `/pr` body, `## Verification`, `/pocock-code-review` |
+   | code-fast | code, small (`--small`, or under `pr.fast_code_max_lines` added plus removed lines) | `## Summary` and `## Evidence`, no Merge Danger, `## Verification` with the three-question check, self review, no explainer |
+   | detail | other code | explainer recommendation, `/pr` body, `## Verification` with the three-question check, `/pocock-code-review` |
 
    **`## Verification`** (code tracks only): the session note's `Check:` line (followed to the ticket's or spec's `## Check` when it is a path); for a runnable check, the command `/open-pr` ran and about the last 20 lines of its real output; for a manual one, its steps and result marked `manual`; then `settings <path> in-force`. With no `Check:` line anywhere it asks you for one; when `verify.evidence` is `required` and the check failed or can't run, it refuses and opens nothing. The tracks and the threshold are provisional and will be tuned.
 6. **Measure a session** (any time): `sh skills/marker-reader/marker-reader.sh --header ~/.claude/projects/<repo-slug>/<session>.jsonl`. From P2-b Evidence, `/end-session` does this for you.
@@ -54,7 +54,7 @@ Working across several repos from inside one of them means skills copied into ev
 - **Deny-list**: `private-terms.txt` in home, one term per line, matched as plain text ignoring case; blank lines and `#` lines are skipped. List the employer, customer and people's names, emails and machine paths that must never reach the toolbox. The hook reads `../home/private-terms.txt`; with no file it does nothing.
 - **Turn the hook on** once per toolbox clone: `git config core.hooksPath .githooks`. To push past a hit you have checked is harmless: `git push --no-verify`.
 - **A repo's rules**: its `## Checks` lines in `AGENTS.md` (or behind one pointer line to `docs/agents/checks.md`). The most specific line wins (`review.small-change` over `review`). `sh skills/settings/settings.sh <repo> in-force --source` prints every setting in force and where it came from; change a value in that file, and a toolbox default only in [`skills/settings/defaults.md`](../skills/settings/defaults.md).
-- **PR tracks**: `pr.track` forces a track; `pr.track.notes_paths` names the decision folders for notes; `pr.fast_code_max_lines` (default 100) is the code-fast threshold. Set them as Checks lines or in `workflow-settings.md`.
+- **PR tracks**: `pr.track` forces a track; `pr.track.notes_paths` names the decision folders for notes; `pr.fast_code_max_lines` (default 300) is the code-fast threshold. Set them as Checks lines or in `workflow-settings.md`.
 - **CI on docs-only changes**: the platform files ([github](../platforms/github.md#ci-on-docs-only-changes), [azure](../platforms/azure.md#ci-on-docs-only-changes)) say how to skip builds for notes without leaving a required check Pending; apply them to a repo when it is next worked on.
 - Home's other settings: the `## Other repos` table (P1-c Home A; columns name, path relative to home, clone URL, kind, what it is), which `/start-session <name>` reads from P1-g, and skills copied from home from P1-e onwards.
 

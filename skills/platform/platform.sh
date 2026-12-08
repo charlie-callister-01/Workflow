@@ -10,6 +10,7 @@
 #   sh platform.sh <path> ci_checks <pr>                             prints "<pass|fail|pending><TAB><name><TAB><link>" rows (none = no checks yet)
 #   sh platform.sh <path> ci_log <link>                              prints the last 30 lines of the failing run's log
 #   sh platform.sh <path> pr_edit <pr> <body-file>                   replaces the PR's body with the file; prints what the CLI prints
+#   sh platform.sh <path> pr_automerge <pr> <method>                 turns on auto-merge (method: squash, merge or rebase); prints "set"
 # Exit codes: 0 done; 2 usage error; 3 platform problem (stdout: one "? (<why>)" line).
 # Operations run in the project folder. Each operation is one line of the table below; a setting
 # named in its override column replaces the adapter (see README.md for the environment names).
@@ -18,7 +19,7 @@
 set -u
 
 usage() {
-  echo "usage: sh platform.sh <path> signed_in | open_prs | pr_state <branch> | create <base> <head> <title> <body-file> | ci_checks <pr> | ci_log <link> | pr_edit <pr> <body-file>" >&2
+  echo "usage: sh platform.sh <path> signed_in | open_prs | pr_state <branch> | create <base> <head> <title> <body-file> | ci_checks <pr> | ci_log <link> | pr_edit <pr> <body-file> | pr_automerge <pr> <method>" >&2
   exit 2
 }
 fail() { echo "? ($*)"; exit 3; }
@@ -36,6 +37,7 @@ create|4|pr_command|PR_BASE=1 PR_TITLE=3 PR_FILE=4|title=PR_TITLE file=PR_FILE b
 ci_checks|1|ci_command|PR_NUMBER=1|-|norm_ci_checks|check_ci_checks|yes|gh pr checks|az repos pr policy list
 ci_log|1|ci_log_command|PR_CHECK_LINK=1|-|last30|cat|yes|gh run view|az ci log
 pr_edit|2|pr_edit_command|PR_NUMBER=1 PR_FILE=2|-|cat|cat|yes|gh pr edit|az repos pr update
+pr_automerge|2|pr_automerge_command|PR_NUMBER=1 PR_METHOD=2|-|say_set|check_set|yes|gh pr merge|az repos pr update
 '
 
 [ $# -ge 2 ] || usage
@@ -85,6 +87,8 @@ resolve() {
 
 # --- output filters (named in the table) ---------------------------------------------------
 last30() { tail -n 30; }
+# pr_automerge: the CLI's own words are dropped; success is the one word "set".
+say_set() { cat > /dev/null; echo set; }
 
 # ci_checks rows: state words of both platforms become pass, fail or pending; a 2-field row (status, name) gets an empty link.
 norm_ci_checks() {
@@ -108,6 +112,7 @@ norm_open_prs() {
 check_pr_state() {
   awk '{ sub(/\r$/, "") } NR == 1 && ($0 == "none" || $0 ~ /^(open|merged|closed) #[0-9]+ [^ ]+$/) { ok = 1 } END { exit !(ok && NR == 1) }'
 }
+check_set() { awk '{ sub(/\r$/, "") } NR == 1 && $0 == "set" { ok = 1 } END { exit !(ok && NR == 1) }'; }
 check_open_prs() {
   awk -F '\t' '{ sub(/\r$/, "") } !($1 ~ /^[0-9]+$/ && NF == 3 && $3 != "") { bad = 1 } END { exit bad }'
 }
@@ -177,6 +182,12 @@ github_ci_log() {
   gh run view "$id" --log-failed
 }
 
+# github_pr_automerge <pr> <method>: method is squash, merge or rebase.
+github_pr_automerge() {
+  case "$2" in squash|merge|rebase) ;; *) echo "? (unknown merge method: $2)"; return 3 ;; esac
+  gh pr merge "$1" --auto "--$2"
+}
+
 # --- azure
 azure_signed_in() { if az account show >/dev/null 2>&1; then echo yes; else echo no; fi; }
 azure_open_prs() { az repos pr list --status active --query '[].[pullRequestId,title,sourceRefName]' --output tsv; }
@@ -217,6 +228,11 @@ azure_ci_checks() {
     { n = ($2 == "" || $2 == "None") ? "build" : $2
       l = ($3 == "" || $3 == "None" || base == "") ? "" : base "/_build/results?buildId=" $3
       print $1 "\t" n "\t" l }'
+}
+# azure_pr_automerge <pr> <method>: auto-complete with the matching merge strategy.
+azure_pr_automerge() {
+  case "$2" in squash) s=Squash ;; merge) s=NoFastForward ;; rebase) s=Rebase ;; *) echo "? (unknown merge method: $2)"; return 3 ;; esac
+  az repos pr update --id "$1" --auto-complete true --merge-strategy "$s" --output none
 }
 azure_ci_log() { echo "? (no log on azure)"; return 3; }
 

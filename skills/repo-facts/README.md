@@ -60,7 +60,7 @@ The settings module's `guarded-branch` answer (`policy.sh`): `origin/HEAD`, else
 
 ## Platform
 
-Every setting is read through the shared settings module, [`../settings/README.md`](../settings/README.md), one `get` call per key (it looks at the Checks lines, then `docs/agents/workflow-settings.md`, then the defaults; `repo-facts` reads `main_branch` and, for `track`, `pr.track`, `code_pattern`, `pr.fast_code_max_lines` and `pr.track.notes_paths`). The module is a sibling folder: if it is missing, every command (`default-branch` included, since it asks `policy.sh`) stops with `settings module not found` and exit `1` (an installation fault, not a session problem). `platform`, `pr_list_command`, `pr_state_command` and `pr_command` are read by the platform module, [`../platform/README.md`](../platform/README.md), which `repo-facts` calls (not sources) for every PR operation; it is a sibling folder too, and `repo-facts` stops with `platform module not found` and exit `1` when it is missing. The failure lines below are the module's `? (<why>)` lines.
+Every setting is read through the shared settings module, [`../settings/README.md`](../settings/README.md), one `get` call per key (it looks at the Checks lines, then `docs/agents/workflow-settings.md`, then the defaults; `repo-facts` reads `main_branch` and, for `track`, `pr.track`, `code_pattern`, `pr.fast_code_max_lines`, `pr.test_paths` and `pr.track.notes_paths`). The module is a sibling folder: if it is missing, every command (`default-branch` included, since it asks `policy.sh`) stops with `settings module not found` and exit `1` (an installation fault, not a session problem). `platform`, `pr_list_command`, `pr_state_command` and `pr_command` are read by the platform module, [`../platform/README.md`](../platform/README.md), which `repo-facts` calls (not sources) for every PR operation; it is a sibling folder too, and `repo-facts` stops with `platform module not found` and exit `1` when it is missing. The failure lines below are the module's `? (<why>)` lines.
 
 The `gh` and `az` commands each `platform:` runs are listed in the platform README; this skill names none.
 Every platform command runs inside the project folder. **Azure is tested with a fake `az` only** (in the platform suite), and is unproven on a real Azure repo until a work project uses it.
@@ -75,7 +75,7 @@ Every platform command runs inside the project folder. **Azure is tested with a 
 
 ```text
 track: code-fast
-why: code, 42 lines < 100
+why: code, 42 lines < 300
 ```
 
 `track` is one of `fast`, `notes`, `code-fast`, `detail`, `none` (no changes) or `?` (it cannot say; `why` names the problem and the exit code is still `0`). Rules, first match wins:
@@ -87,23 +87,25 @@ why: code, 42 lines < 100
 | - | no `origin/<main_branch>` | `?` | `no origin/<main>` |
 | - | no changed files | `none` | `no changes against origin/<main>` |
 | 2 | any changed file matches `code_pattern` (an ERE) and `--small` was given | `code-fast` | `code, --small` |
-| 2 | ... else added plus removed lines over **all** changed files are under `pr.fast_code_max_lines` | `code-fast` | `code, 42 lines < 100` |
-| 2 | ... else | `detail` | `code, 240 lines >= 100` |
+| 2 | ... else added plus removed lines over **all** changed files are under `pr.fast_code_max_lines` | `code-fast` | `code, 42 lines < 300` |
+| 2 | ... else | `detail` | `code, 340 lines >= 300` |
 | 3 | docs only, and a changed file starts with one of the space-separated prefixes in `pr.track.notes_paths` | `notes` | `docs only, <first file> is under <prefix>` |
 | 4 | else | `fast` | `docs only, no notes path` |
 
 Binary files count 0 lines. With `code_pattern` unset every change counts as docs and `why` says so. A non-numeric `pr.fast_code_max_lines` gives `track: ?`. A forced `pr.track` is checked first, so it answers even when `origin/<main>` is missing. Settings read (through the [settings module](../settings/README.md)): `pr.track`, `code_pattern`, `pr.fast_code_max_lines`, `pr.track.notes_paths`. `/open-pr` calls this command and passes `--small` when the change is small. Exit codes as for the other read commands.
 
+On the `detail` track (computed or forced) `track` prints a third line, `explainer: yes (<file> is code, not a test file)` or `explainer: no (<why>)`: `yes` when a changed file matches `code_pattern` and is not a test path, `no` for test-only or docs changes. A test path is a name glob from `pr.test_paths` matched on the file name, or a directory ending in `/` matched at any depth. `/open-pr` copies the line; `pr.explainer` decides what to do with it. No other track prints it.
+
 ## PR facts
 
-`repo-facts <path> pr [--no-fetch]` gives `/open-pr` its facts in one call: six lines, read-only, fetching like `summary` (`--no-fetch` skips it; a failed fetch adds a `fetch: failed (<why>)` line first).
+`repo-facts <path> pr [--no-fetch]` gives `/open-pr` its facts in one call: six lines (seven on the `detail` track, which adds the `explainer:` line), read-only, fetching like `summary` (`--no-fetch` skips it; a failed fetch adds a `fetch: failed (<why>)` line first).
 
 ```text
 branch: feature/x
 dirty: 0
 pushed: no (ahead 2)
 track: code-fast
-why: code, 42 lines < 100
+why: code, 42 lines < 300
 pr_state: open #12
 ```
 
@@ -112,13 +114,13 @@ pr_state: open #12
 | `branch` | as in the summary |
 | `dirty` | as in the summary |
 | `pushed` | `yes` when the branch has an upstream and is not ahead of it; else `no (no upstream)` or `no (ahead <n>)` |
-| `track`, `why` | exactly what [`track`](#track) prints (same code) |
+| `track`, `why`, and `explainer` on `detail` | exactly what [`track`](#track) prints (same code) |
 | `pr_state` | as in the summary, same adapter and failure lines |
 
 Exit codes as for the other read commands (`1` when no default branch is found).
 
 ## How to tell it's working
 
-- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, sets `<op>_command` lines in the fixture settings (no fake `gh` or `az`; the platform suite owns the adapter cases), and prints one `ok` or `FAIL` line per check (104 checks). It covers the summary lines, fetch and `--no-fetch`, the folder overrides run in, the overrides (with `<base>` and an unfilled template value), every failure line, the settings folder missing, `pr_state` (open, merged, none, closed counted as none, platform unavailable, detached HEAD, both adapters), and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch), the `hooks: off` line (no `.githooks/`, unset, set to `.githooks`, set to another path), `pr` (six lines in order, pushed none, yes and ahead, fetch and failed fetch, `--small` rejected, not a git repo, a closed-only PR counted as none), and `track` (each track, forced, invalid forced, `--small`, the 99 and 100 line edge, binary files, committed changes only, no changes, no `origin/<main>`, two output lines).
+- `sh skills/repo-facts/test.sh` builds throwaway repos in a temp folder, sets `<op>_command` lines in the fixture settings (no fake `gh` or `az`; the platform suite owns the adapter cases), and prints one `ok` or `FAIL` line per check (102 checks). It covers the summary lines, fetch and `--no-fetch`, the folder overrides run in, the overrides (with `<base>` and an unfilled template value), every failure line, the settings folder missing, `pr_state` (open, merged, none, closed counted as none, platform unavailable, detached HEAD, both adapters), and the default-branch rule (`origin/HEAD` set and missing, `main` before `master`, `master`, none, a `main_branch` mismatch), the `hooks: off` line (no `.githooks/`, unset, set to `.githooks`, set to another path), `pr` (six lines in order, the explainer line on detail, pushed none, yes and ahead, fetch and failed fetch, `--small` rejected, not a git repo, a closed-only PR counted as none), and `track` (each track, forced, invalid forced, `--small`, the 299 and 300 line edge, binary files, committed changes only, no changes, no `origin/<main>`, two output lines).
 - Mutation check, done when built: flipping the `track` rules one at a time (`--small` inverted, `<` to `<=`, notes prefix match, `pr.track` ignored, `none` to `fast`, lines counting added only) each fails a check; swapping `main` and `master` in the rule, or listing every remote branch as newer, each fails a check; so do putting `merged` before `open` in `pr_state`, or counting a closed PR as merged.
 - On a real repo: `sh skills/repo-facts/repo-facts.sh .` prints the summary in about 2 s.

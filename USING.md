@@ -22,7 +22,7 @@ The 21 modules of the [systems map](guides/systems-map.md#3-modules), each with 
 | Evidence | marker reader, trial files, weekly review | P1, P2 | in progress | - |
 | Hooks | `.githooks/` refusing `main`, private-terms pre-push | P1, P2 | partly live | - |
 | Repo map | `/map-repo` (optional): writes `docs/agents/repo-map.md`, the drift list and an audit table from `skills/map-repo/layout.tsv` | P2 | built, first runs pending | - |
-| Shipping | `pr-facts`, `ci-watch`, `sync-main`, Show / Ask | P3 | in progress: `pr-facts` and `sync-main` live (P3-b), `/start-session` and `/save-session` clean up after a merge; `/open-pr` watches CI in the background (`ci: pending (timed out after <m>m, no checks registered)` when none registered), fixes a red check up to `ship.ci_tries` times and records a `CI:` line (P3-c) | - |
+| Shipping | `pr-facts`, `ci-watch`, `sync-main`, Show / Ask | P3 | in progress: `pr-facts` and `sync-main` live (P3-b), `/start-session` and `/save-session` clean up after a merge; `/open-pr` watches CI in the background (`ci: pending (timed out after <m>m, no checks registered)` when none registered), fixes a red check up to `ship.ci_tries` times and records a `CI:` line (P3-c) | [shipping.md](guides/shipping.md) |
 | Refit and migrations | update path, migration files, v2 migration | P4 | not started | - |
 | Seeds | profile questions, seed files, placeholder scan | P4 | not started | - |
 | Routing | flow table, `flow` script, tiers, Scope block | P4 | not started | - |
