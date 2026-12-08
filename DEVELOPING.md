@@ -85,7 +85,7 @@ Each project records the toolbox commit it was set up from (`workflow_version` i
 
 - One folder per skill in `skills/<name>/SKILL.md`, with frontmatter `name`, `description`, `tier` (core/optional), and `needs` if it depends on anything.
 - Read `docs/agents/workflow-settings.md` first; refer to settings by name instead of hard-coding paths or org names. A new setting gets a row in [CUSTOMISING.md](CUSTOMISING.md) (and a line in `skills/settings/defaults.md` if it has a toolbox default; `sh skills/settings/test.sh` fails when a defaults key has no row).
-- `disable-model-invocation: true` for skills only you should start (session and log skills).
+- `disable-model-invocation: true` only for skills the agent must never start itself (`idea`, `setup-workflow`, `refit-workflow`). Every other skill is agent-callable; one that does something the owner must ask for (`end-session`, `day-log`, `vault-note`, thermo) opens its body with "Run this only when the owner asked for this step in this conversation." Where a skill points at a user-only skill, it says "ask the owner to type `/x`".
 - Keep it short: numbered steps, facts from git/the platform, never from memory.
 - Log the change in `CHANGELOG.md`; if it changes how you work, add a note in `docs/adr/`.
 

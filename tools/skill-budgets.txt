@@ -4,15 +4,15 @@
 # `budget: <skill> <old> -> <new>`; commit the lowered file. A skill missing here is added at its current count.
 # Raising a ceiling means editing this file by hand, and the PR must give the reason.
 # Expected warnings: skills/open-pr (trimmed after the lane that rewrites it merges), idea, setup-workflow and thermo-nuclear-code-quality-review are over 800 and stay so until trimmed.
-skills/day-log 397
-skills/end-session 756
+skills/day-log 392
+skills/end-session 753
 skills/idea 1054
-skills/map-repo 393
+skills/map-repo 391
 skills/open-pr 1196
 skills/pr-explainer 610
 skills/refit-workflow 756
-skills/save-session 613
-skills/setup-workflow 842
+skills/save-session 611
+skills/setup-workflow 838
 skills/start-session 618
-skills/thermo-nuclear-code-quality-review 2006
-skills/vault-note 285
+skills/thermo-nuclear-code-quality-review 1984
+skills/vault-note 280

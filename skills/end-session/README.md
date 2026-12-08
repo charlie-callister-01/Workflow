@@ -32,7 +32,7 @@ Needs POSIX `sh`, `git`, `awk`, `sed` and the sibling folders `branch-commit`, `
 
 ## Without session-facts, and the save step
 
-If the `session-facts` script folder is missing, read the session note (`workspace/sessions/<branch with / replaced by ->.md`) and `docs/LOG.md` by path, take `pr_state` from `repo-facts` (or `pr_list_command`), and write the LOG line and delete the note with plain `git`. `<main>` is the `main_branch:` line of the facts output (git's answer), never the `main_branch` setting. `save-session` is user-only until P3-j; then step 2 becomes a plain skill call.
+If the `session-facts` script folder is missing, read the session note (`workspace/sessions/<branch with / replaced by ->.md`) and `docs/LOG.md` by path, take `pr_state` from `repo-facts` (or `pr_list_command`), and write the LOG line and delete the note with plain `git`. `<main>` is the `main_branch:` line of the facts output (git's answer), never the `main_branch` setting. Step 2 calls `/save-session`.
 
 ## Phase close (step 6)
 
