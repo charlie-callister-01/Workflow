@@ -6,17 +6,16 @@
 - P3-h: everything else was already on main; its last piece (phase-close `/code-review max`) rode on the P3-e branch.
 
 ## Status and next
-Three pushed branches, no PRs yet, none reviewed:
-- `feature/p3-e-bookends-1` (Workflow, worktree `../Workflow-p3e`): `b14cc1d` P3-e, `75ef905` P3-h. `end-session/test.sh` 22/22, lint ok; `branch-commit/test.sh` stopped at the time limit (58 ok, 0 FAIL; CI runs it). Code PR: two reviewers, merge commit.
-- home `chore/p3-a-home-follow-up` (worktree `../home-p3a06`): P3-a ticket 06. All checks pass except `scripts/idea-test.sh`, which ran 30 min unconfirmed: `main-commit` is now ~5 s a call through `branch-commit` (policy subprocesses). That slows the `/idea` hook too; look at it before merging. Commit `3739665` is `wip(tests)`. It edits `scripts/idea-test.sh`, which conflicts with the uncommitted edits in the main home clone (branch `chore/ideas-2026-12-07-2`). `docs/LOG.md` is kept out of `main-commit` (folder-only); home did not turn on `private_terms_check`.
-- home `feature/p3-f-home-status` (worktree `../home-p3f`): P3-f home half, all three tests pass, real `status` run ok. `status` takes ~2 min (PR lookups): not the agreed "fast by default"; skip or cache PR lookups unless `--fetch`. Untested: inventory stale by commit date.
-Next: review and open PRs for the three branches (P3-e first), fixing ticket 06's `main-commit` speed and rerunning `idea-test.sh`; then the P3-f toolbox PR and P3-j once platform-depth merges; then P3-g (only P3 slice not grilled).
+- P3-e merged as Workflow PR #139 (with review fixes). Home ticket 06 merged as home PR #22 (`main-commit` ~4.2 s to 3.0 s per call); `idea-test.sh` full rerun after the last fixture fix is not done.
+- Home P3-f status branch is being rebased and PR'd in a separate lane. Toolbox branch `fix/branch-commit-speed` is in progress (`policy.sh` sourced once in `branch-commit`). P3-g is being grilled now.
+- This branch (docs only): the P3-f and P3-j decisions, opened as a PR.
+Next: P3-f toolbox PR and P3-j after the P3-c platform-depth pass merges; P3-g per its grill.
 
 ## Files and tree
-- All three lanes committed and pushed; worktrees kept. This branch has its own 2026-12-07 LOG line beside the other session's. Roadmap rows not yet updated (apply at PR time: P3-b done; P3-e, P3-h done; P3-f home half built; P4 Refit row gains the STATUS/HANDOFF migration; P3-f "markers due" moves to home).
+- All three lanes committed and pushed; worktrees kept. This branch has its own 2026-12-07 LOG line beside the other session's. Roadmap rows updated at PR time: P3-b done, P3-f in progress (home half built), P4 Refit row gains the STATUS/HANDOFF migration.
 
 ## Checks run
-Check: the three branches exist on origin (`git ls-remote --heads origin feature/p3-e-bookends-1`, and in home `chore/p3-a-home-follow-up`, `feature/p3-f-home-status`)
+Check: `git ls-remote --heads origin chore/p3-f-j-decisions` shows this branch
 
 ## Open questions
 - P3-a ticket 05 rollout in Workflow (`main_paths_file` with `docs/LOG.md append`, the real run pushing to main with admin bypass) is still undone; P3-e skips Workflow as a target until it is.
