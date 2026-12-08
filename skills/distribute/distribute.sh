@@ -327,11 +327,11 @@ main() {
   # lists installed skills to unlock in the copy. The source is never changed.
   : > "$work/unlock"
   if [ "$target" = home ]; then
-    pol="$(cd "$(dirname "$0")" && pwd)/../settings"
-    listed=""
-    if [ -f "$pol/policy.sh" ]; then
-      listed=$( POLICY_DIR=$pol; . "$pol/policy.sh"; policy_get "$to" skills.agent_callable ) || die "could not read skills.agent_callable"
-    fi
+    # policy.sh comes from the toolbox tree extracted above (the fixed ref), never from beside this script:
+    # copy-skills runs a temp copy of the script, which has no settings folder next to it.
+    pol="$work/main/skills/settings"
+    [ -f "$pol/policy.sh" ] || die "skills/settings/policy.sh is missing from the toolbox ref $ref; cannot read skills.agent_callable"
+    listed=$( POLICY_DIR=$pol; . "$pol/policy.sh"; policy_get "$to" skills.agent_callable ) || die "could not read skills.agent_callable"
     for name in $(printf '%s' "$listed" | tr ',' ' '); do
       case "$name" in */*|.|..|*[*?[]*) echo "distribute: warning: skills.agent_callable: ignoring bad name '$name'" >&2; continue ;; esac
       action=$(awk -F'\t' -v f="$name" '$2 == f { print $1; exit }' "$work/plan")

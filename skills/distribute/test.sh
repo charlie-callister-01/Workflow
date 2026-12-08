@@ -44,6 +44,8 @@ skill "$tb/skills/bravo" bravo optional
 skill "$tb/skills/glob" glob global
 mkdir -p "$tb/skills/shared"; echo "#!/bin/sh" > "$tb/skills/shared/shared.sh"; echo "# shared" > "$tb/skills/shared/README.md"
 mkdir -p "$tb/skills/distribute"; cp "$script" "$tb/skills/distribute/"
+sdir="$(dirname "$script")/../settings"   # home runs read policy.sh from the extracted toolbox, so the fixture carries it
+mkdir -p "$tb/skills/settings"; cp "$sdir/policy.sh" "$sdir/parse.awk" "$sdir/defaults.md" "$tb/skills/settings/"
 skill "$tb/beta/skills/alpha" alpha core "Beta body."
 mkdir -p "$tb/notes"; printf '# Upstream\n\n<!-- pin: mattpocock-skills %s -->\n' "$pin" > "$tb/notes/upstream.md"
 git_ -C "$tb" add -A && git_ -C "$tb" commit -qm toolbox && git_ -C "$tb" push -q origin main 2>/dev/null
@@ -212,6 +214,14 @@ check "empty setting changes nothing" '! hasre "^unlock:" && ! grep -q "warning:
 gu="$tmp/globalu"
 run --target global --to "$gu"
 check "global ignores the setting" '! hasre "^unlock:" && [ "$(cat "$tmp/rc")" = 0 ] && grep -q "^disable-model-invocation: true$" "$gu/globlock/SKILL.md" && ! grep -qxF "$owner_line" "$gu/globlock/SKILL.md"'
+
+# 11b. Run from a temp copy of the script (how home's copy-skills runs it): policy.sh comes from the
+# extracted toolbox, not from beside the script.
+tcopy="$tmp/distribute-copy.sh"; cp "$script" "$tcopy"
+homet="$tmp/homet"; mkdir -p "$homet"
+printf '# Home\n\n## Checks\n- skills.agent_callable: locka\n\n## Other\n' > "$homet/AGENTS.md"
+capture sh "$tcopy" --toolbox "$tb" --pocock "$pk" --target home --to "$homet"
+check "temp copy of the script: unlock still runs" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^unlock: locka$" && ! grep -q "^disable-model-invocation" "$homet/.agents/skills/locka/SKILL.md" && grep -qxF "$owner_line" "$homet/.agents/skills/locka/SKILL.md" && grep -q "^disable-model-invocation: true$" "$homet/.agents/skills/lockb/SKILL.md"'
 
 # 12. Usage errors.
 capture sh "$script" --target nowhere
