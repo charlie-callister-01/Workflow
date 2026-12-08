@@ -6,6 +6,8 @@ A shared script folder, not a skill: it has no `SKILL.md`, and other skills call
 sh skills/marker-reader/marker-reader.sh --header ~/.claude/projects/<repo-slug>/<session>.jsonl [...]
 ```
 
+Fixture test: `sh skills/marker-reader/test.sh`.
+
 It needs only POSIX `sh` and `awk`, both of which come with Git for Windows. It reads files and never writes them. Claude Code keeps transcripts for 30 days (`cleanupPeriodDays`), so read them before they are deleted.
 
 ## Columns (tab-separated)
@@ -24,6 +26,8 @@ It needs only POSIX `sh` and `awk`, both of which come with Git for Windows. It 
 | `start_calls`, `start_tokens` | calls and tokens from `/start-session` until the owner types again, when it is the first prompt (a `/clear` before it is fine); `-` otherwise. Subagents started in this window are not counted |
 | `start_context` | context left when that window ends (`input + cache_write + cache_read` of its last call): what every later call carries. P1-h Session note's pass marker |
 | `subagents`, `sub_tokens` | number of `subagents/agent-*.jsonl` files and their summed tokens |
+| `wall_min` | minutes from the first to the last message timestamp (whole minutes); `n/a` with no timestamps |
+| `active_min` | sum of the gaps between consecutive messages shorter than 5 minutes, in whole minutes: idle waits are left out, so it is closer to time worked than `wall_min`; `n/a` with no timestamps |
 
 Most of `tokens` is `cache_read`: every call re-reads the whole context from cache. That makes it a measure of how much context the session carried, not what it cost, because cache reads are billed far lower than fresh input. Compare like with like (same model and CLI version) and keep the four parts.
 

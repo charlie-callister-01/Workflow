@@ -19,6 +19,7 @@ Every later evaluation needs numbers from before it starts. Claude Code keeps tr
 3. **What the sweep reads.** Only home's transcript folder under `~/.claude/projects/` and those of home's worktrees. Other folders on the machine hold sessions outside this setup and are never read. A session started directly inside a project gets no row.
 4. **Where it lives.** `scripts/markers` in home (private, like `scripts/idea`), POSIX `sh`, calling the installed `.agents/skills/marker-reader/marker-reader.sh`; fixture test `scripts/markers-test.sh`.
 5. **The file.** `markers/<machine>.tsv` (lowercased hostname, as in `inbox/`), append-only, one row per session, tab-separated with a header row: the marker reader's columns in its order, then `project` and `flow`. `flow` is `n/a` until P4 Routing is live. Decision 09's "modules on", "skills used" and "peak context %" wait until a P5 trial needs them.
+   - Added 2026-12-08 (P3-g): the reader appends `wall_min` and `active_min` after `sub_tokens`, so home's `project` and `flow` now follow them ([reader README](../../../skills/marker-reader/README.md)).
 6. **Rows.**
    - The session id is the key: a session already in the file is never added again.
    - A transcript changed in the last 60 minutes is treated as still running and left for the next sweep. That includes the session running the sweep.
