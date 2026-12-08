@@ -12,7 +12,7 @@ skills/open-pr 1196
 skills/pr-explainer 610
 skills/refit-workflow 756
 skills/save-session 611
-skills/setup-workflow 838
+skills/setup-workflow 794
 skills/start-session 618
 skills/thermo-nuclear-code-quality-review 2017
 skills/vault-note 280
