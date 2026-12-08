@@ -12,8 +12,8 @@ The 21 modules of the [systems map](guides/systems-map.md#3-modules), each with 
 | Distribution | one plan-then-apply core behind `copy-skills` and the install scripts | P1 | live | - |
 | Session project | session skills act on one chosen repo | P1 | live | - |
 | Repo facts | what git and the platform know: branch, PRs, merged state, LOG tail | P1 | live | - |
-| Platform adapters | the github and azure adapters, chosen by `platform:` | P1 | live | - |
-| Settings | one resolver over settings, Checks lines and the defaults file | P1 | live | - |
+| Platform adapters | the github and azure adapters, chosen by `platform:`; overrides for every platform call, answers checked, a refusal is one `? (<why>)` line | P1 | live | - |
+| Settings | one resolver over settings, Checks lines and the defaults file; values are checked against their kind on read, and `settings.sh get` takes several keys | P1 | live | - |
 | Session bookends | session note, `/save-session`, `/end-session`, `docs/LOG.md` | P1, P3 | live, rework in P3 | [session-bookends.md](guides/session-bookends.md) |
 | Verification | `## Checks`, `Check:` lines, `## Verification` in PRs | P1, P2 | live | - |
 | Ideas | `/idea`, `inbox/` in home | P1 | live, batch in P2 | - |
@@ -22,7 +22,7 @@ The 21 modules of the [systems map](guides/systems-map.md#3-modules), each with 
 | Evidence | marker reader, trial files, weekly review | P1, P2 | in progress | - |
 | Hooks | `.githooks/` refusing `main`, private-terms pre-push | P1, P2 | partly live | - |
 | Repo map | `/map-repo` (optional): writes `docs/agents/repo-map.md`, the drift list and an audit table from `skills/map-repo/layout.tsv` | P2 | built, first runs pending | - |
-| Shipping | `pr-facts`, `ci-watch`, `sync-main`, Show / Ask | P3 | in progress: `pr-facts` and `sync-main` live (P3-b), `/start-session` and `/save-session` clean up after a merge; `/open-pr` watches CI in the background, fixes a red check up to `ship.ci_tries` times and records a `CI:` line (P3-c) | - |
+| Shipping | `pr-facts`, `ci-watch`, `sync-main`, Show / Ask | P3 | in progress: `pr-facts` and `sync-main` live (P3-b), `/start-session` and `/save-session` clean up after a merge; `/open-pr` watches CI in the background (`ci: pending (timed out after <m>m, no checks registered)` when none registered), fixes a red check up to `ship.ci_tries` times and records a `CI:` line (P3-c) | - |
 | Refit and migrations | update path, migration files, v2 migration | P4 | not started | - |
 | Seeds | profile questions, seed files, placeholder scan | P4 | not started | - |
 | Routing | flow table, `flow` script, tiers, Scope block | P4 | not started | - |

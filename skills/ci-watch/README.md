@@ -31,4 +31,4 @@ The defaults live in `skills/settings/defaults.md` (`## Shipping`); the script h
 
 ## Test
 
-`sh skills/ci-watch/test.sh` uses a fake `gh` and `az`.
+`sh skills/ci-watch/test.sh` sets `ci_command` and `settings` lines in a fixture project (no fake `gh` or `az`; only the platform suite fakes them, from `tools/fakes/`).

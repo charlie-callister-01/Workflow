@@ -49,4 +49,4 @@ The remote branch is never deleted: the platform does that on merge (GitHub's "d
 
 ## Test
 
-`sh skills/sync-main/test.sh`: fixture repos with a bare origin and a fake `gh` and `az` first on the PATH (github and azure cases, not-signed-in and missing-module refusals).
+`sh skills/sync-main/test.sh`: fixture repos with a bare origin and `pr_state_command` lines in their settings (no fake `gh` or `az`; the platform suite owns those cases): merged, open, none, garbage and failing answers, missing-module refusals.
