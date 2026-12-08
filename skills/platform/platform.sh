@@ -6,7 +6,7 @@
 #   sh platform.sh <path> signed_in                                  prints yes or no
 #   sh platform.sh <path> open_prs                                   prints "<number><TAB><title><TAB><branch>" rows
 #   sh platform.sh <path> pr_state <branch>                          prints "<open|merged|closed> #<n> <head-sha>" or "none"
-#   sh platform.sh <path> create <base> <head> <title> <body-file>   prints what the CLI prints (the PR's URL or id)
+#   sh platform.sh <path> create <base> <head> <title> <body-file>   prints the PR's URL or id (the first line with a URL, else the first line)
 #   sh platform.sh <path> ci_checks <pr>                             prints "<pass|fail|pending><TAB><name><TAB><link>" rows (none = no checks yet)
 #   sh platform.sh <path> ci_log <link>                              prints the last 30 lines of the failing run's log
 #   sh platform.sh <path> pr_edit <pr> <body-file>                   replaces the PR's body with the file; prints what the CLI prints
@@ -32,9 +32,9 @@ table='
 signed_in|0|-|-|-|cat|cat|no|gh auth status|az account show
 open_prs|0|pr_list_command|-|-|norm_open_prs|check_open_prs|yes|gh pr list|az repos pr list
 pr_state|1|pr_state_command|PR_BRANCH=1|-|cat|check_pr_state|yes|gh pr list|az repos pr list
-create|4|pr_command|PR_BASE=1 PR_TITLE=3 PR_FILE=4|title=PR_TITLE file=PR_FILE base=PR_BASE|cat|check_create|yes|gh pr create|az repos pr create
+create|4|pr_command|PR_BASE=1 PR_TITLE=3 PR_FILE=4|title=PR_TITLE file=PR_FILE base=PR_BASE|pick_create|check_create|yes|gh pr create|az repos pr create
 ci_checks|1|ci_command|PR_NUMBER=1|-|norm_ci_checks|check_ci_checks|yes|gh pr checks|az repos pr policy list
-ci_log|1|ci_log_command|PR_CHECK_LINK=1|-|last30|cat|yes|gh run view|az repos pr policy list
+ci_log|1|ci_log_command|PR_CHECK_LINK=1|-|last30|cat|yes|gh run view|az ci log
 pr_edit|2|pr_edit_command|PR_NUMBER=1 PR_FILE=2|-|cat|cat|yes|gh pr edit|az repos pr update
 '
 
@@ -86,10 +86,11 @@ resolve() {
 # --- output filters (named in the table) ---------------------------------------------------
 last30() { tail -n 30; }
 
-# ci_checks rows: state words of both platforms become pass, fail or pending.
+# ci_checks rows: state words of both platforms become pass, fail or pending; a 2-field row (status, name) gets an empty link.
 norm_ci_checks() {
   awk -F '\t' '
     { sub(/\r$/, "") } NF == 0 { next }
+    NF == 2 { $3 = "" }
     NF != 3 { print; next }
     { s = tolower($1)
       if (s ~ /^(success|skipped|skipping|neutral|stale|approved|notapplicable|pass)$/) w = "pass"
@@ -98,9 +99,9 @@ norm_ci_checks() {
       print w "\t" $2 "\t" $3 }'
 }
 
-# open_prs rows: "number<TAB>title<TAB>branch", refs/heads/ stripped (here, once); other lines pass as-is.
+# open_prs rows: "number<TAB>title<TAB>branch" (the first three fields of a row with three or more), refs/heads/ stripped (here, once); other lines pass as-is.
 norm_open_prs() {
-  awk -F '\t' '{ sub(/\r$/, "") } NF == 0 { next } NF == 3 { sub(/^refs\/heads\//, "", $3); print $1 "\t" $2 "\t" $3; next } { print }'
+  awk -F '\t' '{ sub(/\r$/, "") } NF == 0 { next } NF >= 3 { sub(/^refs\/heads\//, "", $3); print $1 "\t" $2 "\t" $3; next } { print }'
 }
 
 # --- output checks (named in the table): read the filtered answer, return 1 when it is malformed ---
@@ -113,8 +114,13 @@ check_open_prs() {
 check_ci_checks() {
   awk -F '\t' '{ sub(/\r$/, "") } !(NF == 3 && $1 ~ /^(pass|fail|pending)$/ && $2 != "") { bad = 1 } END { exit bad }'
 }
+# create has side effects: the PR exists once the CLI exits 0, so only "no answer at all" fails.
 check_create() {
-  awk 'NF { n++ } END { exit n != 1 }'
+  awk 'NF { n++ } END { exit !n }'
+}
+# create answer: the first line holding a URL, else the first non-empty line (azure's pr_command prints several).
+pick_create() {
+  awk '{ sub(/\r$/, "") } NF == 0 { next } !f { f = $0 } !u && index($0, "://") { u = $0 } END { if (u != "") print u; else if (f != "") print f }'
 }
 
 # pr_state rows "number<TAB>state[<TAB>sha]" newest first: the first open one, else the first
@@ -253,7 +259,7 @@ run() {
     exit 0
   fi
   if [ $code -eq 3 ] && grep -q '^? (' "$out"; then
-    first_line "$out"; rm -f "$out" "$err"; exit 3
+    grep -m1 '^? (' "$out" | tr -d '\r'; rm -f "$out" "$err"; exit 3
   fi
   why=$(first_line "$err")
   rm -f "$out" "$err"

@@ -242,6 +242,11 @@ settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: bogus"; run "$tr
 check "invalid pr.track: track ? with the settings module's reason" 'rc 0 && has "track: ?" && twhy "bad setting: pr.track must be fast, notes, code-fast or detail, got .bogus. (from settings)"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.fast_code_max_lines: many"; run "$trk" track
 check "non-numeric threshold: track ? with the settings module's reason" 'rc 0 && has "track: ?" && twhy "bad setting: pr.fast_code_max_lines must be a whole number, got .many. (from settings)"'
+# An older defaults.md without pr.fast_code_max_lines: empty value, track ? with the reason.
+mkdir -p "$tmp/tb3/skills"; cp -R "$(dirname "$script")/../settings" "$(dirname "$script")/../platform" "$(dirname "$script")" "$tmp/tb3/skills/"
+sed -i '/^- pr\.fast_code_max_lines:/d' "$tmp/tb3/skills/settings/defaults.md"
+settings "$trk" "$code_pat_line" "$notes_paths_line"; tbranch; tcommit src/app.sh 5; ( PATH="$base"; capture sh "$tmp/tb3/skills/repo-facts/repo-facts.sh" "$trk" track )
+check "empty pr.fast_code_max_lines: track ? with the no value reason" 'rc 0 && has "track: ?" && twhy "no value for pr.fast_code_max_lines; is skills/settings/defaults.md installed?"'
 settings "$trk" "pr.track.notes_paths: docs/adr/"; tbranch; tcommit src/app.sh 240; run "$trk" track
 check "no code_pattern: all counted as docs, said in why" 'has "track: fast" && twhy "no code_pattern set"'
 settings "$trk" "$code_pat_line" "$notes_paths_line"; git_ -C "$trk" update-ref -d refs/remotes/origin/main; run "$trk" track

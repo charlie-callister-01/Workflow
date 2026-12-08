@@ -51,6 +51,13 @@ settings "platform: github"
 ( PATH="$fake:$PATH"; capture sh "$tmp/tb/skills/ci-watch/ci-watch.sh" "$proj" 12 )
 check "empty ship.* value says the defaults were not found" 'rc 2 && grep -q "no value for ship.ci_watch" "$tmp/err" && grep -q "defaults.md" "$tmp/err"'
 
+# An older defaults.md without ship.ci_grace: the key has no kind, comes back empty, ci-watch refuses it.
+mkdir -p "$tmp/tb2/skills"; cp -R "$cwd/../settings" "$cwd/../platform" "$cwd" "$tmp/tb2/skills/"
+sed -i '/^- ship\.ci_grace:/d' "$tmp/tb2/skills/settings/defaults.md"
+settings "platform: github"
+( PATH="$fake:$PATH"; capture sh "$tmp/tb2/skills/ci-watch/ci-watch.sh" "$proj" 12 )
+check "empty ship.ci_grace (key missing from an older defaults.md) exits 2 with the no value line" 'rc 2 && grep -qxF "no value for ship.ci_grace; is skills/settings/defaults.md installed?" "$tmp/err"'
+
 settings "platform: github" "$O_CI" "$O_LOG"
 FAKE_CI='pass\tbuild\thttps://x/runs/5/job/1\npass\tdocs\t\n' run "$proj" 12
 check "pass: one line" 'rc 0 && [ "$(cat "$tmp/out")" = "ci: pass" ]'

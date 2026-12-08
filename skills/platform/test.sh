@@ -157,10 +157,26 @@ run "$proj" create main feature/x t "$tmp/body.md"
 check "pr_command printing nothing fails the create check" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command printed: nothing)" ]'
 settings "platform: github" "pr_command: printf 'one\ntwo\n'"
 run "$proj" create main feature/x t "$tmp/body.md"
-check "pr_command printing two lines fails the create check" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command printed: one)" ]'
-settings "platform: github" "pr_command: printf '\nhttps://x/pull/1\n\n'"
+check "create with several lines and no URL prints the first non-empty line (the PR exists: no shape failure)" 'rc 0 && [ "$(cat "$tmp/out")" = "one" ]'
+settings "platform: azure" "pr_command: printf 'Creating PR\nhttps://dev.azure.com/o/p/_git/r/pullrequest/42\n42\n'"
 run "$proj" create main feature/x t "$tmp/body.md"
-check "create allows blank lines around its one line" 'rc 0 && has "https://x/pull/1"'
+check "create with three lines prints the first line with a URL" 'rc 0 && [ "$(cat "$tmp/out")" = "https://dev.azure.com/o/p/_git/r/pullrequest/42" ]'
+settings "platform: github" "pr_command: printf '\n\n'"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "create with only blank lines fails the check" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command printed: nothing)" ]'
+check "azure ci_log label is az ci log" 'grep -q "^ci_log|.*|az ci log$" "$script"'
+settings "platform: github" "pr_command: echo partial; printf 'x\n' >&2; exit 3"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "exit 3 without a ? line is a failure with its reason" 'rc 3 && [ "$(cat "$tmp/out")" = "? (pr_command failed: x)" ]'
+settings "platform: github" "pr_command: echo noise; echo '? (second)'; echo '? (third)'; exit 3"
+run "$proj" create main feature/x t "$tmp/body.md"
+check "a pass-through refusal prints the first ? line, not the first line" 'rc 3 && [ "$(cat "$tmp/out")" = "? (second)" ]'
+settings "platform: github" "ci_command: printf 'SUCCESS\tunit\nfailure\te2e\n'"
+run "$proj" ci_checks 12
+check "ci_checks rows of two fields (status, name) get an empty link" 'rc 0 && has "$(printf "pass\tunit\t")" && has "$(printf "fail\te2e\t")"'
+settings "platform: github" "pr_list_command: printf '5\tTitle\trefs/heads/a\textra\n'"
+run "$proj" open_prs
+check "open_prs keeps the first three fields of a longer row" 'rc 0 && [ "$(cat "$tmp/out")" = "$(printf "5\tTitle\ta")" ]'
 
 # 4b. Output checks: one malformed-answer case per check; a failed check is exit 3 with the source and the first line.
 settings "platform: github" "pr_state_command: echo garbage"

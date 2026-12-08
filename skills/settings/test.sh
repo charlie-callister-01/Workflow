@@ -388,6 +388,17 @@ mkdir -p "$tmp/nodef"; cp "$sdir/settings.sh" "$sdir/policy.sh" "$sdir/parse.awk
 capture sh "$tmp/nodef/settings.sh" "$tmp/t" get ship.ci_watch
 check "typed: no value anywhere is exit 2 naming the key and defaults.md" 'rc 2 && grep -qxF "no value for ship.ci_watch; is skills/settings/defaults.md installed?" "$tmp/err"'
 
+# a declared key that resolves empty everywhere (an older defaults.md): a copy with ship.ci_grace's default blanked
+mkdir -p "$tmp/olddef"; cp "$sdir/settings.sh" "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/olddef/"
+sed 's/^- ship\.ci_grace: 90 /- ship.ci_grace:  /' "$sdir/defaults.md" > "$tmp/olddef/defaults.md"
+tset "platform: github"
+capture sh "$tmp/olddef/settings.sh" "$tmp/t" get ship.ci_grace
+check "typed: a declared key with no value anywhere is exit 2 naming the key" 'rc 2 && grep -qxF "no value for ship.ci_grace; is skills/settings/defaults.md installed?" "$tmp/err" && [ ! -s "$tmp/out" ]'
+capture sh "$tmp/olddef/settings.sh" "$tmp/t" get platform main_branch ci.skip_docs
+check "typed: keys without a kind still print empty (unset)" 'rc 0 && grep -qxF "main_branch:" "$tmp/out"'
+tset "ship.ci_tries: 99999999999999999999"; tbad "bounded number kind rejects more than 9 digits" ship.ci_tries "a whole number from 1 to 10" 99999999999999999999
+tset "ship.ci_grace: 99999999999999999999"; tbad "number kind rejects more than 9 digits" ship.ci_grace "a whole number" 99999999999999999999
+
 # multi-key get
 tset "ship.ci_watch: on" "platform: github"
 expect "multi: several keys print key: value lines in the order asked" "ship.ci_grace: 90

@@ -86,9 +86,13 @@ check_value() {
       case "$ck_kind" in n\ *) ck_range=${ck_kind#n }; ck_lo=${ck_range%%..*}; ck_hi=${ck_range#*..} ;; esac
       ck_what="a whole number"
       [ -z "$ck_lo" ] || ck_what="a whole number from $ck_lo to $ck_hi"
-      case "$ck_v" in *[!0-9]*) bad_setting "$ck_k" "$ck_what" "$ck_v" "$ck_s" ;; esac
-      if [ -n "$ck_lo" ] && { [ "$ck_v" -lt "$ck_lo" ] || [ "$ck_v" -gt "$ck_hi" ]; }; then
-        bad_setting "$ck_k" "$ck_what" "$ck_v" "$ck_s"
+      # More than 9 digits is refused before any comparison (it could overflow `test`).
+      case "$ck_v" in *[!0-9]* | ??????????*) bad_setting "$ck_k" "$ck_what" "$ck_v" "$ck_s" ;; esac
+      if [ -n "$ck_lo" ]; then
+        [ "$ck_v" -lt "$ck_lo" ] 2>/dev/null; ck_a=$?
+        [ "$ck_v" -gt "$ck_hi" ] 2>/dev/null; ck_b=$?
+        # status 0 = out of range on that side; 1 = in range; anything else = the test itself failed.
+        { [ "$ck_a" -eq 1 ] && [ "$ck_b" -eq 1 ]; } || bad_setting "$ck_k" "$ck_what" "$ck_v" "$ck_s"
       fi ;;
     *\|*)
       ck_ok=
@@ -106,18 +110,29 @@ check_value() {
 }
 
 # get_checked <key>: sets $got to "value<TAB>source" after the checks, or exits 2.
+# A key with no value anywhere is exit 2 when defaults.md is missing, or declares a kind for the key
+# without a placeholder default (an older defaults.md, say, with the default blanked); a key whose default
+# is a <...> placeholder (pr.track) or that declares no kind is simply unset.
+unset_ok() { # unset_ok <key>: success when defaults.md gives the key a <...> placeholder default
+  [ -f "$here/defaults.md" ] || return 1
+  awk -v k="$1" '
+    { l = $0; sub(/\r$/, "", l) }
+    index(l, "- " k ":") == 1 { v = substr(l, length(k) + 4); sub(/^[ \t]+/, "", v); found = (substr(v, 1, 1) == "<"); exit }
+    END { exit !found }' "$here/defaults.md"
+}
 get_checked() {
   r=$(policy_resolve "$1" "$flow")
   d=$(kind_of "$1")
+  kind=${d#declared"$tab"}
   if [ -z "$r" ]; then
-    if [ -z "$d" ] && [ ! -f "$here/defaults.md" ]; then
+    if [ ! -f "$here/defaults.md" ] || { [ -n "$kind" ] && ! unset_ok "$1"; }; then
       echo "no value for $1; is skills/settings/defaults.md installed?" >&2; exit 2
     fi
     got=
     return 0
   fi
   v=${r%"$tab"*} s=${r##*"$tab"}
-  check_value "$1" "$v" "$s" "${d#declared"$tab"}"
+  check_value "$1" "$v" "$s" "$kind"
   got=$r
 }
 
@@ -125,13 +140,17 @@ case "$cmd" in
   get)
     set -f
     # Check every key first so a bad one prints nothing; then print in the order asked.
-    for k in "$@"; do get_checked "$k"; done
+    # Each result is kept (checked_1, checked_2, ...) so nothing is resolved twice.
+    i=0
+    for k in "$@"; do
+      get_checked "$k"; i=$((i + 1)); eval "checked_$i=\$got"
+    done
     if [ "$#" -eq 1 ]; then
-      get_checked "$1"
-      [ -z "$got" ] || emit "$got" ""
+      [ -z "$checked_1" ] || emit "$checked_1" ""
     else
+      i=0
       for k in "$@"; do
-        get_checked "$k"
+        i=$((i + 1)); eval "got=\$checked_$i"
         [ -n "$got" ] || got="${tab}unset"
         emit "$got" "$k:"
       done

@@ -19,7 +19,7 @@ Each operation is one line of the table at the top of `platform.sh`: its argumen
 | `signed_in` | `yes` or `no` | none | | no |
 | `open_prs` | one `<number><TAB><title><TAB><branch>` row per open PR | `pr_list_command` | none | yes |
 | `pr_state <branch>` | `<open\|merged\|closed> #<n> <head-sha>` for the branch's newest PR (open first, then merged, then closed), or `none`. `<head-sha>` is `-` when unknown. Platform words never come out. | `pr_state_command` | `PR_BRANCH` | yes |
-| `create <base> <head> <title> <body-file>` | what the CLI prints: the new PR's URL (github) or id (azure) | `pr_command` | `PR_BASE`, `PR_TITLE`, `PR_FILE`; `<title>`, `<file>`, `<base>` in the command become quoted variables | yes |
+| `create <base> <head> <title> <body-file>` | the new PR's link or id: the first line holding a URL, else the first non-empty line (azure's `pr_command` prints several lines) | `pr_command` | `PR_BASE`, `PR_TITLE`, `PR_FILE`; `<title>`, `<file>`, `<base>` in the command become quoted variables | yes |
 | `ci_checks <pr>` | one `<pass\|fail\|pending><TAB><name><TAB><link>` row per check (none: no checks yet). github: `gh pr checks`; azure: the PR's build policies, the link is the run URL. Skipped, neutral and github `STALE` are `pass`; cancelled and azure `expired` are `fail`; unknown words stay `pending`. | `ci_command` | `PR_NUMBER` | yes |
 | `ci_log <link>` | at most the last 30 lines of the failing run's log. github: `gh run view <id> --log-failed`, the id from the link. azure: exit 3, `? (no log on azure)` | `ci_log_command` | `PR_CHECK_LINK` | yes |
 | `pr_edit <pr> <body-file>` | replaces the PR's body with the file's text; prints what the CLI prints | `pr_edit_command` | `PR_NUMBER`, `PR_FILE` | yes |
@@ -51,9 +51,9 @@ The runner judges every answer after the filter and before printing it. A failed
 | Operation | Check |
 |---|---|
 | `pr_state` | exactly one line: `open\|merged\|closed #<digits> <sha or ->`, or `none` |
-| `open_prs` | rows of `<digits><TAB><title><TAB><branch>` (none is fine); `refs/heads/` is stripped here, once |
-| `ci_checks` | rows of `<pass\|fail\|pending><TAB><name><TAB><link>` after normalising (none is fine); a row without three fields is not normalised and fails |
-| `create` | exactly one non-empty line (the PR's link or id); blank lines are ignored |
+| `open_prs` | rows of `<digits><TAB><title><TAB><branch>` (none is fine); `refs/heads/` is stripped here, once; a row with more than three fields keeps its first three |
+| `ci_checks` | rows of `<pass\|fail\|pending><TAB><name><TAB><link>` after normalising (none is fine); a two-field row (`<status><TAB><name>`) gets an empty link; any other row is not normalised and fails |
+| `create` | at least one non-empty line; any shape beyond that passes, because the PR already exists once the CLI exits 0 (a deliberate relaxation of "exactly one line") |
 | `pr_edit`, `ci_log`, `signed_in` | none: `pr_edit` counts by its exit code only |
 
 ## Not here

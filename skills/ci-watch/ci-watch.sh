@@ -37,6 +37,10 @@ ship=$(sh "$settings_sh" "$repo" get ship.ci_watch ship.ci_grace ship.ci_timeout
 mode=$(printf '%s\n' "$ship" | sed -n 's/^ship\.ci_watch: //p')
 grace=$(printf '%s\n' "$ship" | sed -n 's/^ship\.ci_grace: //p')
 timeout_min=$(printf '%s\n' "$ship" | sed -n 's/^ship\.ci_timeout: //p')
+# A key an older defaults.md lacks has no kind, so the settings module lets it through empty: refuse it here.
+for pair in ship.ci_watch:"$mode" ship.ci_grace:"$grace" ship.ci_timeout:"$timeout_min"; do
+  [ -n "${pair#*:}" ] || { echo "no value for ${pair%%:*}; is skills/settings/defaults.md installed?" >&2; exit 2; }
+done
 interval=${CI_WATCH_INTERVAL:-15}
 case "$interval" in ''|*[!0-9]*) echo "bad setting: CI_WATCH_INTERVAL must be a whole number of seconds, got '$interval'" >&2; exit 2 ;; esac
 
