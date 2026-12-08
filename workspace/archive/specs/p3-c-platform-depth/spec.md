@@ -1,7 +1,7 @@
 # P3-c Platform depth (architecture pass)
 
 Status: agreed 2026-12-07 (grilling, two rounds, 10 questions; see Grill notes)
-Roadmap: P3-c, the architecture pass its spec plans after ticket 04 ([P3-c spec](../p3-c-shipping-2/spec.md), "Tickets 02 and 03 notes" item 7). From: the architecture review of 2026-12-07 over `platform`, `ci-watch`, `sync-main`, `repo-facts`, `session-facts` and `settings`, read at `ae68368` (candidates 1-4). Depends on P3-c ticket 04 (with its review fix-ups, which add `pr_edit`) being merged.
+Roadmap: P3-c, the architecture pass its spec plans after ticket 04 ([P3-c spec](../../../specs/p3-c-shipping-2/spec.md), "Tickets 02 and 03 notes" item 7). From: the architecture review of 2026-12-07 over `platform`, `ci-watch`, `sync-main`, `repo-facts`, `session-facts` and `settings`, read at `ae68368` (candidates 1-4). Depends on P3-c ticket 04 (with its review fix-ups, which add `pr_edit`) being merged.
 
 ## Why
 
@@ -76,13 +76,13 @@ Because the module does not guarantee its answers, its callers each read them th
    - `[paths]`: space-separated path prefixes;
    - `[text]`: free text.
 
-   Every key carries a bracket; `skills/settings/test.sh` fails on a key without one. Unset (empty or `<...>`) always passes the check, and there is no `required` marker: every key that needs a value has a default. Defaults and kinds stay in `defaults.md` only ([0020](../../../docs/adr/0020-one-home-per-fact.md)); `CUSTOMISING.md` links there rather than repeating kinds. `parse.awk` already drops comments, so the hooks' parser copy is unchanged; the two `.githooks` copies of `defaults.md` stay byte-identical.
+   Every key carries a bracket; `skills/settings/test.sh` fails on a key without one. Unset (empty or `<...>`) always passes the check, and there is no `required` marker: every key that needs a value has a default. Defaults and kinds stay in `defaults.md` only ([0020](../../../../docs/adr/0020-one-home-per-fact.md)); `CUSTOMISING.md` links there rather than repeating kinds. `parse.awk` already drops comments, so the hooks' parser copy is unchanged; the two `.githooks` copies of `defaults.md` stay byte-identical.
 13. **The settings module checks on read.** A value that breaks its kind is exit 2 with `bad setting: <key> must be <kind>, got '<value>' (from <source>)`. A key with no value anywhere, defaults included, is exit 2 with `no value for <key>; is skills/settings/defaults.md installed?`. `settings.sh <path> get` with one key prints the bare value (today's callers unchanged); with several keys it prints `<key>: <value>` lines in the order asked, and any bad or missing value fails the whole call with exit 2 naming the first bad key, so `ci-watch` and `platform` read in one process per run, not one per key per poll.
 14. **Callers drop their own checks:** `ci-watch` (lines 35-43 at `ae68368`) and `repo-facts` (`pr.track`, `pr.fast_code_max_lines`, lines 136-154). `repo-facts` still prints `track: ?`, with the settings module's reason. Markdown skills that need a checked value (`/open-pr`'s `ship.*`) call `settings.sh get` the same way.
 
 ### Shape
 
-15. **`sh` only, two platform adapters plus overrides** ([0024](../../../docs/adr/0024-one-sh-body-shared-script-folders.md) unchanged). No third platform, no REST fallback, no `ps1` port.
+15. **`sh` only, two platform adapters plus overrides** ([0024](../../../../docs/adr/0024-one-sh-body-shared-script-folders.md) unchanged). No third platform, no REST fallback, no `ps1` port.
 16. **One branch, one PR:** `fix/p3-c-platform-depth`, one commit per ticket, merged with a merge commit (`skills/` change), so ticket commits stay bisectable. A ticket's suites pass before the next one starts.
 
 ## Tickets
