@@ -244,6 +244,32 @@ settings "platform: github"
 FAKE_AUTH=no run "$proj" ci_log "https://x/runs/5/job/1"
 check "ci_log signed out" 'rc 3 && has "? (gh not signed in)"'
 
+# 4c. pr_automerge <pr> <method>: github --auto, azure auto-complete, one "set" answer, override.
+run "$proj" pr_automerge 12; check "pr_automerge without a method is usage" 'rc 2'
+settings "platform: github"
+run "$proj" pr_automerge 12 squash
+check "github pr_automerge squash" 'rc 0 && [ "$(cat "$tmp/out")" = set ] && logged "gh [my-project] pr merge 12 --auto --squash"'
+run "$proj" pr_automerge 12 rebase
+check "github pr_automerge rebase" 'rc 0 && logged "gh [my-project] pr merge 12 --auto --rebase"'
+run "$proj" pr_automerge 12 merge
+check "github pr_automerge merge" 'rc 0 && logged "gh [my-project] pr merge 12 --auto --merge"'
+run "$proj" pr_automerge 12 fast
+check "github pr_automerge unknown method is refused, no CLI call" 'rc 3 && has "? (unknown merge method: fast)" && ! logged "pr merge"'
+FAKE_AUTH=no run "$proj" pr_automerge 12 squash
+check "pr_automerge not signed in" 'rc 3 && has "? (gh not signed in)" && ! logged "pr merge"'
+settings "platform: azure"
+run "$proj" pr_automerge 41 squash
+check "azure pr_automerge squash sets auto-complete" 'rc 0 && has set && logged "az [my-project] repos pr update --id 41 --auto-complete true --merge-strategy Squash"'
+run "$proj" pr_automerge 41 merge
+check "azure pr_automerge merge" 'rc 0 && logged "--merge-strategy NoFastForward"'
+run "$proj" pr_automerge 41 fast
+check "azure pr_automerge unknown method is refused" 'rc 3 && has "? (unknown merge method: fast)"'
+settings "platform: github" "pr_automerge_command: echo whatever; printf '%s|%s|%s\n' \"\$PR_NUMBER\" \"\$PR_METHOD\" \"\$(basename \"\$(pwd)\")\" > \"$tmp/merged\""
+FAKE_AUTH=no run "$proj" pr_automerge 12 squash
+check "pr_automerge_command replaces the adapter, gets PR_NUMBER and PR_METHOD, answer is set" 'rc 0 && [ "$(cat "$tmp/out")" = set ] && [ "$(cat "$tmp/merged")" = "12|squash|my-project" ] && [ ! -s "$log" ]'
+settings "platform: github" "pr_automerge_command: echo nope >&2; exit 1"
+run "$proj" pr_automerge 12 squash; check "failing pr_automerge_command" 'rc 3 && has "? (pr_automerge_command failed: nope)"'
+
 # 5. Platform problems.
 rm "$proj/docs/agents/workflow-settings.md"
 run "$proj" open_prs; check "no settings file" 'rc 3 && has "? (no docs/agents/workflow-settings.md)"'

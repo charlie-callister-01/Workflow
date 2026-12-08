@@ -23,6 +23,7 @@ Each operation is one line of the table at the top of `platform.sh`: its argumen
 | `ci_checks <pr>` | one `<pass\|fail\|pending><TAB><name><TAB><link>` row per check (none: no checks yet). github: `gh pr checks`; azure: the PR's build policies, the link is the run URL. Skipped, neutral and github `STALE` are `pass`; cancelled and azure `expired` are `fail`; unknown words stay `pending`. | `ci_command` | `PR_NUMBER` | yes |
 | `ci_log <link>` | at most the last 30 lines of the failing run's log. github: `gh run view <id> --log-failed`, the id from the link. azure: exit 3, `? (no log on azure)` | `ci_log_command` | `PR_CHECK_LINK` | yes |
 | `pr_edit <pr> <body-file>` | replaces the PR's body with the file's text; prints what the CLI prints | `pr_edit_command` | `PR_NUMBER`, `PR_FILE` | yes |
+| `pr_automerge <pr> <method>` | `set`. Turns on auto-merge; `<method>` is `squash`, `merge` or `rebase` (anything else: exit 3, `? (unknown merge method: <m>)`). github: `gh pr merge --auto --<method>`; azure: auto-complete with the matching merge strategy. The CLI's own words are dropped. | `pr_automerge_command` | `PR_NUMBER`, `PR_METHOD` | yes |
 
 ## Adapters
 
@@ -54,6 +55,7 @@ The runner judges every answer after the filter and before printing it. A failed
 | `open_prs` | rows of `<digits><TAB><title><TAB><branch>` (none is fine); `refs/heads/` is stripped here, once; a row with more than three fields keeps its first three |
 | `ci_checks` | rows of `<pass\|fail\|pending><TAB><name><TAB><link>` after normalising (none is fine); a two-field row (`<status><TAB><name>`) gets an empty link; any other row is not normalised and fails |
 | `create` | at least one non-empty line; any shape beyond that passes, because the PR already exists once the CLI exits 0 (a deliberate relaxation of "exactly one line") |
+| `pr_automerge` | exactly one line, `set` |
 | `pr_edit`, `ci_log`, `signed_in` | none: `pr_edit` counts by its exit code only |
 
 ## Not here
