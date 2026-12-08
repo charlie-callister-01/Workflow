@@ -3,6 +3,7 @@
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
 ## 2026-12-08
+- feat(platform): `pr_automerge <pr> <method>` operation (github `gh pr merge --auto`, azure auto-complete with a merge strategy) with a `pr_automerge_command` override and a one-word `set` answer check; P3-d ticket 02. Why: Show auto-merge for docs PRs must go through the platform table, not name `gh` or `az`.
 - fix(distribute): `skills.agent_callable` did nothing when `distribute.sh` ran from a temp copy (home's `copy-skills`), because `policy.sh` was looked up beside the script and a miss was silent; it is now read from `skills/settings/` of the extracted toolbox ref, and a ref without it stops the run. Why: the unlock must work the way home really runs distribute.
 - Trim `setup-workflow` to the 800-word budget (838 -> 794): the Pocock-replacement and `CLAUDE.md` pointer notes, the hooks sentence and the two refit hand-back clauses are shorter; no step, guard or script call changed. Why: the lint cap; the budget ratchets down to 794.
 - `/idea` trimmed from 1054 to 787 words: the propose subagent's brief (load list, table, ageing, outdated check) moves verbatim to `skills/idea/propose.md`, which step 1 hands to the subagent; no step dropped. Why: the skill was over its 800-word budget.
