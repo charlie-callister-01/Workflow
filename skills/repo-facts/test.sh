@@ -219,9 +219,9 @@ check "track code-fast: small code diff" 'has "track: code-fast" && twhy "code, 
 tbranch; tcommit src/app.sh 340; run "$trk" track
 check "track detail: big code diff" 'has "track: detail" && twhy "code, 340 lines >= 300"'
 tbranch; tcommit src/app.sh 299; run "$trk" track
-check "threshold: 99 lines is code-fast" 'has "track: code-fast" && twhy "code, 299 lines < 300"'
+check "threshold: 299 lines is code-fast" 'has "track: code-fast" && twhy "code, 299 lines < 300"'
 tbranch; tcommit src/app.sh 300; run "$trk" track
-check "threshold: 100 lines is detail" 'has "track: detail" && twhy "code, 300 lines >= 300"'
+check "threshold: 300 lines is detail" 'has "track: detail" && twhy "code, 300 lines >= 300"'
 tbranch; tcommit src/app.sh 5; tcommit docs/big.md 300; run "$trk" track
 check "lines count over all changed files, docs too" 'has "track: detail" && twhy "code, 305 lines >= 300"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.fast_code_max_lines: 50"; tbranch; tcommit src/app.sh 60; run "$trk" track
@@ -267,6 +267,8 @@ tbranch; tcommit docs/guide.md 3; run "$trk" track
 check "explainer: not printed on docs tracks" '! has "explainer:"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: detail"; tbranch; tcommit docs/guide.md 3; run "$trk" track
 check "explainer: no for a docs change forced to detail" 'has "explainer: no (no code changes)"'
+settings "$trk" "code_pattern: [" "$notes_paths_line" "pr.track: detail"; tbranch; tcommit src/app.sh 5; run "$trk" track
+check "explainer: forced detail with an invalid code_pattern is an error, not no code changes" 'has "track: detail" && has "explainer: ? (code_pattern is not a valid regex: [)" && ! has "no code changes"'
 # The script-branch idea: extensionless sh scripts under code_pattern are code.
 settings "$trk" "code_pattern: ^scripts/" "$notes_paths_line"; tbranch; tcommit scripts/idea 40; tcommit scripts/sweep 40; run "$trk" track
 check "script branch: extensionless sh scripts under code_pattern are code-fast" 'has "track: code-fast" && twhy "code, 80 lines < 300"'

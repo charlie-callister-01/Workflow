@@ -112,7 +112,7 @@ norm_open_prs() {
 check_pr_state() {
   awk '{ sub(/\r$/, "") } NR == 1 && ($0 == "none" || $0 ~ /^(open|merged|closed) #[0-9]+ [^ ]+$/) { ok = 1 } END { exit !(ok && NR == 1) }'
 }
-check_set() { awk '{ sub(/$/, "") } NR == 1 && $0 == "set" { ok = 1 } END { exit !(ok && NR == 1) }'; }
+check_set() { awk '{ sub(/\r$/, "") } NR == 1 && $0 == "set" { ok = 1 } END { exit !(ok && NR == 1) }'; }
 check_open_prs() {
   awk -F '\t' '{ sub(/\r$/, "") } !($1 ~ /^[0-9]+$/ && NF == 3 && $3 != "") { bad = 1 } END { exit bad }'
 }
