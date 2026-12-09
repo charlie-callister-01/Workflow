@@ -71,10 +71,10 @@ Check: `for f in settings repo-facts repos-registry session-facts branch-commit 
 
 ## Done when
 
-- [ ] No settings reader, branch rule or allow-list matching exists outside `policy.sh` (skills copy or installed copy). A grep for `sed -n "s/^- ` and `main_paths_file` in the hooks and for `workflow-settings` in `New-AzurePr.ps1` finds none.
+- [x] No settings reader, branch rule or allow-list matching exists outside `policy.sh` (skills copy or installed copy). A grep for `sed -n "s/^- ` and `main_paths_file` in the hooks and for `workflow-settings` in `New-AzurePr.ps1` finds none.
 - [ ] The hooks, `repo-facts` and `session-facts` name the same guarded branch for one fixture repo set up four ways: with `origin/HEAD`, with the setting only, with `main` only, and with nothing (refuse).
 - [ ] The Check above passes and its output is in the PR.
-- [ ] REFACTOR's hooks-copy, pre-push-merge and session-facts-main-guard Lows are marked fixed.
+- [x] REFACTOR's hooks-copy, pre-push-merge and session-facts-main-guard Lows are marked fixed (entries removed, ticket 05).
 
 ## Not doing
 

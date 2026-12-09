@@ -21,6 +21,7 @@ This repo is the toolbox itself, primed with its own workflow (preset `lite`).
 - code_pattern: ^(beta/)?(skills|tools|templates)/
 - private_terms_check: on
 - private_terms_file: ../home/private-terms.txt
+- main_paths_file: docs/agents/main-paths
 
 ## State files (preset lite)
 

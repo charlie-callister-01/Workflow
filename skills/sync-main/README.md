@@ -1,6 +1,6 @@
 # sync-main
 
-A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It cleans up after a session branch's PR has merged. Spec: [P3-b Shipping 1](../../workspace/specs/p3-b-shipping-1/spec.md), decisions 2-4 and 10.
+A shared script folder, not a skill: it has no `SKILL.md`, and other skills call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It cleans up after a session branch's PR has merged. Spec: [P3-b Shipping 1](../../workspace/archive/specs/p3-b-shipping-1/spec.md), decisions 2-4 and 10.
 
 Needs POSIX `sh`, `git`, `awk`, `sed` and the platform module `../platform/platform.sh` (which calls `gh` or `az`, so github and azure both work). It finds the main branch with `../settings/policy.sh guarded-branch`. A missing settings or platform module refuses (`refused: platform module not found: <path>`).
 

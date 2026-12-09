@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-09: P3 status check: P3-a ticket 05 rollout (Workflow opts in to `docs/LOG.md append` via `docs/agents/main-paths`, fixed REFACTOR Lows removed, done-when ticked; real `branch-commit` run after merge); P3-i marked done (#120); P3-b and P3-d specs archived; P3-g left: `open-pr` 1206 and `thermo-nuclear` 2017 words over 800; 17 stale worktrees and 2 leftover remote branches removed. Next: merge, then the P3-a real run.
+
 ## 2026-12-08: P3-d Shipping 3 built and merged (PR #153 Workflow), 13 inbox ideas routed (Workflow #152 merged, home #27 open); copy-skills run, roadmap row set to done, docs PR #154 opened via /open-pr (fast, Show, CI skipped); markers and machine-inventory run in home. Open: merge #154, real /open-pr run on code-fast and detail PRs.
 
 ## 2026-12-08: P3-c platform depth built and merged (#142): tickets 02-05 by Sonnet implementers via /implement-spec (03 and 04 in parallel), /code-review high's 3 important + 5 nits fixed, spec archived, roadmap row notes the pass; create check relaxed for azure, settings get takes --flow. Next: decide whether P3-c's row is done, then P3-d.

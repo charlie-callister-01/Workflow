@@ -76,16 +76,6 @@ Also seen on the run: `workspace/specs/p2-b-evidence/` is live and due for `work
 
 From the standards review of home's move onto the template hooks (home #18), filed by the first idea batch.
 
-### Low: the template hooks copy their settings and allow-list code
-
-- **Where:** `templates/.githooks/pre-commit` and `templates/.githooks/pre-push`.
-- **Problem:** both hooks carry the same `setting()` reader for `workflow-settings.md`, the same guarded-branch resolution (`origin/HEAD`, else `main_branch`, else `main`), the same `main_paths_file` load and prefix match, and the same refusal-message formatting. `pre-push` also runs two unrelated checks (guarded branch, private terms) in one ~100-line script.
-- **Why it matters:** a change to the settings format or the guard rule must be made twice, the same way, and every project carries both copies.
-- **Fix:** move the shared parts into one sourced helper next to the hooks (for example `.githooks/lib.sh`), copied with them by the installer; `githooks-test.sh` keeps covering both hooks unchanged.
-- **Size:** S
-- **Scheduled:** roadmap P3-a Refactor highs 2 (the architecture review found the hooks' rules also differ from `parse.awk` and `repo-facts`).
-- **Fixed:** P3-a Refactor highs 2 (both hooks now source the policy module's `policy.sh`, `parse.awk` and `defaults.md`); remove this entry when the PR merges.
-
 ## P2 architecture review (2026-12-04)
 
 `/improve-codebase-architecture` over the shared script folders. Candidates 1 and 2 are scheduled as roadmap P3-a, 5 in P3-c (fixed by P3-c platform depth; nothing of it is left to file), 3 and 4 in P4 Refit and migrations; only the unscheduled one is filed here.
@@ -117,22 +107,6 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Problem:** an empty paragraph in `save-session` makes `end-session` the baseline, so the missing one is never reported; if all three lose it the check passes.
 - **Why it matters:** the check that keeps the copies equal does not catch deletion.
 - **Fix:** report a missing paragraph as its own problem, with a test case. (Moot once P4 deletes the fallback prose.)
-- **Size:** XS
-
-### Low: pre-push skips merge commits' own changes
-
-- **Where:** `templates/.githooks/pre-push` line 71.
-- **Problem:** `git diff-tree -r` without `-m`/`--cc` prints nothing for a merge, so edits made while resolving a merge on the guarded branch pass the allow-list.
-- **Fix:** `--cc` (or `-m --first-parent`) and a merge case in `githooks-test.sh`. Fold into P3-a.
-- **Fixed:** P3-a Refactor highs 2 (`policy_check` reads a merge with `--cc`; merge cases in `githooks-test.sh`); remove this entry when the PR merges.
-- **Size:** XS
-
-### Low: session-facts' main guard is off when the main branch can't be found
-
-- **Where:** `skills/session-facts/session-facts.sh` line 245.
-- **Problem:** `default-branch` failing sets `main=-`, so `save` and `fold` would commit on a `develop` default without `origin/HEAD`.
-- **Fix:** die in `write_facts` when `default-branch` fails. Fold into P3-a's branch-policy module.
-- **Fixed:** P3-a Refactor highs 2 (`write_facts` dies when `default-branch` finds no main branch); remove this entry when the PR merges.
 - **Size:** XS
 
 ### Low: the toolbox hard-codes the owner's `../home` folder

@@ -1,7 +1,7 @@
 # P3-b Shipping 1
 
 Status: agreed 2026-12-07 (grilling, three rounds, 13 questions)
-Roadmap: P3-b. From: [decision 15](../../archive/maps/toolbox-roadmap/decisions/15-after-implementation.md#answer) points 6, 8 and 10, [decision 39](../../archive/maps/toolbox-roadmap/decisions/39-session-bookends.md), [0024](../../../docs/adr/0024-one-sh-body-shared-script-folders.md). Depends on P3-a (`policy.sh guarded-branch`).
+Roadmap: P3-b. From: [decision 15](../../maps/toolbox-roadmap/decisions/15-after-implementation.md#answer) points 6, 8 and 10, [decision 39](../../maps/toolbox-roadmap/decisions/39-session-bookends.md), [0024](../../../../docs/adr/0024-one-sh-body-shared-script-folders.md). Depends on P3-a (`policy.sh guarded-branch`).
 
 ## Why
 
