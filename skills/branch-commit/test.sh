@@ -189,6 +189,38 @@ suite() {
   check "remove: history is linear after the retry" "linear"
   S=$plain
 
+  # prepend: a newest-first LOG gets the line above the first "## " entry, under the header
+  mkenv
+  printf '# Log\n\nOne line per session, newest first.\n\n## 2026-01-02: older\n\n## 2026-01-01: oldest\n' > "$e/log.txt"
+  hand_commit docs/LOG.md "$e/log.txt" 'docs(log): header'; git -C "$c" push -q origin main 2> /dev/null
+  bc prepend docs/LOG.md '## 2026-01-03: new' -m 'docs(log): new'
+  check "prepend: line goes under the header, above the first entry, blank-line separated; append policy accepts it" "rc 0 && out_is pushed && [ \"\$(on_remote docs/LOG.md | tr '\n' '|')\" = '# Log||One line per session, newest first.||## 2026-01-03: new||## 2026-01-02: older||## 2026-01-01: oldest|' ]"
+  bc prepend docs/LOG.md 'x\y $HOME' -m 'docs(log): odd'
+  check "prepend: backslashes and dollars kept verbatim" "rc 0 && on_remote docs/LOG.md | grep -Fxq 'x\\y \$HOME'"
+  bc prepend README.md 'nope' -m 'x'
+  check "prepend: refused outside the allow-list" "rc 1 && grep -q 'refused' '$tmp/err'"
+  # a file with no "## " line: after the header, blank-line separated
+  mkenv
+  printf '# Log\n\nIntro.\n' > "$e/log.txt"
+  hand_commit docs/LOG.md "$e/log.txt" 'docs(log): header only'; git -C "$c" push -q origin main 2> /dev/null
+  bc prepend docs/LOG.md '## 2026-01-01: first' -m 'docs(log): first'
+  check "prepend: no entry yet, the line goes after the header" "rc 0 && out_is pushed && [ \"\$(on_remote docs/LOG.md | tr '\n' '|')\" = '# Log||Intro.||## 2026-01-01: first|' ]"
+  bc prepend inbox/new.md 'only' -m 'chore(inbox): new'
+  check "prepend: missing file is created" "rc 0 && [ \"\$(on_remote inbox/new.md)\" = only ]"
+
+  # prepend: a queued prepend is replayed as an insert at the top of origin's newer file
+  mkenv
+  clone_other
+  printf '# Log\n\n## 2026-01-01: old\n' > "$e/log.txt"
+  hand_commit docs/LOG.md "$e/log.txt" 'docs(log): header'; git -C "$c" push -q origin main 2> /dev/null
+  git -C "$e/other" pull -q origin main 2> /dev/null
+  mv "$r" "$e/away.git"
+  bc prepend docs/LOG.md '## 2026-01-02: queued on A' -m 'docs(log): A'
+  mv "$e/away.git" "$r"
+  other prepend docs/LOG.md '## 2026-01-02: pushed from B' -m 'docs(log): B'
+  bc push
+  check "diverged: queued prepend rebuilt at the top, B's line kept, none lost or doubled" "rc 0 && out_is pushed && linear && [ \"\$(on_remote docs/LOG.md | tr '\n' '|')\" = '# Log||## 2026-01-02: queued on A||## 2026-01-02: pushed from B||## 2026-01-01: old|' ]"
+
   # offline: queued, then push
   mkenv
   mv "$r" "$e/away.git"

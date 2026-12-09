@@ -13,8 +13,8 @@ One repo per call; the skill loops. `<words>` is the sentence with its tail, for
 Per repo, in order:
 
 1. No `docs/LOG.md` on the repo's main branch: `skipped (no docs/LOG.md)`; the file is never created.
-2. Append the line to the main branch with [`branch-commit`](../branch-commit/README.md). It runs the allow-list check, so it refuses unless the repo's `main_paths_file` has `docs/LOG.md append`.
-3. If that refused and `<pr-number>` is an open PR of the repo (read once through `repo-facts <path> prs`, so the platform module), append to that PR's branch instead. Skipped (`PR branch <b> has unpushed local commits`) when the local branch is ahead of `origin/<b>`, so someone's unpushed work is never pushed.
+2. Prepend the line (top of the newest-first LOG, above the first `## ` entry) on the main branch with [`branch-commit`](../branch-commit/README.md). It runs the allow-list check, so it refuses unless the repo's `main_paths_file` has `docs/LOG.md append`.
+3. If that refused and `<pr-number>` is an open PR of the repo (read once through `repo-facts <path> prs`, so the platform module), prepend to that PR's branch instead. Skipped (`PR branch <b> has unpushed local commits`) when the local branch is ahead of `origin/<b>`, so someone's unpushed work is never pushed.
 4. Otherwise `skipped (no main opt-in, no open PR)` (or `no PR number given`). It never opens a docs-only PR.
 
 It never checks anything out or switches a clone's branch. A worktree that has the target branch checked out is moved along with it by `branch-commit` (a two-way `read-tree`, so uncommitted edits survive unless they conflict); its warnings, such as "run git reset --keep", are passed on to stderr. The repo name in the output comes from the `origin` URL, falling back to the folder name. With the repo opted in but no local main branch, one is made from `origin/main`. A failed push keeps the commit on the local branch (`branch-commit` retries on its next push).
