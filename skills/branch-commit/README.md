@@ -1,6 +1,6 @@
 # branch-commit
 
-A shared script folder, not a skill: it has no `SKILL.md`, and other skills and scripts call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It commits one change to one file on a **named branch** of a repo and pushes it, without touching any working tree or the checked-out branch. It is the generalised body of a "commit straight to `main`" helper; callers that want a fixed folder policy (an inbox, a log) wrap it. Spec: [P3-a Refactor highs 2](../../workspace/specs/p3-a-refactor-highs-2/spec.md), ticket 04.
+A shared script folder, not a skill: it has no `SKILL.md`, and other skills and scripts call it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It commits one change to one file on a **named branch** of a repo and pushes it, without touching any working tree or the checked-out branch. It is the generalised body of a "commit straight to `main`" helper; callers that want a fixed folder policy (an inbox, a log) wrap it. Spec: [P3-a Refactor highs 2](../../workspace/archive/specs/p3-a-refactor-highs-2/spec.md), ticket 04.
 
 It needs POSIX `sh`, `git`, `awk` and `sed` (all part of Git for Windows) and the sibling settings module (`../settings/policy.sh`).
 
