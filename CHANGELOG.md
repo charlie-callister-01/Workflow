@@ -2,6 +2,9 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-09
+- repo-facts track: a moved file counts only its edited lines (rename detection), so a spec archived to workspace/archive/ no longer forces the detail track.
+
 ## 2026-12-08
 - P3-a Refactor highs 2 done: real run passed (`branch-commit append` onto `main` printed `pushed`; a LOG-line rewrite refused by pre-commit), spec archived to `workspace/archive/specs/p3-a-refactor-highs-2/`, roadmap row done.
 - P3-d review fixes: auto-merge needs track `fast` or `notes` even under a forced Show; `/open-pr` step 7 gives the body for every mode and track, and a missing `Check:` line is settled in the main session before the subagent handoff; `ci.skip_docs` note (docs PRs read `CI: skipped`, so `ship.automerge.docs` never fires for them) in the Shipping guide and CUSTOMISING; stale `repo-facts` README, test labels, working-from-home table and ADR 0015 brought up to date; `check_set` CR strip written as ``; `explainer:` reports an invalid `code_pattern` as an error on a forced `detail`. Why: review findings on P3-d.

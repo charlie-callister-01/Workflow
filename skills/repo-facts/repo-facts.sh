@@ -196,7 +196,8 @@ track() {
     track_read pr.fast_code_max_lines || return 0; max=$tr_v
     # a key an older defaults.md lacks has no kind, so the settings module lets it through empty
     [ -n "$max" ] || { say_track "?" "no value for pr.fast_code_max_lines; is skills/settings/defaults.md installed?"; return 0; }
-    lines=$(g diff --no-renames --numstat "origin/$tmain...HEAD" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
+    # -M: a moved file counts only its edited lines; the files= list above keeps --no-renames (old and new paths both matter)
+    lines=$(g diff -M --numstat "origin/$tmain...HEAD" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
     if [ -n "$small" ]; then say_track code-fast "code, --small"
     elif [ "$lines" -lt "$max" ]; then say_track code-fast "code, $lines lines < $max"
     else say_track detail "code, $lines lines >= $max"; explainer_line; fi

@@ -222,6 +222,14 @@ tbranch; tcommit src/app.sh 299; run "$trk" track
 check "threshold: 299 lines is code-fast" 'has "track: code-fast" && twhy "code, 299 lines < 300"'
 tbranch; tcommit src/app.sh 300; run "$trk" track
 check "threshold: 300 lines is detail" 'has "track: detail" && twhy "code, 300 lines >= 300"'
+# renames: a moved file counts only its edited lines (origin/main is pointed at a commit holding the big file, then put back)
+orig_main=$(git_ -C "$trk" rev-parse origin/main)
+tbranch; tcommit src/big.sh 400; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
+tbranch; mkdir -p "$trk/src/moved"; git_ -C "$trk" mv src/big.sh src/moved/big.sh; git_ -C "$trk" commit -qm move; run "$trk" track
+check "a pure move of a big code file is code-fast (0 lines)" 'has "track: code-fast" && twhy "code, 0 lines < 300"'
+sed -i '1s/.*/changed one/;2s/.*/changed two/' "$trk/src/moved/big.sh"; git_ -C "$trk" add -A; git_ -C "$trk" commit -qm edit; run "$trk" track
+check "a move with edits counts only the edited lines" 'has "track: code-fast" && twhy "code, 4 lines < 300"'
+git_ -C "$trk" update-ref refs/remotes/origin/main "$orig_main"
 tbranch; tcommit src/app.sh 5; tcommit docs/big.md 300; run "$trk" track
 check "lines count over all changed files, docs too" 'has "track: detail" && twhy "code, 305 lines >= 300"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.fast_code_max_lines: 50"; tbranch; tcommit src/app.sh 60; run "$trk" track
