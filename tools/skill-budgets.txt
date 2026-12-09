@@ -3,7 +3,7 @@
 # Ratchet: when a skill is shorter than its line, lint-skills rewrites the line to the lower count and prints
 # `budget: <skill> <old> -> <new>`; commit the lowered file. A skill missing here is added at its current count.
 # Raising a ceiling means editing this file by hand, and the PR must give the reason.
-# Expected warnings: idea, setup-workflow and thermo-nuclear-code-quality-review are over 800 and stay so until trimmed.
+# Expected warning: thermo-nuclear-code-quality-review stays over 800 by the owner's choice (vendored text kept, budget raised by hand in 447524b); not trimmed.
 skills/day-log 392
 skills/end-session 753
 skills/idea 787
