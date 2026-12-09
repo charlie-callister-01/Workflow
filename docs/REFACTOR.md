@@ -51,7 +51,7 @@ Three of the twelve findings were fixed with the backlog's first PR (the two `no
 
 ### Low: index `README.md` files outside `skills/` break the naming rule
 
-- **Where:** `beta/README.md`, `docs/adr/README.md`, `notes/README.md`, `workspace/research/README.md`, `examples/poreader/README.md`.
+- **Where:** `beta/README.md`, `docs/adr/README.md`, `notes/README.md`, `workspace/research/README.md`.
 - **Problem:** decision 43 point 6 allows UPPERCASE only for well-known root files and `docs/LOG.md`; `map-repo` already exempts `skills/**/README.md`.
 - **Fix:** either allow `README.md` as a folder index everywhere (a `map-repo` exemption plus a line in decision 43's successor ADR), or rename them. Allowing is the smaller change.
 - **Size:** S

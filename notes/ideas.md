@@ -46,7 +46,7 @@ Moved to the home repo's `inbox/` (P1-k, 2026-12-02): new ideas are captured the
 - [ ] **Shared-ticketing setups**: future setup variants that lean on shared ticketing (GitHub Issues, Azure Boards as the tracker) instead of local markdown. Ties to 41's optional platform routes (GitHub issues, DevOps work items).
 - [ ] ~~**My own Matt Pocock setup**: a skill that runs `setup-matt-pocock-skills` with my selections pre-chosen (issue tracker, labels, domain layout), offering e.g. GitHub Issues via his GitHub template. For now `setup-workflow` replaces it.~~ Dropped 2026-11-27: setup's one questionnaire with defaults (37) covers it.
 - [x] **Install script**: done as `tools/Install-Workflow.ps1` + `/setup-workflow` (2026-11-22).
-- [ ] **Test `refit-workflow` on a real existing repo**: PoReader first, in its own session.
+- [ ] **Test `refit-workflow` on a real existing repo**: the first real project, in its own session.
 - [ ] ~~**Update flow**: use `workflow_version` so `refit-workflow` can pull toolbox changes into primed repos.~~ Absorbed 2026-11-27 into roadmap ticket 23 (refit's update path and migrations).
 - [ ] ~~**Package as a plugin**: so skills update in one place instead of being copied.~~ Dropped 2026-11-24: decision 0009 (no plugin; home copies skills in, agent-agnostic).
 
