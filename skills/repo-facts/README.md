@@ -87,7 +87,7 @@ why: code, 42 lines < 300
 | - | no `origin/<main_branch>` | `?` | `no origin/<main>` |
 | - | no changed files | `none` | `no changes against origin/<main>` |
 | 2 | any changed file matches `code_pattern` (an ERE) and `--small` was given | `code-fast` | `code, --small` |
-| 2 | ... else added plus removed lines over **all** changed files (renames detected, so a moved file counts only its edited lines) are under `pr.fast_code_max_lines` | `code-fast` | `code, 42 lines < 300` |
+| 2 | ... else added plus removed lines over **all** changed files (renames detected: a move counts only its edited lines unless it crosses `code_pattern`; past git's rename limit moves count in full) are under `pr.fast_code_max_lines` | `code-fast` | `code, 42 lines < 300` |
 | 2 | ... else | `detail` | `code, 340 lines >= 300` |
 | 3 | docs only, and a changed file starts with one of the space-separated prefixes in `pr.track.notes_paths` | `notes` | `docs only, <first file> is under <prefix>` |
 | 4 | else | `fast` | `docs only, no notes path` |
