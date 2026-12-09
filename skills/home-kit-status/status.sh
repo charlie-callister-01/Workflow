@@ -1,0 +1,202 @@
+#!/bin/sh
+# status (the home kit body; a home's scripts/status is a thin caller): one table over every repo in the registry (home included): last LOG line (date and gist),
+# open PRs, next step, ideas waiting in the inbox, and live sessions. Printed and written to STATUS.md
+# at home's root (gitignored). Fast by default: no network (no fetch, no gh PR lookups). Open PRs then come
+# from the cache .status-prs (gitignored, written by --fetch), shown as `N (age)`, or `-` when there is none.
+# --fetch fetches every repo, looks PRs up with gh and refreshes the cache (slow: a minute or two).
+# Usage: sh status.sh --home <home> [--fetch]   (--home first: the home repo, its AGENTS.md registry, docs, STATUS.md; the default makes no network call)
+# Next step: the session note's `Next:` line for the clone's current branch, else the LOG line's `Next:` text.
+# Live sessions: worktrees and branches (local or origin/) that hold workspace/sessions/<branch>.md.
+# Reads LOG and notes by path (session-facts' own fallback): session-facts would run a PR query per repo.
+# Cheap by design: per repo 3 git calls + one cat-file --batch-check + two awks; ideas via one `idea --count` (IDEA_NO_SYNC=1 unless --fetch).
+# Never writes to any repo; the only files written are home's STATUS.md and .status-prs (--fetch only). A missing clone gets `-` cells;
+# a failed PR lookup or idea count gives `?`, never an abort.
+# Env (tests): STATUS_REGISTRY_FILE (a registry list output), STATUS_REPO_FACTS (a repo-facts stand-in),
+# STATUS_IDEA_CMD (a script printing `inbox: <short> <n> · ...`), STATUS_OUT (output file instead of STATUS.md),
+# STATUS_PR_CACHE (cache file instead of home/.status-prs; lines `<repo name><TAB><prs><TAB><epoch>`).
+# Registry paths are relative to home's AGENTS.md; a worktree beside the main clone resolves them the
+# same way. Sibling kit folders (repos-registry, repo-facts) are found beside this folder, never from the home.
+# Exit: 0 done, 1 bad use, 2 registry failure.
+set -u
+export MSYS_NO_PATHCONV=1 GIT_TERMINAL_PROMPT=0
+winpwd() { pwd -W 2>/dev/null || pwd; }
+me=$(cd "$(dirname "$0")" && winpwd)
+kitskills=$(cd "$me/.." && winpwd)
+[ "${1:-}" = --home ] && [ -n "${2:-}" ] || { echo "status: usage: status.sh --home <home> [--fetch]" >&2; exit 1; }
+home=$(cd "$2" && winpwd) || { echo "status: no such home: $2" >&2; exit 1; }
+shift 2
+tmpd=$(mktemp -d) && tmpd=$(cd "$tmpd" && winpwd) || exit 2
+trap 'rm -rf "$tmpd"' EXIT
+trap 'exit 130' INT TERM
+
+fetch=
+for a in "$@"; do
+  case $a in --fetch) fetch=1 ;; *) echo "status: unknown argument $a" >&2; echo "usage: status.sh --home <home> [--fetch]" >&2; exit 1 ;; esac
+done
+
+skills=$kitskills
+facts=${STATUS_REPO_FACTS:-$skills/repo-facts/repo-facts.sh}
+out=${STATUS_OUT:-$home/STATUS.md}
+cache=${STATUS_PR_CACHE:-$home/.status-prs}
+newcache=$tmpd/newcache; : > "$newcache"; now=$(date +%s)
+
+reg=$tmpd/reg
+if [ -n "${STATUS_REGISTRY_FILE:-}" ]; then
+  cat "$STATUS_REGISTRY_FILE" > "$reg" 2> "$tmpd/regerr"
+else
+  (unset MSYS_NO_PATHCONV; sh "$skills/repos-registry/repos-registry.sh" list "$home/AGENTS.md") > "$reg" 2> "$tmpd/regerr"
+fi || { echo "status: registry: $(cat "$tmpd/regerr")" >&2; exit 2; }
+
+# idea counts: "inbox: h 1 · k 1 · wf 2 · ? 1" -> one "<short> <n>" line each. Counted by `idea --count`
+# (one parser); by default it counts local main without syncing (IDEA_NO_SYNC) and reuses our registry list.
+ideas=$tmpd/ideas; : > "$ideas"; ideas_ok=
+if [ -n "${STATUS_IDEA_CMD:-}" ]; then ic=$(sh "$STATUS_IDEA_CMD" 2> /dev/null) && ideas_ok=1
+else
+  if [ -n "$fetch" ]; then nosync=; else nosync=1; fi
+  ic=$(IDEA_NO_SYNC=$nosync IDEA_REGISTRY_FILE="$reg" sh "$home/scripts/idea" --count 2> /dev/null) && ideas_ok=1
+fi
+[ -z "$ideas_ok" ] || printf '%s\n' "${ic#inbox:}" | tr -d '\r' | awk '{ n = split($0, a, " · "); for (i = 1; i <= n; i++) { sub(/^ +/, "", a[i]); if (a[i] != "") print a[i] } }' > "$ideas"
+
+rows=$tmpd/rows
+printf 'repo\tlast LOG line\topen PRs\tnext step\tideas\tlive sessions\n' > "$rows"
+
+# Per repo: 3 git calls (toplevel+branch, worktrees, refs), awk A (branch list, probes), one cat-file
+# --batch-check, and one awk (P) that parses the settings, LOG, note, cache and idea counts into the row.
+awk_a='
+  { sub(/\r$/, "") }
+  FILENAME == ARGV[1] {
+    if ($0 ~ /^worktree /) w = substr($0, 10)
+    if ($0 ~ /^branch refs\/heads\//) { b = substr($0, 19); print b "\t" w > wtsf; add(b) }
+    next }
+  /^refs\/heads\// { add(substr($0, 12)); next }
+  /^refs\/remotes\/origin\// { b = substr($0, 21); if (b != "HEAD") add(b) }
+  function add(b,   f) {
+    if (b in seen) return
+    seen[b] = 1; print b > brsf
+    f = b; gsub("/", "-", f); f = "workspace/sessions/" f ".md"
+    print "refs/heads/" b ":" f; print "refs/remotes/origin/" b ":" f }'
+awk_p='
+  function trunc(s, n) { return length(s) > n ? substr(s, 1, n - 3) "..." : s }
+  function cell(s) { gsub(/[\t|\r]/, " ", s); return s }
+  function rd(f,   l, r) { r = ""; if ((getline l < f) > 0) r = l; close(f); return r }
+  BEGIN {
+    # settings: log_file, main_branch
+    lf = "docs/LOG.md"; mainb = "main"
+    while ((getline l < (g "/docs/agents/workflow-settings.md")) > 0) {
+      sub(/\r$/, "", l)
+      if (l ~ /^- log_file: */) { v = l; sub(/^- log_file: */, "", v); sub(/[ #].*/, "", v); if (!lfs) { lfs = 1; if (v != "") lf = v } }
+      if (l ~ /^- main_branch: */) { v = l; sub(/^- main_branch: */, "", v); sub(/[ #].*/, "", v); if (!mbs) { mbs = 1; if (v != "") mainb = v } }
+    }
+    close(g "/docs/agents/workflow-settings.md")
+    # last LOG line
+    line = ""
+    while ((getline l < (g "/" lf)) > 0) { sub(/\r$/, "", l); if (l ~ /^## /) { line = substr(l, 4); break } }
+    close(g "/" lf)
+    date = "-"; gist = "-"; lognext = ""
+    if (line != "") {
+      body = line
+      if (match(line, /^[0-9][0-9-]*/)) {
+        date = substr(line, 1, RLENGTH); r = substr(line, RLENGTH + 1)
+        if (match(r, /^ \([^)]*\)/)) r = substr(r, RLENGTH + 1)
+        if (match(r, /^: */)) body = substr(r, RLENGTH + 1)
+      }
+      i = index(body, "Next: ")
+      if (i > 0) { lognext = substr(body, i + 6); body = substr(body, 1, i - 1) }
+      sub(/ +$/, "", body); gist = trunc(body, 60)
+    }
+    # next step: current branch note, else the LOG line
+    next_ = ""
+    if (branch != "") {
+      s = branch; gsub("/", "-", s)
+      while ((getline l < (g "/workspace/sessions/" s ".md")) > 0) { sub(/\r$/, "", l); if (l ~ /^Next: */) { sub(/^Next: */, "", l); next_ = l; break } }
+      close(g "/workspace/sessions/" s ".md")
+    }
+    if (next_ == "") next_ = lognext
+    if (next_ == "") next_ = "-"
+    next_ = trunc(next_, 70)
+    # open PRs
+    if (prs == "") {
+      prs = "-"
+      while ((getline l < cache) > 0) {
+        sub(/\r$/, "", l); split(l, c, "\t")
+        if (c[1] == name) {
+          age = now - c[3]; if (age < 0) age = 0
+          ag = age < 3600 ? int(age / 60) "m" : age < 172800 ? int(age / 3600) "h" : int(age / 86400) "d"
+          prs = c[2] " (" ag " old)"; break
+        }
+      }
+      close(cache)
+    }
+    # ideas
+    n = ""
+    while ((getline l < ideasf) > 0) { split(l, c, " "); if (c[1] == short || c[1] == name || c[1] == hk) { n = c[2]; break } }
+    close(ideasf)
+    if (!ideas_ok) n = "?"; else if (n == "") n = 0
+    # live sessions: branches (local or origin) holding a session note; worktrees marked wt
+    while ((getline l < wtsf) > 0) { split(l, c, "\t"); wt[c[1]] = c[2] }
+    m = 0
+    while ((getline l < brsf) > 0) { sub(/$/, "", l); pos[l] = ++q; if (l != "HEAD" && l != mainb && l != "") br[++m] = l }
+    close(brsf); close(wtsf); close(chkf)
+    k = 0
+    while ((getline l < chkf) > 0) { sub(/\r$/, "", l); has[++k] = (l !~ / missing$/) }
+    # sort branches (the probes in chk follow the file order, so keep the index)
+    for (i = 1; i <= m; i++) idx[i] = i
+    for (i = 2; i <= m; i++) { v = idx[i]; j = i - 1; while (j >= 1 && br[idx[j]] > br[v]) { idx[j + 1] = idx[j]; j-- } idx[j + 1] = v }
+    cnt = 0; live = ""
+    for (i = 1; i <= m; i++) {
+      b = br[idx[i]]; p = pos[b]; h = has[2 * p - 1] || has[2 * p]
+      if (!h && (b in wt)) { s = b; gsub("/", "-", s); f = wt[b] "/workspace/sessions/" s ".md"; if ((getline x < f) >= 0) h = 1; close(f) }
+      if (!h) continue
+      cnt++; live = live (cnt > 1 ? ", " : "") b ((b in wt) ? " (wt)" : "")
+    }
+    live = cnt > 0 ? cnt ": " live : "-"
+    printf "%s\t%s %s\t%s\t%s\t%s\t%s\n", label, date, cell(gist), prs, cell(next_), n, cell(live)
+  }'
+
+sed 's/\r$//' "$reg" | while IFS="$(printf '\t')" read -r name path url kind what short; do
+  [ -n "$name" ] || continue
+  label=$name
+  [ -z "${short:-}" ] || [ "$short" = - ] || label="$name ($short)"
+  gpath=$(cygpath -m "$path" 2> /dev/null) || gpath=$path
+  if ! git -C "$gpath" rev-parse --show-toplevel --abbrev-ref HEAD > "$tmpd/tb" 2> /dev/null; then
+    printf '%s\t-\t-\t-\t-\t-\n' "$label" >> "$rows"; continue
+  fi
+  { IFS= read -r top; IFS= read -r branch; } < "$tmpd/tb"
+  top=$(printf '%s' "$top" | tr -d '\r'); [ "$branch" != HEAD ] || branch=
+  branch=$(printf '%s' "$branch" | tr -d '\r')
+  [ -z "$fetch" ] || git -C "$gpath" fetch --quiet > /dev/null 2>&1 || true
+
+  # open PRs: only --fetch asks gh (and refreshes the cache); the default run reads the cache in awk P
+  prs=
+  if [ -n "$fetch" ]; then
+    prs='?'
+    old=$(awk -F'\t' -v n="$name" '$1 == n { print $2 "\t" $3; exit }' "$cache" 2> /dev/null | tr -d '\r')
+    if p=$(unset MSYS_NO_PATHCONV; sh "$facts" "$gpath" prs 2> /dev/null < /dev/null); then
+      v=$(printf '%s\n' "$p" | sed -n 's/^prs: *\([0-9][0-9]*\).*/\1/p' | head -n 1)
+      if [ -n "$v" ]; then prs=$v; printf '%s\t%s\t%s\n' "$name" "$v" "$now" >> "$newcache"; fi
+    fi
+    # a failed lookup keeps the repo's old cache entry for the next default run
+    [ "$prs" != '?' ] || [ -z "$old" ] || printf '%s\t%s\n' "$name" "$old" >> "$newcache"
+  fi
+
+  # the count is keyed by short name; home may be keyed `home` (its registry name in a worktree differs)
+  hk=-; [ "$top" != "$home" ] || hk=home
+
+  git -C "$gpath" worktree list --porcelain > "$tmpd/wtraw" 2> /dev/null
+  git -C "$gpath" for-each-ref --format='%(refname)' refs/heads refs/remotes/origin > "$tmpd/refs" 2> /dev/null
+  awk -v wtsf="$tmpd/wts" -v brsf="$tmpd/brs" "$awk_a" "$tmpd/wtraw" "$tmpd/refs" 2> /dev/null > "$tmpd/probes"
+  : >> "$tmpd/wts"; : >> "$tmpd/brs"
+  git -C "$gpath" cat-file --batch-check < "$tmpd/probes" 2> /dev/null > "$tmpd/chk"
+  awk -v g="$gpath" -v label="$label" -v name="$name" -v short="${short:--}" -v hk="$hk" -v branch="$branch" \
+    -v prs="$prs" -v cache="$cache" -v now="$now" -v ideasf="$ideas" -v ideas_ok="${ideas_ok:-0}" \
+    -v wtsf="$tmpd/wts" -v brsf="$tmpd/brs" -v chkf="$tmpd/chk" "$awk_p" >> "$rows"
+  rm -f "$tmpd/wts" "$tmpd/brs"
+done
+
+# markdown table
+awk -F'\t' '
+  NR == 1 { line = "|"; sep = "|"; for (i = 1; i <= NF; i++) { line = line " " $i " |"; sep = sep " --- |" } print line; print sep; next }
+  { line = "|"; for (i = 1; i <= NF; i++) line = line " " $i " |"; print line }' "$rows" > "$tmpd/table"
+cat "$tmpd/table"
+cp "$tmpd/table" "$out" 2> /dev/null || { echo "status: cannot write $out" >&2; exit 2; }
+[ -z "$fetch" ] || cp "$newcache" "$cache" 2> /dev/null || echo "status: cannot write $cache" >&2
