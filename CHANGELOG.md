@@ -7,6 +7,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 - `branch-commit prepend` (new op): puts a LOG line at the top of the newest-first `docs/LOG.md`, above the first `## ` entry, and replays as an insert after origin moves; `/end-session`'s other-repo LOG lines use it (they landed at the bottom with `append`).
 - Home kit begins: `skills/home-kit-main-commit` (the `main-commit` body, taking the home path with `--home`) as a shared script folder, with its moved fixture test, a `distribute` plan check and roadmap row P3-k; home keeps a thin caller.
 - Home kit grows: `skills/home-kit-idea` (the `idea` body and the `claude-idea` prompt hook, taking the home path with `--home`) with their moved fixture tests; home keeps thin callers.
+- Home kit grows again: `skills/home-kit-status` and `skills/home-kit-sweep` (the read-only `status` and `sweep` tables, taking the home path with `--home`) with their moved fixture tests; home keeps thin callers.
 - P3-g Token trimming done: markers before/after shows median start context 55.9k -> 49.6k (-11%).
 - P3-d real /open-pr runs done: code-fast (#157) and detail (#158); roadmap row updated.
 - repo-facts track: a moved file counts only its edited lines (rename detection), so a spec archived to workspace/archive/ no longer forces the detail track.
