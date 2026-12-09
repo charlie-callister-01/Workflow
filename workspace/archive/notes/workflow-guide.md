@@ -1,6 +1,6 @@
 # Workflow Guide
 
-How work flows from an idea to `main`, which skill does what, where every file lives, and how agents keep their context small. First written for the PoReader project (2026-11-20, preset `full`, platform `azure`); kept here as the starting point. A project's `CLAUDE.md` is what agents follow; this is the human map of it.
+How work flows from an idea to `main`, which skill does what, where every file lives, and how agents keep their context small. First written for one real project (2026-11-20, preset `full`, platform `azure`); kept here as the starting point. A project's `CLAUDE.md` is what agents follow; this is the human map of it.
 
 > **The short version.** **Start** with `/start-session`. **Think** with `/grill-with-docs`. **Plan** with `/to-spec` and `/to-tickets`. **Build** with `/implement`. **Check** with `/code-review`. **Ship** with `/open-pr`. **Close** with `/end-session`. At the end of the day, `/day-log`.
 

@@ -2,7 +2,7 @@
 
 My toolbox for software development with AI agents: skills, project templates, presets for different ways of working, and my research and notes on how to work better. One repo I improve over time, and copy into every project I work on.
 
-It started as the workflow of one real project (`examples/poreader/`) and is built around [Matt Pocock's skills](https://github.com/mattpocock/skills). Nothing here is final.
+It started as the workflow of one real project and is built around [Matt Pocock's skills](https://github.com/mattpocock/skills). Nothing here is final.
 
 ## Where to start
 
@@ -105,7 +105,6 @@ presets/           full, fast-lane, lite, team (later)
 platforms/         github, azure
 tools/             install scripts and PR helpers
 beta/              full copies of files on trial (see notes/trials.md)
-examples/          poreader: the project this came from
 notes/             ideas, trials, v1
 guides/            module guides and the systems map
 workspace/         agent workspace: the roadmap, research, maps and specs, archive

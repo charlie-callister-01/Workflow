@@ -1,6 +1,6 @@
 # Preset: full
 
-For: a multi-week project with phases, where context has to survive many sessions. This is how PoReader runs (`examples/poreader/`).
+For: a multi-week project with phases, where context has to survive many sessions. This is how the first real project ran.
 
 ## Project start (once; exploring)
 
