@@ -1,7 +1,7 @@
 # P3-a Refactor highs 2
 
 Status: agreed 2026-12-04 (grilling, three rounds, 14 questions; `/codebase-design` check the same day)
-Roadmap: P3-a. From: architecture review 2026-12-04 (candidates 1, 2), [`docs/REFACTOR.md`](../../../docs/REFACTOR.md), [map ticket 05](../../archive/maps/p3-decisions/decisions/05-log-lines-every-repo.md#answer).
+Roadmap: P3-a. From: architecture review 2026-12-04 (candidates 1, 2), [`docs/REFACTOR.md`](../../../../docs/REFACTOR.md), [map ticket 05](../../maps/p3-decisions/decisions/05-log-lines-every-repo.md#answer).
 
 ## Why
 
@@ -73,7 +73,7 @@ Check: `for f in settings repo-facts repos-registry session-facts branch-commit 
 
 - [x] No settings reader, branch rule or allow-list matching exists outside `policy.sh` (skills copy or installed copy). A grep for `sed -n "s/^- ` and `main_paths_file` in the hooks and for `workflow-settings` in `New-AzurePr.ps1` finds none.
 - [ ] The hooks, `repo-facts` and `session-facts` name the same guarded branch for one fixture repo set up four ways: with `origin/HEAD`, with the setting only, with `main` only, and with nothing (refuse).
-- [ ] The Check above passes and its output is in the PR.
+- [x] The Check above passes and its output is in the PR (#155); real run 2026-12-09: `branch-commit append` printed `pushed` (931f64d), a LOG-line rewrite on `main` refused by pre-commit; pre-push's refusal covered by `githooks-test.sh` only.
 - [x] REFACTOR's hooks-copy, pre-push-merge and session-facts-main-guard Lows are marked fixed (entries removed, ticket 05).
 
 ## Not doing
