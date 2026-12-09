@@ -222,6 +222,26 @@ tbranch; tcommit src/app.sh 299; run "$trk" track
 check "threshold: 299 lines is code-fast" 'has "track: code-fast" && twhy "code, 299 lines < 300"'
 tbranch; tcommit src/app.sh 300; run "$trk" track
 check "threshold: 300 lines is detail" 'has "track: detail" && twhy "code, 300 lines >= 300"'
+# renames: a moved file counts only its edited lines (origin/main is pointed at a commit holding the big file, then put back)
+orig_main=$(git_ -C "$trk" rev-parse origin/main)
+tbranch; tcommit src/big.sh 400; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
+tbranch; mkdir -p "$trk/src/moved"; git_ -C "$trk" mv src/big.sh src/moved/big.sh; git_ -C "$trk" commit -qm move; run "$trk" track
+check "a pure move of a big code file is code-fast (0 lines)" 'has "track: code-fast" && twhy "code, 0 lines < 300"'
+awk 'NR == 1 { print "changed one"; next } NR == 2 { print "changed two"; next } { print }' "$trk/src/moved/big.sh" > "$trk/ed.tmp"; mv "$trk/ed.tmp" "$trk/src/moved/big.sh"; git_ -C "$trk" add -A; git_ -C "$trk" commit -qm edit; run "$trk" track
+check "a move with edits counts only the edited lines" 'has "track: code-fast" && twhy "code, 4 lines < 300"'
+# renames across code_pattern count in full; same-side ones count only their edits
+tbranch; tcommit scripts/tool.sh 400; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
+tbranch; git_ -C "$trk" mv scripts/tool.sh src/tool.sh; git_ -C "$trk" commit -qm move; run "$trk" track
+check "a big file moved into code_pattern counts in full" 'has "track: detail" && twhy "code, 800 lines >= 300"'
+tbranch; tcommit src/small.sh 100; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
+tbranch; mkdir -p "$trk/docs"; git_ -C "$trk" mv src/small.sh docs/small.sh; git_ -C "$trk" commit -qm move; run "$trk" track
+check "a code file moved out of code_pattern is still a code track, counted in full" 'has "track: code-fast" && twhy "code, 200 lines < 300"'
+tbranch; tcommit src/rw.sh 400; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
+tbranch; mkdir -p "$trk/src/moved"; git_ -C "$trk" mv src/rw.sh src/moved/rw.sh
+awk 'BEGIN { for (i = 1; i <= 400; i++) print (i <= 300 ? "new " i : "line " i) }' > "$trk/rw.tmp"; mv "$trk/rw.tmp" "$trk/src/moved/rw.sh"
+git_ -C "$trk" add -A; git_ -C "$trk" commit -qm "move and rewrite"; run "$trk" track
+check "a moved file mostly rewritten counts in full (similarity fallback)" 'has "track: detail" && twhy "code, 800 lines >= 300"'
+git_ -C "$trk" update-ref refs/remotes/origin/main "$orig_main"
 tbranch; tcommit src/app.sh 5; tcommit docs/big.md 300; run "$trk" track
 check "lines count over all changed files, docs too" 'has "track: detail" && twhy "code, 305 lines >= 300"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.fast_code_max_lines: 50"; tbranch; tcommit src/app.sh 60; run "$trk" track

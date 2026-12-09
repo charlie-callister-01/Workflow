@@ -2,6 +2,9 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-09
+- repo-facts track: a moved file counts only its edited lines (rename detection), so a spec archived to workspace/archive/ no longer forces the detail track.
+
 ## 2026-12-08
 - P3-g: open-pr trimmed 1206 -> 799 words (three-question check, body table, `## Verification` and the final pass table moved to `skills/open-pr/body.md`), no step changed.
 - P3-a Refactor highs 2 done: real run passed (`branch-commit append` onto `main` printed `pushed`; a LOG-line rewrite refused by pre-commit), spec archived to `workspace/archive/specs/p3-a-refactor-highs-2/`, roadmap row done.

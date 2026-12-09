@@ -196,7 +196,25 @@ track() {
     track_read pr.fast_code_max_lines || return 0; max=$tr_v
     # a key an older defaults.md lacks has no kind, so the settings module lets it through empty
     [ -n "$max" ] || { say_track "?" "no value for pr.fast_code_max_lines; is skills/settings/defaults.md installed?"; return 0; }
-    lines=$(g diff --no-renames --numstat "origin/$tmain...HEAD" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
+    # -M: a rename counts only its edited lines when old and new paths sit on the same side of
+    # code_pattern; one that crosses it counts in full (as --no-renames would). The files= list keeps --no-renames.
+    nums=$(g diff -M --numstat "origin/$tmain...HEAD" 2>/dev/null) || { say_track "?" "git diff --numstat against origin/$tmain failed"; return; }
+    lines=$(printf '%s\n' "$nums" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
+    renames=$(g -c core.quotePath=false diff -M --name-status "origin/$tmain...HEAD" 2>/dev/null) || { say_track "?" "git diff --name-status against origin/$tmain failed"; return; }
+    renames=$(printf '%s\n' "$renames" | awk -F '\t' '$1 ~ /^R/ { print $2 "\t" $3 }')
+    while IFS="$(printf '\t')" read -r rold rnew; do
+      [ -n "$rnew" ] || continue
+      printf '%s\n' "$rold" | grep -Eq -e "$pattern"; oldin=$?
+      printf '%s\n' "$rnew" | grep -Eq -e "$pattern"; newin=$?
+      [ "$oldin" = "$newin" ] && continue
+      mnum=$(g --literal-pathspecs diff -M --numstat "origin/$tmain...HEAD" -- "$rold" "$rnew" 2>/dev/null) || { say_track "?" "git diff --numstat for $rnew failed"; return; }
+      fnum=$(g --literal-pathspecs diff --no-renames --numstat "origin/$tmain...HEAD" -- "$rold" "$rnew" 2>/dev/null) || { say_track "?" "git diff --numstat for $rnew failed"; return; }
+      mn=$(printf '%s\n' "$mnum" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
+      fn=$(printf '%s\n' "$fnum" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
+      lines=$((lines + fn - mn))
+    done <<EOR
+$renames
+EOR
     if [ -n "$small" ]; then say_track code-fast "code, --small"
     elif [ "$lines" -lt "$max" ]; then say_track code-fast "code, $lines lines < $max"
     else say_track detail "code, $lines lines >= $max"; explainer_line; fi

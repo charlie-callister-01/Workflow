@@ -90,7 +90,7 @@ Read by `/open-pr` and `repo-facts track`.
 |---|---|---|---|---|---|
 | `pr.track` | unset (chosen from the diff) | yes | open-pr, repo-facts | forces one track (the kind lists them) | [0015](docs/adr/0015-one-pr-per-session.md) |
 | `pr.track.notes_paths` | `docs/adr/ workspace/specs/ workspace/research/` | yes | open-pr, repo-facts | path prefixes where a docs-only PR is the notes track | [0015](docs/adr/0015-one-pr-per-session.md) |
-| `pr.fast_code_max_lines` | `300` (provisional) | yes | open-pr, repo-facts | a code diff under this many added plus removed lines is `code-fast` | [0015](docs/adr/0015-one-pr-per-session.md) |
+| `pr.fast_code_max_lines` | `300` (provisional) | yes | open-pr, repo-facts | a code diff under this many added plus removed lines (renames detected; see skills/repo-facts/README.md) is `code-fast` | [0015](docs/adr/0015-one-pr-per-session.md) |
 | `pr.explainer` | `ask` | yes | open-pr | `ask`: offer `/pr-explainer` on a detail PR when `repo-facts` says `explainer: yes`; `always` runs it; `off` never offers it | [P3-d spec](workspace/archive/specs/p3-d-shipping-3/spec.md) |
 | `pr.test_paths` | `test.sh *-test.sh *_test.* *.test.* tests/` | yes | repo-facts | changed paths that count as tests only (name globs, or directories ending in `/`) | [P3-d spec](workspace/archive/specs/p3-d-shipping-3/spec.md) |
 
