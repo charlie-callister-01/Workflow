@@ -3,6 +3,7 @@
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
 ## 2026-12-09
+- P3-g Token trimming done: markers before/after shows median start context 55.9k -> 49.6k (-11%).
 - P3-d real /open-pr runs done: code-fast (#157) and detail (#158); roadmap row updated.
 - repo-facts track: a moved file counts only its edited lines (rename detection), so a spec archived to workspace/archive/ no longer forces the detail track.
 

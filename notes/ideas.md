@@ -84,6 +84,10 @@ Already in the knowledge repo's ideas file, its starting checklist (P1-k, 2026-1
 - [ ] retro 2026-12-08 · defaults.md has copies in .githooks/ and templates/.githooks/ (githooks-test byte-compares): pointer in defaults.md or settings README, or a tools/sync-defaults script (idea 2026-12-08 · Workflow)
 - [ ] retro 2026-12-08 · mark vendored skills in tools/skill-budgets.txt so lint-skills exempts them from the cap and never auto-lowers them; same mechanism for the open-pr exception (idea 2026-12-08 · Workflow)
 - [ ] retro 2026-12-08 · briefs rule: the main chat never reruns a check a live agent is running (doubled end-session test load) (idea 2026-12-08 · Workflow)
+- [ ] branch-commit append puts LOG lines at the bottom of docs/LOG.md, which is newest-first; needs a prepend-after-header mode or a LOG-aware append (idea 2026-12-09 · Workflow)
+- [ ] open-pr ci.md: say the platform script path for pr_edit must be absolute (a relative path makes platform.sh fail with "settings module not found"); found in the code-fast real run, PR #157 (idea 2026-12-09 · Workflow)
+- [ ] open-pr body.md: say to write "CI: pending" in ## Verification before the watch and replace it after; the helper had to guess (code-fast real run, PR #157) (idea 2026-12-09 · Workflow)
+- [ ] open-pr detail real run (PR #158) gaps: ci.md gives no way to get the CI minutes (helper guessed); body.md has no slot for the Ship: line before the watch (pairs with the CI: pending idea); detail/Ask body does not say where an escalation reason or "not fixed by choice" review notes go; escalating code-fast to detail leaves step 6 with no explainer: line from repo-facts to copy; the helper put "n/a" in Check: despite a settled line, so the handoff should say to paste it verbatim (idea 2026-12-09 · Workflow)
 
 ## Log
 One line per idea the batch moves: `YYYY-MM-DD · <idea> · inbox -> <file>[#heading] · <why>[ · changed]`. Undo is reverting the batch commit.
@@ -141,6 +145,10 @@ One line per idea the batch moves: `YYYY-MM-DD · <idea> · inbox -> <file>[#hea
 2026-12-08 · retro 2026-12-08 · defaults.md has copies in .githooks/ and templates/.githooks/ (githooks-test byte-compares): pointer in defaults.md or settings README, or a tools/sync-defaults script · inbox -> notes/ideas.md#Skills · duplicate copies
 2026-12-08 · retro 2026-12-08 · mark vendored skills in tools/skill-budgets.txt so lint-skills exempts them from the cap and never auto-lowers them; same mechanism for the open-pr exception · inbox -> notes/ideas.md#Skills · lint exemption
 2026-12-08 · retro 2026-12-08 · briefs rule: the main chat never reruns a check a live agent is running (doubled end-session test load) · inbox -> notes/ideas.md#Skills · briefs rule
+2026-12-09 · branch-commit append puts LOG lines at the bottom of docs/LOG.md, which is newest-first; needs a prepend-after-header mode or a LOG-aware append · inbox -> notes/ideas.md#Skills · branch-commit LOG order seen in the P3-a real run
+2026-12-09 · open-pr ci.md: say the platform script path for pr_edit must be absolute (a relative path makes platform.sh fail with "settings module not found"); found in the code-fast real run, PR #157 · inbox -> notes/ideas.md#Skills · skill gap from the code-fast real run (#157)
+2026-12-09 · open-pr body.md: say to write "CI: pending" in ## Verification before the watch and replace it after; the helper had to guess (code-fast real run, PR #157) · inbox -> notes/ideas.md#Skills · skill gap from the code-fast real run (#157)
+2026-12-09 · open-pr detail real run (PR #158) gaps: ci.md gives no way to get the CI minutes (helper guessed); body.md has no slot for the Ship: line before the watch (pairs with the CI: pending idea); detail/Ask body does not say where an escalation reason or "not fixed by choice" review notes go; escalating code-fast to detail leaves step 6 with no explainer: line from repo-facts to copy; the helper put "n/a" in Check: despite a settled line, so the handoff should say to paste it verbatim · inbox -> notes/ideas.md#Skills · skill gaps from the detail real run (#158)
 
 ## Dropped
 Dropped ideas, never deleted: `- <idea> (idea YYYY-MM-DD · <project>) · <reason>`.
