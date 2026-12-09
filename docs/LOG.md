@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-09: P3-g trim and real /open-pr runs: open-pr 1206 -> 799 words (#157, code-fast run), thermo-nuclear kept over budget by choice; repo-facts track counts moves by edited lines, crossing code_pattern in full (#158, detail run, /code-review medium: 1 important fixed); P3-a done (#155, #156); 7 skill gaps from the runs in the inbox. Next: markers before/after to close P3-g, then /idea to batch 4 ideas.
+
 ## 2026-12-09: P3 status check: P3-a ticket 05 rollout (Workflow opts in to `docs/LOG.md append` via `docs/agents/main-paths`, fixed REFACTOR Lows removed, done-when ticked; real `branch-commit` run after merge); P3-i marked done (#120); P3-b and P3-d specs archived; P3-g left: `open-pr` 1206 and `thermo-nuclear` 2017 words over 800; 17 stale worktrees and 2 leftover remote branches removed. Next: merge, then the P3-a real run.
 
 ## 2026-12-08: P3-d Shipping 3 built and merged (PR #153 Workflow), 13 inbox ideas routed (Workflow #152 merged, home #27 open); copy-skills run, roadmap row set to done, docs PR #154 opened via /open-pr (fast, Show, CI skipped); markers and machine-inventory run in home. Open: merge #154, real /open-pr run on code-fast and detail PRs.
