@@ -60,6 +60,7 @@ skills="$home/.agents/skills"
 run --target home --to "$home" --dry-run
 check "dry run exits 0" '[ "$(cat "$tmp/rc")" = 0 ]'
 check "dry run plans copy of alpha" 'hasre "^copy: alpha (toolbox)"'
+check "dry run plans copy of a shared script folder" 'hasre "^copy: shared (toolbox)"'
 check "dry run changes nothing" '[ ! -e "$skills" ] && [ ! -e "$home/.claude" ]'
 
 # 2. First home run.
