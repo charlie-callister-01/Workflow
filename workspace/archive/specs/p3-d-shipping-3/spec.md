@@ -1,7 +1,7 @@
 # P3-d Shipping 3
 
 Status: agreed 2026-12-07 (grilling, three rounds, 15 questions)
-Roadmap: P3-d. From: [decision 15](../../archive/maps/toolbox-roadmap/decisions/15-after-implementation.md#answer) points 2, 3, 9 and 12; [decision 05](../../archive/maps/toolbox-roadmap/decisions/05-what-to-adopt.md#answer) point 7 (the three-question check); [map 07](../../archive/maps/p3-decisions/decisions/07-pr-explainer-on-detail.md#answer) (`pr.explainer`); the idea "repo-facts track misjudged a script branch". Depends on P3-c and its [platform depth](../p3-c-platform-depth/spec.md) pass being merged, and follows that spec's "What it means for P3-d".
+Roadmap: P3-d. From: [decision 15](../../maps/toolbox-roadmap/decisions/15-after-implementation.md#answer) points 2, 3, 9 and 12; [decision 05](../../maps/toolbox-roadmap/decisions/05-what-to-adopt.md#answer) point 7 (the three-question check); [map 07](../../maps/p3-decisions/decisions/07-pr-explainer-on-detail.md#answer) (`pr.explainer`); the idea "repo-facts track misjudged a script branch". Depends on P3-c and its [platform depth](../p3-c-platform-depth/spec.md) pass being merged, and follows that spec's "What it means for P3-d".
 
 ## Why
 

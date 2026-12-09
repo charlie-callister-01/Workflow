@@ -1,6 +1,6 @@
 # Shipping
 
-Getting a session's work from a branch to a merged PR with the least waiting and the least chat: six modules, each on its own switch. Module row: [systems map](systems-map.md#3-modules). Spec: [P3-d](../workspace/specs/p3-d-shipping-3/spec.md) (decision 16); the module list is [decision 15.12](../workspace/archive/maps/toolbox-roadmap/decisions/15-after-implementation.md).
+Getting a session's work from a branch to a merged PR with the least waiting and the least chat: six modules, each on its own switch. Module row: [systems map](systems-map.md#3-modules). Spec: [P3-d](../workspace/archive/specs/p3-d-shipping-3/spec.md) (decision 16); the module list is [decision 15.12](../workspace/archive/maps/toolbox-roadmap/decisions/15-after-implementation.md).
 
 ## What it is
 
@@ -17,7 +17,7 @@ The PR mechanics (body, explainer file, `pr-create`, CI watch, fixes) run in a s
 
 ## Why
 
-Docs PRs used to wait and cost like code PRs, nothing checked that a code change worked before the body was written, and the whole PR run filled the chat that grills and decisions need. Each module can be switched off on its own. Decisions: [P3-d spec](../workspace/specs/p3-d-shipping-3/spec.md), [P3-c](../workspace/archive/specs/p3-c-shipping-2/spec.md), [P3-b](../workspace/specs/p3-b-shipping-1/spec.md).
+Docs PRs used to wait and cost like code PRs, nothing checked that a code change worked before the body was written, and the whole PR run filled the chat that grills and decisions need. Each module can be switched off on its own. Decisions: [P3-d spec](../workspace/archive/specs/p3-d-shipping-3/spec.md), [P3-c](../workspace/archive/specs/p3-c-shipping-2/spec.md), [P3-b](../workspace/archive/specs/p3-b-shipping-1/spec.md).
 
 ## How to use it
 
