@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-08: P3-d Shipping 3 built and merged (PR #153 Workflow), 13 inbox ideas routed (Workflow #152 merged, home #27 open); copy-skills run, roadmap row set to done, docs PR #154 opened via /open-pr (fast, Show, CI skipped); markers and machine-inventory run in home. Open: merge #154, real /open-pr run on code-fast and detail PRs.
+
 ## 2026-12-08: P3-c platform depth built and merged (#142): tickets 02-05 by Sonnet implementers via /implement-spec (03 and 04 in parallel), /code-review high's 3 important + 5 nits fixed, spec archived, roadmap row notes the pass; create check relaxed for azure, settings get takes --flow. Next: decide whether P3-c's row is done, then P3-d.
 ## 2026-12-08: P3 lanes, PR #151: merged P3-e/P3-h (#139), P3-f/P3-j decisions (#140), marker time columns (#141), P3-g word-budget ratchet (#143), branch-commit speed 8.5-9.7 s -> ~6.5 s (#145), P3-f Bookends 2 (#146), P3-j agent-callable skills (#147), setup-workflow trim 838->794 (#148), distribute reads policy.sh from the extracted toolbox (#149), idea trim 1054->787 via propose.md (#150); home #22, home #23, home #24, home #26; copy-skills run with to-spec/to-tickets unlocked. Decisions: STATUS/HANDOFF toolbox leftovers to P4 Refit, thermo bullets kept, CI's --mutations is the mutation evidence; open-pr trim parked (needs a lint exception). Next: pick the next P3 row.
 
