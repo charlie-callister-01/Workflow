@@ -8,6 +8,7 @@ It needs POSIX `sh`, `git`, `awk` and `sed` (all part of Git for Windows) and th
 
 ```text
 sh skills/branch-commit/branch-commit.sh <repo> <branch> append  <path> <line> -m <message>
+sh skills/branch-commit/branch-commit.sh <repo> <branch> prepend <path> <line> -m <message>
 sh skills/branch-commit/branch-commit.sh <repo> <branch> replace <path> <file> -m <message>
 sh skills/branch-commit/branch-commit.sh <repo> <branch> remove  <path> <lines-file> -m <message>
 sh skills/branch-commit/branch-commit.sh <repo> <branch> push
@@ -16,13 +17,15 @@ sh skills/branch-commit/branch-commit.sh <repo> <branch> sync
 
 - `<repo>`: any folder inside the repo. `<branch>`: a branch name that exists locally (the branch is named on the command line, so a caller can write to a repo it has not checked out on that branch).
 - `append`: add one line (the file is created if missing). `replace`: set the file to the contents of `<file>`. `remove`: drop each line listed in `<lines-file>` (one copy per listed line); the file is read inside the retry loop, so a line added meanwhile survives, and a listed line that is not found fails and writes nothing.
+- `prepend`: add one line at the top of a newest-first file, for `docs/LOG.md`: it goes before the first `## ` line, followed by a blank line; with no `## ` line it goes at the end, after a blank line (the file is created if missing). A pure insertion, so a `<path> append` allow-list entry accepts it (added lines, none removed). A queued prepend is replayed by its trailer `branch-commit: prepend`: the one line it added is inserted at the top of origin's version, so a line origin gained meanwhile stays and none is lost or doubled.
 - `push` pushes queued commits; `sync` fetches and brings the local branch level with `origin` (no output).
 - Prints one line: `pushed`, `queued: push failed, retries next time` (the commit is on the local branch; a later call pushes it), `unchanged` or `nothing queued`. Exit `0` written or nothing to do; `1` nothing written (a refusal or failure; the reason is on stderr); `2` usage error (wrong arguments, unknown mode, bad branch name).
 
 ## How it works
 
 - It builds the commit with a temporary index, so no working tree, index or checkout is read or written, then moves the branch ref with a compare-and-swap (`update-ref <new> <old>`), retrying up to three times if the branch moved. A worktree that has the branch checked out is brought along; if that fails the ref stays moved and a line says to run `git reset --keep <branch>` there.
-- When origin has moved on and local has queued commits, it replays the queued commits on origin's tip (an appended line is replayed as an append, a `remove` as the removal of the same lines, anything else as the file as committed; a deleted file stays deleted), so history stays linear. A queued commit counts as a `remove` or `replace` when its message's last line is the trailer `branch-commit: remove` / `branch-commit: replace` (home's older `main-commit: remove` / `main-commit: replace` count the same).
+- When origin has moved on and local has queued commits, it replays the queued commits on origin's tip (an appended line is replayed as an append, a `prepend` as an insert at the top, a `remove` as the removal of the same lines, anything else as the file as committed; a deleted file stays deleted), so history stays linear. A queued commit counts as a `remove` or `replace` when its message's last line is the trailer `branch-commit: remove` / `branch-commit: replace` (home's older `main-commit: remove` / `main-commit: replace` count the same).
+- Why a separate op (not a LOG-aware `append`): `append` stays one predictable rule for every file (inbox lists grow at the bottom); newest-first is the caller's choice, so `/end-session` asks for it by name. Decided 2026-12-09 after LOG lines for other repos landed at the bottom of a newest-first LOG.
 - Known limit: a queued `replace` (or any non-append change) is replayed as the whole file, so a change origin made to that same file meanwhile is overwritten. Appends and removes are safe. A refusal for this case is a follow-up.
 - A path must be relative, name a file and have no `..` part.
 

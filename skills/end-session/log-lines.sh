@@ -2,10 +2,10 @@
 # log-lines: write one LOG line into one other repo's docs/LOG.md without touching any working tree.
 # Usage: sh log-lines.sh <repo-path> "<words>" [<pr-number>]   (one repo per call; /end-session loops over the repos)
 # <words> is the sentence incl. its "(from a <project> session, <project> PR #n)" tail; the script adds "## <today>: ".
-# Order: no docs/LOG.md on the target branch -> skipped (file never created); else append to the guarded branch
+# Order: no docs/LOG.md on the target branch -> skipped (file never created); else prepend to the guarded branch
 # (branch-commit, which refuses unless the repo's main_paths_file has "docs/LOG.md append"); if that refuses for
 # policy and <pr-number> (THIS repo's PR, given by the caller, never read from <words>) is an open PR whose local branch has
-# no unpushed commits, append to that PR's branch; else skipped. Never opens a PR.
+# no unpushed commits, prepend to that PR's branch; else skipped. Never opens a PR.
 # Prints one line: "log: <repo> ok <branch>" | "log: <repo> skipped (<why>)" | "log: <repo> failed <why>".
 # Exit: 0 ok, 3 skipped, 1 failed, 2 usage error. A failed push keeps the commit (failed line, exit 1).
 # Needs POSIX sh, git, awk, sed; the sibling folders branch-commit, repo-facts and settings. See README.md.
@@ -59,7 +59,7 @@ if ! g rev-parse -q --verify "refs/heads/$main" > /dev/null && [ "$ref" = "refs/
   g branch "$main" "$ref" > /dev/null 2>&1
 fi
 if g rev-parse -q --verify "refs/heads/$main" > /dev/null; then
-  sh "$bc" "$top" "$main" append docs/LOG.md "$line" -m "$msg" > "$tmpd/out" 2> "$tmpd/err"; rc=$?
+  sh "$bc" "$top" "$main" prepend docs/LOG.md "$line" -m "$msg" > "$tmpd/out" 2> "$tmpd/err"; rc=$?
   if [ $rc -eq 0 ]; then report "$main"; fi
   grep -q "refused on" "$tmpd/err" || fail "($(head -n 1 "$tmpd/err"))"
 fi
@@ -80,5 +80,5 @@ if g rev-parse -q --verify "refs/remotes/origin/$pr_branch" > /dev/null; then
 else
   skip "PR branch $pr_branch not on origin"
 fi
-sh "$bc" "$top" "$pr_branch" append docs/LOG.md "$line" -m "$msg" > "$tmpd/out" 2> "$tmpd/err" || fail "($(head -n 1 "$tmpd/err"))"
+sh "$bc" "$top" "$pr_branch" prepend docs/LOG.md "$line" -m "$msg" > "$tmpd/out" 2> "$tmpd/err" || fail "($(head -n 1 "$tmpd/err"))"
 report "$pr_branch"

@@ -2,6 +2,8 @@
 # branch-commit: commit one change to a file on a named branch of a repo and push it, without
 # touching any working tree or the checked-out branch (compare-and-swap on the branch ref).
 # Usage: sh branch-commit.sh <repo> <branch> append  <path> <line> -m <message>   append one line (file created if missing)
+#        sh branch-commit.sh <repo> <branch> prepend <path> <line> -m <message>   insert one line before the first "## " line (newest-first LOG);
+#                                                                                 no "## " line: after the header, blank-line separated
 #        sh branch-commit.sh <repo> <branch> replace <path> <file> -m <message>   set <path> to <file>'s contents
 #        sh branch-commit.sh <repo> <branch> remove  <path> <lines-file> -m <msg> remove each listed line (one copy per line)
 #                                                                                 from <path>; the file is read inside the retry
@@ -13,7 +15,7 @@
 # checked with policy.sh check, one commit against its parent like the pre-push hook, before the ref
 # moves or anything is pushed; one the allow-list (main_paths_file) refuses refuses the whole run. With no
 # guarded branch found, every commit is refused. Other branches are not checked beyond a safe relative path.
-# A queued commit is replayed by its last message line: "branch-commit: replace" / "branch-commit: remove"
+# A queued commit is replayed by its last message line: "branch-commit: replace" / "branch-commit: remove" / "branch-commit: prepend"
 # (home's older "main-commit: replace" / "main-commit: remove" count the same).
 # Prints one line: pushed | queued: <reason> | unchanged | nothing queued (push).
 # Exit: 0 written (or nothing to do), 1 nothing written (a refusal or failure; reason on stderr), 2 usage error.
@@ -25,7 +27,7 @@ winpwd() { pwd -W 2> /dev/null || pwd; }
 fail() { echo "branch-commit: $*" >&2; exit 1; }
 usage() {
   echo "branch-commit: $*" >&2
-  echo "usage: branch-commit.sh <repo> <branch> append <path> <line> -m <msg> | replace <path> <file> -m <msg> | remove <path> <lines-file> -m <msg> | push | sync" >&2
+  echo "usage: branch-commit.sh <repo> <branch> append <path> <line> -m <msg> | prepend <path> <line> -m <msg> | replace <path> <file> -m <msg> | remove <path> <lines-file> -m <msg> | push | sync" >&2
   exit 2
 }
 
@@ -58,6 +60,7 @@ path_ok() {
 
 replace_trailer="branch-commit: replace"
 remove_trailer="branch-commit: remove"
+prepend_trailer="branch-commit: prepend"
 legacy_replace_trailer="main-commit: replace"
 legacy_remove_trailer="main-commit: remove"
 fetch() { g fetch --quiet origin "$br" > /dev/null 2>&1; }
@@ -147,11 +150,12 @@ drop_lines() {
     END { for (k in need) for (i = 0; i < need[k]; i++) print k > miss }' "$2" "$1" > "$3"
 }
 
-# commit_kind <commit>: remove | replace | plain, from the trailer on the message's last line
+# commit_kind <commit>: remove | prepend | replace | plain, from the trailer on the message's last line
 commit_kind() {
   last_line=$(g log -1 --format=%B "$1" | tr -d '\r' | awk 'NF { l = $0 } END { print l }')
   case $last_line in
   "$remove_trailer" | "$legacy_remove_trailer") echo remove ;;
+  "$prepend_trailer") echo prepend ;;
   "$replace_trailer" | "$legacy_replace_trailer") echo replace ;;
   *) echo plain ;;
   esac
@@ -178,6 +182,26 @@ replay_append() {
   awk -v n="$parent_lines" 'NR > n' "$2" >> "$4"
 }
 
+# insert_top <in> <line> <out>: <out> is <in> with <line> put before the first "## " line, then a blank line
+# (a newest-first LOG: header, then one "## " line per entry). With no "## " line it goes after the header,
+# blank-line separated, at the end. <in> must end in a newline (or be empty). The line goes in through the
+# environment so awk does not read backslashes in it.
+insert_top() {
+  BC_LINE=$2 awk 'BEGIN { l = ENVIRON["BC_LINE"] }
+    /^## / && !done { print l; print ""; done = 1 }
+    { print }
+    END { if (!done) { if (NR > 0) print ""; print l } }' "$1" > "$3"
+}
+
+# replay_prepend <parent-file> <commit-file> <origin-file> <out>: origin's version with the line the commit
+# inserted (the one non-blank line the commit file has more of) put at the top the same way
+replay_prepend() {
+  awk 'FILENAME == ARGV[1] { n[$0]++; next } { n[$0]-- } END { for (k in n) if (k != "" && n[k] < 0) print k }' "$1" "$2" > "$tmpd/added"
+  [ "$(awk 'END { print NR }' "$tmpd/added")" = 1 ] || return 1
+  cp "$3" "$4"; with_newline "$4"
+  insert_top "$4" "$(cat "$tmpd/added")" "$tmpd/ins" && cp "$tmpd/ins" "$4"
+}
+
 # replay_file <kind> <parent> <commit> <path> <origin-tip> <out>: write the replayed file to <out>.
 # A commit that only appended lines is replayed as an append; a queued remove as a removal; any other
 # change (a replace, or an edit in the middle) replays the file as it was committed. Returns 2 when the
@@ -187,7 +211,9 @@ replay_file() {
   current_content "$2" "$4" "$tmpd/parent_file"
   g cat-file -p "$3:$4" > "$tmpd/commit_file"
   current_content "$5" "$4" "$tmpd/origin_file"
-  if [ "$1" = remove ]; then
+  if [ "$1" = prepend ]; then
+    replay_prepend "$tmpd/parent_file" "$tmpd/commit_file" "$tmpd/origin_file" "$6" || return 1
+  elif [ "$1" = remove ]; then
     replay_remove "$tmpd/parent_file" "$tmpd/commit_file" "$tmpd/origin_file" "$6"
   elif [ "$1" = plain ] && is_append_only_change "$tmpd/parent_file" "$tmpd/commit_file"; then
     replay_append "$tmpd/parent_file" "$tmpd/commit_file" "$tmpd/origin_file" "$6"
@@ -283,6 +309,10 @@ build_append() {
   current_content "$1" "$path" "$tmpd/new"; with_newline "$tmpd/new"
   printf '%s\n' "$arg" >> "$tmpd/new"
 }
+build_prepend() {
+  current_content "$1" "$path" "$tmpd/cur"; with_newline "$tmpd/cur"
+  insert_top "$tmpd/cur" "$arg" "$tmpd/new"
+}
 build_remove() {
   # the file as it stands on base, read here inside the retry loop: a line appended since the last try is kept
   current_content "$1" "$path" "$tmpd/rcur"
@@ -303,7 +333,7 @@ writer_args() {
   [ -n "$msg" ] || usage "empty message"
   [ -n "$guarded" ] || fail "$(cat "$tmpd/guarderr"); refusing to commit"
   path_ok "$path" || fail "$path is not a safe relative file path"
-  if [ "$mode" != append ]; then
+  if [ "$mode" != append ] && [ "$mode" != prepend ]; then
     [ -f "$arg" ] || fail "no such file: $arg"
     cat "$arg" > "$tmpd/want" || fail "cannot read $arg"
   fi
@@ -316,6 +346,7 @@ case $mode in
 sync) run_sync "$@" ;;
 push) run_push "$@" ;;
 append) build=build_append trailer= ;;
+prepend) build=build_prepend trailer=$prepend_trailer ;;
 replace) build=build_replace trailer=$replace_trailer ;;
 remove) build=build_remove trailer=$remove_trailer ;;
 *) usage "unknown or missing mode '$mode'" ;;
