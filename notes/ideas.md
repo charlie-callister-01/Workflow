@@ -49,6 +49,7 @@ Moved to the home repo's `inbox/` (P1-k, 2026-12-02): new ideas are captured the
 - [ ] **Test `refit-workflow` on a real existing repo**: the first real project, in its own session.
 - [ ] ~~**Update flow**: use `workflow_version` so `refit-workflow` can pull toolbox changes into primed repos.~~ Absorbed 2026-11-27 into roadmap ticket 23 (refit's update path and migrations).
 - [ ] ~~**Package as a plugin**: so skills update in one place instead of being copied.~~ Dropped 2026-11-24: decision 0009 (no plugin; home copies skills in, agent-agnostic).
+- [ ] private-terms pre-push check flags deleted file paths in the diff header (a deletion of a named folder trips it); ignore paths of deleted files (idea 2026-12-09 · Workflow)
 
 ## For home
 Moved to the home repo's ideas file (P1-k, 2026-12-02).
@@ -88,6 +89,7 @@ Already in the knowledge repo's ideas file, its starting checklist (P1-k, 2026-1
 - [ ] open-pr ci.md: say the platform script path for pr_edit must be absolute (a relative path makes platform.sh fail with "settings module not found"); found in the code-fast real run, PR #157 (idea 2026-12-09 · Workflow)
 - [ ] open-pr body.md: say to write "CI: pending" in ## Verification before the watch and replace it after; the helper had to guess (code-fast real run, PR #157) (idea 2026-12-09 · Workflow)
 - [ ] open-pr detail real run (PR #158) gaps: ci.md gives no way to get the CI minutes (helper guessed); body.md has no slot for the Ship: line before the watch (pairs with the CI: pending idea); detail/Ask body does not say where an escalation reason or "not fixed by choice" review notes go; escalating code-fast to detail leaves step 6 with no explainer: line from repo-facts to copy; the helper put "n/a" in Check: despite a settled line, so the handoff should say to paste it verbatim (idea 2026-12-09 · Workflow)
+- [ ] ensure save and send session keep the roadmap up to date (idea 2026-12-10 · Workflow)
 
 ## Log
 One line per idea the batch moves: `YYYY-MM-DD · <idea> · inbox -> <file>[#heading] · <why>[ · changed]`. Undo is reverting the batch commit.
@@ -149,6 +151,8 @@ One line per idea the batch moves: `YYYY-MM-DD · <idea> · inbox -> <file>[#hea
 2026-12-09 · open-pr ci.md: say the platform script path for pr_edit must be absolute (a relative path makes platform.sh fail with "settings module not found"); found in the code-fast real run, PR #157 · inbox -> notes/ideas.md#Skills · skill gap from the code-fast real run (#157)
 2026-12-09 · open-pr body.md: say to write "CI: pending" in ## Verification before the watch and replace it after; the helper had to guess (code-fast real run, PR #157) · inbox -> notes/ideas.md#Skills · skill gap from the code-fast real run (#157)
 2026-12-09 · open-pr detail real run (PR #158) gaps: ci.md gives no way to get the CI minutes (helper guessed); body.md has no slot for the Ship: line before the watch (pairs with the CI: pending idea); detail/Ask body does not say where an escalation reason or "not fixed by choice" review notes go; escalating code-fast to detail leaves step 6 with no explainer: line from repo-facts to copy; the helper put "n/a" in Check: despite a settled line, so the handoff should say to paste it verbatim · inbox -> notes/ideas.md#Skills · skill gaps from the detail real run (#158)
+2026-12-10 · private-terms pre-push check flags deleted file paths in the diff header (a deletion of a named folder trips it); ignore paths of deleted files · inbox -> notes/ideas.md#Presets and setup · hook behaviour for set-up projects
+2026-12-10 · ensure save and send session keep the roadmap up to date · inbox -> notes/ideas.md#Skills · session skills, roadmap row went stale (P3-k)
 
 ## Dropped
 Dropped ideas, never deleted: `- <idea> (idea YYYY-MM-DD · <project>) · <reason>`.
