@@ -92,7 +92,7 @@ Pace: P1 ran 11 slices in three days, P2 ten in two, so P3's nine slices were si
 | P3-k | **Home kit**: home's own scripts move into shared script folders installed by `distribute --target home`, each home keeping thin callers, so a second home runs the same scripts. All six moved: `main-commit` (`skills/home-kit-main-commit`, called with `--home <path>`, #163), `idea` and its prompt hook (#164), `status` and `sweep` (#165), `markers` and `machine-inventory` (#166); home and the work home run them through thin callers (home spec 04, tickets 03 to 07) | decision 0024 | - | in home, plus a small change here | done 2026-12-09; home spec 04 ticket 02 (the first live work session through the Azure DevOps adapters) is parked until the refit stage and runs from the work home |
 
 **Finish:** the last 10 LOG lines in this repo and home come from sessions on the v2 loop.
-**Left at close** (status check 2026-12-10, every slice done): the Finish count (counting lines from 2026-12-09, when the loop was complete: this repo 1, home 3); the phase-close `/code-review max` over the P3 diff (P3-h, map 04), findings becoming P4 `fix/` tickets; the phase-close trim pass on the biggest skills (P3-g).
+**Left at close** (status check 2026-12-10, every slice done): the Finish count (counting lines from 2026-12-09, when the loop was complete: this repo 1, home 3); the phase-close `/code-review max` over the P3 diff (P3-h, map 04), findings becoming P4 `fix/` tickets; the phase-close trim pass on the biggest skills (P3-g) done 2026-12-10: idea, end-session, save-session, start-session 787/753/611/618 -> 695/725/562/594 words, budgets ratcheted; setup-workflow and refit-workflow left to P4 (reworked there).
 **Not doing:** project setup changes.
 
 ## P4 Setting up projects
