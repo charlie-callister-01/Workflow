@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-10: P3 status check: every slice done, P3-k done (home spec 04 ticket 02 parked); roadmap refresh, finished P2 and P3-f/j specs archived, repo map regenerated, 2 inbox ideas routed and the first full backlog pass since 11-27 (5 dropped, 4 merged, 5 routed to P5, 13 open; new idea: backlog pass at every phase close) (PR #169); private-terms pre-push check skips deleted file paths (PR #170, Sonnet implementer, code-fast); home #38 spec pointer, home #39 hooks refreshed (include lines and deleted-path skip); session docs PR #171. Next: open-pr helper gaps (every helper hit the absolute platform path), then more v2-loop sessions toward the P3 Finish count.
+
 ## 2026-12-09: P3 status check and close-out: P3-a done (#155, #156; real run: branch-commit append pushed, pre-commit refused a LOG rewrite), P3-i row fixed, P3-b/P3-d/P3-a specs archived; P3-g done: open-pr 1206 -> 799 (#157, code-fast real run), thermo kept over budget by choice, markers before/after start context 55.9k -> 49.6k (-11%); repo-facts track counts moves by edited lines (#158, detail real run, /code-review medium: 1 important fixed); 19 stale worktrees removed; 4 ideas routed. Next: merge #160, then P3 Finish needs more v2-loop sessions.
 
 ## 2026-12-08: P3-d Shipping 3 built and merged (PR #153 Workflow), 13 inbox ideas routed (Workflow #152 merged, home #27 open); copy-skills run, roadmap row set to done, docs PR #154 opened via /open-pr (fast, Show, CI skipped); markers and machine-inventory run in home. Open: merge #154, real /open-pr run on code-fast and detail PRs.
