@@ -47,7 +47,7 @@ Moved to the home repo's `inbox/` (P1-k, 2026-12-02): new ideas are captured the
 - [x] **Install script**: done as `tools/Install-Workflow.ps1` + `/setup-workflow` (2026-11-22).
 - [x] ~~**Update flow**: use `workflow_version` so `refit-workflow` can pull toolbox changes into primed repos.~~ Absorbed 2026-11-27 into roadmap ticket 23 (refit's update path and migrations).
 - [x] ~~**Package as a plugin**: so skills update in one place instead of being copied.~~ Dropped 2026-11-24: decision 0009 (no plugin; home copies skills in, agent-agnostic).
-- [ ] private-terms pre-push check flags deleted file paths in the diff header (a deletion of a named folder trips it); ignore paths of deleted files (idea 2026-12-09 · Workflow)
+- [x] private-terms pre-push check flags deleted file paths in the diff header (a deletion of a named folder trips it); ignore paths of deleted files (idea 2026-12-09 · Workflow) Closed 2026-12-10 by `fix/private-terms-deleted-paths`: the scan uses `--diff-filter=d`, so deleted paths are skipped; a rename still shows its old path in the header line.
 
 ## For home
 Moved to the home repo's ideas file (P1-k, 2026-12-02).
