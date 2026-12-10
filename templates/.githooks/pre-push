@@ -12,7 +12,8 @@
 #    example ../home/private-terms.txt); no setting or no file, no check, so
 #    teammates, CI and machines without home are unaffected. One term per line, matched as
 #    plain text, ignoring case; blank lines and lines starting with # are skipped. Checks
-#    each new commit's message and its added lines (file paths included).
+#    each new commit's message and its added lines (file paths included; the paths of deleted
+#    files are not checked, so deleting a folder with a private name is not refused; a rename is checked by its new path).
 #    An `include <path>` line adds that file's terms: a relative path is from the folder of the
 #    file holding the line, an absolute or drive-letter path is used as is. Includes go one level
 #    only (an include line inside an included file is ignored, so no loop is possible); a missing
@@ -84,7 +85,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     fi
     [ -s "$patterns" ] || continue
     { git log -1 --format=%B "$c"
-      git show --format= --unified=0 "$c" | grep -E '^(\+|diff --git )'
+      git show --format= --unified=0 --diff-filter=d "$c" | grep -E '^(\+|diff --git )'
     } | grep -F -i -f "$patterns" | sed "s/^/  $short: /" >> "$found"
   done
 done
