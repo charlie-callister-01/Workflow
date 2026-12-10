@@ -2,6 +2,10 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-10
+
+- Roadmap refresh after the P3 status check: P3-k marked done (all six home-kit scripts moved, #163-#166; home spec 04 ticket 02 parked), the Pace line counts eleven slices, a "Left at close" line under P3 Finish; the four finished P2 specs and `p3-f-j-decisions.md` moved to `workspace/archive/specs/` with their links fixed; repo map regenerated with the home-kit folders described.
+
 ## 2026-12-09
 
 - Private-terms file takes `include <path>` lines: the pre-push check adds the named file's terms (relative to the including file, one level, a missing file skipped with a stderr note), so a work home can keep its own list beside the shared one.

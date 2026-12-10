@@ -1,7 +1,7 @@
 # P2-d Hooks
 
 Status: agreed 2026-12-03 (grilling, two rounds, 10 questions)
-Roadmap: [P2-d](../../roadmap.md). Builds decision ticket [30 Hooks](../../archive/maps/toolbox-roadmap/decisions/30-hooks.md) points 2 and 6 and [42 Setting up home](../../archive/maps/toolbox-roadmap/decisions/42-setting-up-home.md) point 5, from home's P1-k `pre-commit` and this repo's P1-d private-terms `pre-push`.
+Roadmap: [P2-d](../../../roadmap.md). Builds decision ticket [30 Hooks](../../../archive/maps/toolbox-roadmap/decisions/30-hooks.md) points 2 and 6 and [42 Setting up home](../../../archive/maps/toolbox-roadmap/decisions/42-setting-up-home.md) point 5, from home's P1-k `pre-commit` and this repo's P1-d private-terms `pre-push`.
 
 ## Why
 

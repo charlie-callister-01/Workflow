@@ -1,6 +1,6 @@
 # Build first, trial from P5; markers come from a sweep in home
 
-Status: **accepted** (2026-12-03), from the P2-b Evidence spec (`workspace/specs/p2-b-evidence/spec.md`, decisions 1 and 2). Amends [0019](0019-trials-per-module-weekly-review.md) and roadmap decision ticket 09 point 3.
+Status: **accepted** (2026-12-03), from the P2-b Evidence spec (`workspace/archive/specs/p2-b-evidence/spec.md`, decisions 1 and 2). Amends [0019](0019-trials-per-module-weekly-review.md) and roadmap decision ticket 09 point 3.
 
 **Build first, trial later.** Modules in P2 to P4 go live the way P1's slices did: no trial gate, and one line per slice in a bundle record for the phase (what changed, the check that showed it works, any problem). Proper trials (a trial file from `notes/trials/_template.md`, a pass condition written first, a keep / tune / drop verdict) start at P5 Evolution, judged against the baselines the markers have collected by then. 0019's trial file, pass condition and verdict stand; only when they start changes.
 
