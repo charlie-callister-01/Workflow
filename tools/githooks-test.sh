@@ -230,6 +230,29 @@ push n2/repo feature/n2
 check "no \$PRIVATE_TERMS and no private_terms_file: no check, even with ../home/private-terms.txt" 'rc 0'
 PRIVATE_TERMS="$tmp/terms.txt"; export PRIVATE_TERMS
 
+# include lines: another file's terms join the deny-list.
+mk r "- private_terms_check: on"
+git_ -C "$tmp/r" checkout -q -b feature/r
+mkdir -p "$tmp/r-terms/sub"
+printf 'include sub/more.txt\ninclude ../nowhere.txt\n' > "$tmp/r-terms/terms.txt"
+printf 'includedword\ninclude sub/loop.txt\n' > "$tmp/r-terms/sub/more.txt"
+printf 'loopword\n' > "$tmp/r-terms/sub/loop.txt"
+PRIVATE_TERMS="$tmp/r-terms/terms.txt"
+put r notes.txt "mentions includedword"; slip r
+push r feature/r
+check "include line: a term only in an included file (relative to the including file) is refused" 'rc 1 && errhas "private terms found" && errhas "includedword" && errhas "more.txt"'
+check "...and the missing include file is noted on stderr" 'errhas "not found, skipped" && errhas "nowhere.txt"'
+git_ -C "$tmp/r" reset -q --hard HEAD~1
+put r notes.txt "mentions loopword"; slip r
+push r feature/r
+check "include line: includes are one level only, a nested include is not followed" 'rc 0'
+git_ -C "$tmp/r" reset -q --hard HEAD~1
+git_ -C "$tmp/r" checkout -q -b feature/r2
+put r clean.txt; slip r "the include word and include sub/more.txt in a message"
+push r feature/r2
+check "include line: the include line itself is not a term, and a missing file does not fail the push" 'rc 0 && errhas "not found, skipped"'
+PRIVATE_TERMS="$tmp/terms.txt"
+
 mk o "- private_terms_check: on" "$ALLOW"
 put o inbox/a.md "secretword"; slip o
 push o main

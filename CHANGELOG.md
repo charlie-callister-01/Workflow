@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-09
 
+- Private-terms file takes `include <path>` lines: the pre-push check adds the named file's terms (relative to the including file, one level, a missing file skipped with a stderr note), so a work home can keep its own list beside the shared one.
 - `branch-commit prepend` (new op): puts a LOG line at the top of the newest-first `docs/LOG.md`, above the first `## ` entry, and replays as an insert after origin moves; `/end-session`'s other-repo LOG lines use it (they landed at the bottom with `append`).
 - Home kit begins: `skills/home-kit-main-commit` (the `main-commit` body, taking the home path with `--home`) as a shared script folder, with its moved fixture test, a `distribute` plan check and roadmap row P3-k; home keeps a thin caller.
 - Home kit grows: `skills/home-kit-idea` (the `idea` body and the `claude-idea` prompt hook, taking the home path with `--home`) with their moved fixture tests; home keeps thin callers.
