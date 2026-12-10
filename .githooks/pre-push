@@ -13,6 +13,10 @@
 #    teammates, CI and machines without home are unaffected. One term per line, matched as
 #    plain text, ignoring case; blank lines and lines starting with # are skipped. Checks
 #    each new commit's message and its added lines (file paths included).
+#    An `include <path>` line adds that file's terms: a relative path is from the folder of the
+#    file holding the line, an absolute or drive-letter path is used as is. Includes go one level
+#    only (an include line inside an included file is ignored, so no loop is possible); a missing
+#    included file is skipped with a note on stderr. An include line is never a term itself.
 #
 # Settings are `- key: value` lines in docs/agents/workflow-settings.md; a missing file or
 # key means the default.
@@ -32,13 +36,26 @@ terms_file=
 patterns=$(mktemp) || exit 1
 found=$(mktemp) || exit 1
 badmain=$(mktemp) || exit 1
-trap 'rm -f "$patterns" "$found" "$badmain"' EXIT
+includes=$(mktemp) || exit 1
+used=
+trap 'rm -f "$patterns" "$found" "$badmain" "$includes"' EXIT
 if [ "$(policy_get "$root" private_terms_check)" = on ]; then
   terms_file=${PRIVATE_TERMS:-$(policy_get "$root" private_terms_file)}
   case "$terms_file" in "" | /* | [A-Za-z]:*) ;; *) terms_file="$root/$terms_file" ;; esac
   if [ -n "$terms_file" ] && [ -f "$terms_file" ]; then
-    tr -d '\r' < "$terms_file" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
-      | grep -v -e '^$' -e '^#' > "$patterns"
+    terms_clean() { tr -d '\r' < "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+    terms_clean "$terms_file" | grep -v -e '^$' -e '^#' -e '^include[[:space:]]' > "$patterns"
+    terms_clean "$terms_file" | sed -n 's/^include[[:space:]][[:space:]]*//p' > "$includes"
+    while IFS= read -r inc; do
+      [ -n "$inc" ] || continue
+      case "$inc" in /* | [A-Za-z]:*) ;; *) inc="$(dirname "$terms_file")/$inc" ;; esac
+      if [ -f "$inc" ]; then
+        terms_clean "$inc" | grep -v -e '^$' -e '^#' -e '^include[[:space:]]' >> "$patterns"
+        used="$used, $inc"
+      else
+        echo "pre-push: included terms file not found, skipped: $inc" >&2
+      fi
+    done < "$includes"
   fi
 fi
 
@@ -84,7 +101,7 @@ if [ -s "$badmain" ]; then
   status=1
 fi
 if [ -s "$found" ]; then
-  echo "pre-push: private terms found in the commits being pushed ($terms_file):" >&2
+  echo "pre-push: private terms found in the commits being pushed ($terms_file$used):" >&2
   head -20 "$found" >&2
   echo "Fix the commits (amend or rebase), or push with --no-verify if a hit is harmless." >&2
   status=1

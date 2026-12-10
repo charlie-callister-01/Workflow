@@ -51,7 +51,7 @@ Working across several repos from inside one of them means skills copied into ev
 
 ## How to configure it
 
-- **Deny-list**: `private-terms.txt` in home, one term per line, matched as plain text ignoring case; blank lines and `#` lines are skipped. List the employer, customer and people's names, emails and machine paths that must never reach the toolbox. The hook reads `../home/private-terms.txt`; with no file it does nothing.
+- **Deny-list**: `private-terms.txt` in home, one term per line, matched as plain text ignoring case; blank lines and `#` lines are skipped; an `include <path>` line adds another file's terms (path relative to this file, one level only). List the employer, customer and people's names, emails and machine paths that must never reach the toolbox. The hook reads `../home/private-terms.txt`; with no file it does nothing.
 - **Turn the hook on** once per toolbox clone: `git config core.hooksPath .githooks`. To push past a hit you have checked is harmless: `git push --no-verify`.
 - **A repo's rules**: its `## Checks` lines in `AGENTS.md` (or behind one pointer line to `docs/agents/checks.md`). The most specific line wins (`review.small-change` over `review`). `sh skills/settings/settings.sh <repo> in-force --source` prints every setting in force and where it came from; change a value in that file, and a toolbox default only in [`skills/settings/defaults.md`](../skills/settings/defaults.md).
 - **PR tracks**: `pr.track` forces a track; `pr.track.notes_paths` names the decision folders for notes; `pr.fast_code_max_lines` (default 300) is the code-fast threshold. Set them as Checks lines or in `workflow-settings.md`.
