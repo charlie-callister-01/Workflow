@@ -1,7 +1,7 @@
 # P2-g Repo map
 
 Status: agreed 2026-12-03 (grilling, two rounds, 9 questions)
-Roadmap: [P2-g](../../roadmap.md). Builds decision ticket [43 Directory and design](../../archive/maps/toolbox-roadmap/decisions/43-directory-and-design.md) point 9, the candidate `/map-repo` module.
+Roadmap: [P2-g](../../../roadmap.md). Builds decision ticket [43 Directory and design](../../../archive/maps/toolbox-roadmap/decisions/43-directory-and-design.md) point 9, the candidate `/map-repo` module.
 
 ## Why
 

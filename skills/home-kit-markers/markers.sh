@@ -16,7 +16,7 @@
 # Prints: markers: <n> rows added, <k> skipped as running, <main-commit's line | no new rows, no commit>
 # Env (tests, worktrees): MARKER_READER (default: the marker-reader folder beside this one;
 # kit folders are found beside this folder, never from the home), MARKERS_MACHINE (default: hostname), HOME (transcripts live in $HOME/.claude/projects).
-# Spec: workspace/specs/p2-b-evidence/spec.md, decisions 3 to 6, 8, 9. Exit: 0 done, 1 failure.
+# Spec: workspace/archive/specs/p2-b-evidence/spec.md, decisions 3 to 6, 8, 9. Exit: 0 done, 1 failure.
 set -u
 export MSYS_NO_PATHCONV=1 GIT_TERMINAL_PROMPT=0
 winpwd() { pwd -W 2>/dev/null || pwd; }

@@ -1,6 +1,6 @@
 # Trial: AGENTS.md as the main file
 
-Moved from the old board in `notes/trials.md` (decision 11 of the [P2-b spec](../../workspace/specs/p2-b-evidence/spec.md)). This trial ran before the trial template existed, so it has the old board's columns rather than the template's headings. The second-agent guide that went with it is now the last section of [`_template.md`](_template.md).
+Moved from the old board in `notes/trials.md` (decision 11 of the [P2-b spec](../../workspace/archive/specs/p2-b-evidence/spec.md)). This trial ran before the trial template existed, so it has the old board's columns rather than the template's headings. The second-agent guide that went with it is now the last section of [`_template.md`](_template.md).
 
 - **Change**: instructions in `AGENTS.md`, `CLAUDE.md` only `@AGENTS.md` ([decision 0006](../../docs/adr/0006-agents-md-source.md)). Beta copies: `beta/templates/AGENTS.md`, `beta/templates/CLAUDE.md`, `beta/tools/Install-Workflow.ps1`, `beta/skills/setup-workflow/`, `beta/skills/refit-workflow/`.
 - **Should improve (success check)**: a second agent (Antigravity CLI) follows the same rules with no second instruction file, and Claude Code behaves as before; switching agents mid-work needs no re-explaining.

@@ -1,7 +1,7 @@
 # P2-i Idea batch
 
 Status: agreed 2026-12-03 (grilling, two rounds, 15 questions)
-Roadmap: [P2-i](../../roadmap.md). Builds the rest of decision ticket [41 Idea routing](../../archive/maps/toolbox-roadmap/decisions/41-idea-routing.md) on top of P1-k's capture (home's `scripts/idea`) and P2-b's commit helper (home's `scripts/main-commit`).
+Roadmap: [P2-i](../../../roadmap.md). Builds the rest of decision ticket [41 Idea routing](../../../archive/maps/toolbox-roadmap/decisions/41-idea-routing.md) on top of P1-k's capture (home's `scripts/idea`) and P2-b's commit helper (home's `scripts/main-commit`).
 
 ## Why
 
