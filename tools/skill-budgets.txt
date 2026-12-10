@@ -5,14 +5,14 @@
 # Raising a ceiling means editing this file by hand, and the PR must give the reason.
 # Expected warning: thermo-nuclear-code-quality-review stays over 800 by the owner's choice (vendored text kept, budget raised by hand in 447524b); not trimmed.
 skills/day-log 392
-skills/end-session 753
-skills/idea 787
+skills/end-session 725
+skills/idea 695
 skills/map-repo 391
 skills/pr-explainer 610
 skills/refit-workflow 756
-skills/save-session 611
+skills/save-session 562
 skills/setup-workflow 794
-skills/start-session 618
+skills/start-session 594
 skills/thermo-nuclear-code-quality-review 2017
 skills/vault-note 280
 skills/open-pr 799
