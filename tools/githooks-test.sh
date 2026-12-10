@@ -193,6 +193,22 @@ put k clean.txt; slip k
 push k feature/k
 check "private-terms check on: a clean push passes" 'rc 0'
 
+# Deleted files: their paths are not scanned; added, modified and renamed-to paths still are.
+mk k2 "- private_terms_check: on"
+git_ -C "$tmp/k2" checkout -q -b feature/k2
+put k2 secretword-dir/a.txt "clean"; put k2 plain/b.txt "clean"; slip k2
+git_ -C "$tmp/k2" push -q --no-verify origin feature/k2 2> /dev/null
+git_ -C "$tmp/k2" rm -q -r secretword-dir; slip k2 "remove the folder"
+push k2 feature/k2
+check "private-terms check on: deleting a file whose path has a term passes" 'rc 0'
+put k2 secretword-dir/new.txt "clean"; slip k2
+push k2 feature/k2
+check "private-terms check on: adding a file whose path has a term is refused" 'rc 1 && errhas "private terms found"'
+git_ -C "$tmp/k2" reset -q --hard HEAD~1
+git_ -C "$tmp/k2" mv plain/b.txt secretword-moved.txt; slip k2 "rename"
+push k2 feature/k2
+check "private-terms check on: a rename whose new path has a term is refused" 'rc 1 && errhas "private terms found"'
+
 mk l "- private_terms_check: off"
 git_ -C "$tmp/l" checkout -q -b feature/l
 put l notes.txt "mentions secretword"; slip l
