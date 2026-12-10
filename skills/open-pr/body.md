@@ -21,9 +21,13 @@ The track picks the body; the mode only adds or drops the review, the explainer 
 | `code-fast` | `## Summary` and `## Evidence` only, no Merge Danger, then `## Verification` | the same |
 | `detail` | the `code-fast` body, no explainer line | `Explainer: <link>` (if any), the `/pr` body, then `## Verification` |
 
-Every row also gets the `CI:` and `Ship:` lines (step 9); `fast` and `notes` get a `## Verification` holding only those two.
+Every row also gets the `CI:` and `Ship:` lines (step 9); `fast` and `notes` get a `## Verification` holding only those two. Before the CI watch, write `CI: pending` and the real `Ship:` line (per `ci.md`) in `## Verification`; after the watch, replace the `CI: pending` line with the real `CI:` line.
 
-**`## Verification`** (code tracks): the `Check:` line from step 3, the three lines from step 3, a runnable check you run yourself in `<path>` with its command and the last ~20 lines of real output (a manual check: steps and result, marked `manual`), and `settings <path> in-force`. `verify.evidence` `required` with no evidence: refuse, open nothing.
+On a `detail` Ask body: an escalation reason (a `code-fast` branch raised to `detail`) goes in the body's first line, `Escalated: <why>`; review findings left unfixed by choice go in a `## Review notes` section just before `## Verification`, one line each with the reason.
+
+**`## Verification`** (code tracks): the settled `Check:` line from step 3, pasted verbatim (never `n/a` when one exists), the three lines from step 3, a runnable check you run yourself in `<path>` with its command and the last ~20 lines of real output (a manual check: steps and result, marked `manual`), and `settings <path> in-force`. `verify.evidence` `required` with no evidence: refuse, open nothing.
+
+**Escalated from `code-fast`** (step 2): step 0 printed no `explainer:` line (`repo-facts` prints it only for a `detail` track it computes itself, and cannot see your escalation). Write it by hand: `explainer recommended: yes, because <changed code file> is code, not a test file`; `no` when only test files or docs changed (`git -C <path> diff --name-only origin/<main>...HEAD`).
 
 ## Final checks (run before reporting done; fix a failure)
 

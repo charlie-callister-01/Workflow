@@ -1,6 +1,6 @@
 # CI watch, the CI line and the Ship line
 
-Read by the PR mechanics (SKILL.md step 5 onward). `<ps>` is `sh <open-pr folder>/../platform/platform.sh <path>`, `<pr>` the PR number from `pr-create`.
+Read by the PR mechanics (SKILL.md step 5 onward). `<ps>` is `sh <absolute path of the platform folder>/platform.sh <path>` (an absolute script path: a relative one fails with `settings module not found`), `<pr>` the PR number from `pr-create`.
 
 ## Watch
 
@@ -15,9 +15,9 @@ Without `ci-watch` or `platform`: no watch, `CI: none (ci-watch not installed)`.
 
 ## The CI line
 
-`<n>` = runs watched, `<m>` = minutes since the PR opened:
+`<n>` = runs watched. Minutes: only the timed-out line has them (`<m>` from `ci-watch`; neither it nor `platform` returns a run duration). For `pass`, write the line without minutes; never guess them:
 
-- `CI: pass after <n> tries, <m>m` (green the first time is 1 try)
+- `CI: pass after <n> tries` (green the first time is 1 try)
 - `CI: none`
 - `CI: skipped (docs, ci.skip_docs)` or `CI: skipped (ship.ci_watch off)`
 - `CI: gave up after <n> tries (<checks>)`
