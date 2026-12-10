@@ -122,10 +122,10 @@ Ships as v2.x, no new tag.
 | Borrowed-skill trials | [05](archive/maps/toolbox-roadmap/decisions/05-what-to-adopt.md) | doubt-driven review, security, `/interrogate`, one at a time |
 | Browser check | 31 | beta trial with playwright-cli for web projects |
 | Strict review of written work | `notes/ideas.md` | optional skill for plans, specs, maps, skills and docs |
-| Knowledge export | 10 | `research.ask_knowledge`, research pushed to the knowledge repo with a source stamp |
+| Knowledge export | 10 | `research.ask_knowledge`, research pushed to the knowledge repo with a source stamp. *Candidate idea, not decided:* "Knowledge export source stamp" (four flat frontmatter keys) |
 | Unattended runs and sandboxes | [29](archive/maps/toolbox-roadmap/decisions/29-owner-notes-three-workflows.md) | research first: where `/goal` and loops run (cloud, dev container, WSL2) |
-| GitHub-issue route into home's inbox | 41 | optional platform route |
-| Lane runner | `notes/ideas.md` (P2 refresh) | research first: a lighter main chat for parallel lanes (lanes report to a file or a lane-runner session), grilling in parallel with implementation, and the cause of background agents' "Invalid tool parameters" failures |
+| GitHub-issue route into home's inbox | 41 | optional platform route. *Candidate idea, not decided:* "Shared-ticketing setups" (GitHub Issues or Azure Boards as the tracker) |
+| Lane runner | `notes/ideas.md` (P2 refresh) | research first: a lighter main chat for parallel lanes (lanes report to a file or a lane-runner session), grilling in parallel with implementation, and the cause of background agents' "Invalid tool parameters" failures. *Candidate ideas, not decided:* "local implementer lane" (a local model as implementer, very low priority) and "Super quick run-in-parallel skill" |
 
 ## Later
 
