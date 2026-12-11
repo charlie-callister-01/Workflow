@@ -76,6 +76,30 @@ check "no PR number given: skipped, #n in the words is never used" 'rc 3 && has 
 FAKE_AUTH=no run "$tmp/c" "$words" 12
 check "platform not signed in: skipped" 'rc 3 && has "log: c skipped (no main opt-in, no open PR)"'
 
+# 3a. Not opted in, local main behind origin and checked out: skipped, and main, the index and the worktree stay as they were.
+mkrepo k noopt log
+git clone -q "$tmp/k.git" "$tmp/k-other" 2> /dev/null; git -C "$tmp/k-other" config core.autocrlf false
+echo theirs >> "$tmp/k-other/README.md"; git -C "$tmp/k-other" commit -qam "remote moves"; git -C "$tmp/k-other" push -q origin main 2> /dev/null
+git -C "$tmp/k" checkout -q main; git -C "$tmp/k" fetch -q origin
+before=$(snap "$tmp/k"); idx_before=$(git -C "$tmp/k" diff --cached)
+FAKE_PRS= run "$tmp/k" "$words"
+check "no opt-in, main behind and checked out: skipped, exit 3" 'rc 3 && has "log: k skipped (no main opt-in, no PR number given)"'
+check "no opt-in, main behind and checked out: main, index and worktree untouched" '[ "$(snap "$tmp/k")" = "$before" ] && [ "$(git -C "$tmp/k" diff --cached)" = "$idx_before" ]'
+# the same with a local README edit that conflicts with origin's change (mkrepo leaves README dirty)
+mkrepo l noopt log
+git clone -q "$tmp/l.git" "$tmp/l-other" 2> /dev/null; git -C "$tmp/l-other" config core.autocrlf false
+echo theirs >> "$tmp/l-other/README.md"; git -C "$tmp/l-other" commit -qam "remote moves"; git -C "$tmp/l-other" push -q origin main 2> /dev/null
+git -C "$tmp/l" checkout -q main; git -C "$tmp/l" fetch -q origin
+before=$(snap "$tmp/l"); idx_before=$(git -C "$tmp/l" diff --cached)
+FAKE_PRS= run "$tmp/l" "$words"
+check "no opt-in, conflicting local edit: skipped, ref, index and worktree untouched" 'rc 3 && [ "$(snap "$tmp/l")" = "$before" ] && [ "$(git -C "$tmp/l" diff --cached)" = "$idx_before" ]'
+
+# 3a2. Opted in, but a queued commit on local main is outside the allow-list: branch-commit's refusal is shown (stderr).
+mkrepo m optin log
+git -C "$tmp/m" checkout -q main; echo bad > "$tmp/m/bad.txt"; git -C "$tmp/m" add bad.txt; git -C "$tmp/m" commit -qm "bad queued"
+FAKE_PRS= run "$tmp/m" "$words"
+check "opted in, queued commit refused: skipped line, refusal shown on stderr" 'rc 3 && grep -q "refused on main" "$tmp/err"'
+
 # 3b. PR branch is ahead of origin (unpushed WIP): skipped, never pushed.
 mkrepo h noopt log
 echo wip > "$tmp/h/wip.txt"; git -C "$tmp/h" add wip.txt; git -C "$tmp/h" commit -qm wip

@@ -409,6 +409,29 @@ main-commit: remove'
   check "no guarded branch: replace is refused too" "rc 1 && grep -q 'no main branch found' '$tmp/err'"
   bcb dev push
   check "no guarded branch: push (not a commit) still works" "rc 0 && out_is 'nothing queued'"
+
+  # a refused call moves nothing: no opt-in for docs/LOG.md, local main behind origin and checked out
+  mkenv; clone_other
+  git -C "$c" checkout -q main 2> /dev/null; printf '%s\n' 'inbox/' > "$c/scripts/main-paths"; git -C "$c" add scripts/main-paths; git -C "$c" commit -qm 'no opt-in'; git -C "$c" push -q origin main 2> /dev/null
+  git -C "$e/other" fetch -q origin; git -C "$e/other" reset -q --hard origin/main
+  echo more >> "$e/other/inbox-note.txt"; git -C "$e/other" add -A; git -C "$e/other" commit -qm 'remote moves'; git -C "$e/other" push -q origin main 2> /dev/null
+  git -C "$c" checkout -q main 2> /dev/null; git -C "$c" fetch -q origin
+  before=$(git -C "$c" rev-parse main); wt_before=$(git -C "$c" status --porcelain; cat "$c/README.md"; ls "$c")
+  bc prepend docs/LOG.md 'line' -m 'docs(log): x'
+  check "refused, main behind and checked out: rc 1, refused message" "rc 1 && grep -q 'refused on main' '$tmp/err'"
+  check "refused, main behind and checked out: ref and worktree unchanged" "[ \"\$(git -C '$c' rev-parse main)\" = \"$before\" ] && [ \"\$(git -C '$c' status --porcelain; cat '$c/README.md'; ls '$c')\" = \"\$wt_before\" ]"
+
+  # the same with a local edit that conflicts with what origin changed: ref, index and file stay as they were
+  mkenv; clone_other
+  git -C "$c" checkout -q main 2> /dev/null; printf '%s\n' 'inbox/' > "$c/scripts/main-paths"; git -C "$c" add scripts/main-paths; git -C "$c" commit -qm 'no opt-in'; git -C "$c" push -q origin main 2> /dev/null
+  git -C "$e/other" fetch -q origin; git -C "$e/other" reset -q --hard origin/main
+  echo theirs >> "$e/other/README.md"; git -C "$e/other" commit -qam 'remote edits README'; git -C "$e/other" push -q origin main 2> /dev/null
+  git -C "$c" checkout -q main 2> /dev/null; git -C "$c" fetch -q origin
+  echo mine >> "$c/README.md"
+  before=$(git -C "$c" rev-parse main); idx_before=$(git -C "$c" diff --cached); wt_before=$(cat "$c/README.md")
+  bc append docs/LOG.md 'line' -m 'docs(log): x'
+  check "refused, conflicting local edit: rc 1" "rc 1 && grep -q 'refused on main' '$tmp/err'"
+  check "refused, conflicting local edit: ref, index and file untouched" "[ \"\$(git -C '$c' rev-parse main)\" = \"$before\" ] && [ \"\$(git -C '$c' diff --cached)\" = \"\$idx_before\" ] && [ \"\$(cat '$c/README.md')\" = \"\$wt_before\" ]"
 }
 
 echo "== suite"
