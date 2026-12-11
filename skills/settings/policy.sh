@@ -133,12 +133,29 @@ policy_check_lines() { # the refusal lines of policy_check (return 2: usage)
     *) return 2 ;;
   esac
   # $pc_range is --cached or "<old> <new>" (unquoted on purpose: two words); a merge is read with --cc.
-  if [ "$pc_range" != --cached ] && [ "$(git -C "$pc_top" rev-list --parents -n 1 "$pc_new" | wc -w | tr -d ' ')" -gt 2 ]; then
-    pc_merge=1
-    pc_names=$(git -C "$pc_top" diff-tree --cc -r --no-commit-id --name-only --no-renames -z "$pc_new" | tr '\0' '\n')
-  else
-    pc_names=$(git -C "$pc_top" diff --name-only --no-renames -z $pc_range | tr '\0' '\n')
+  # git's output goes to files and its status is read before the list is used: in a pipe the status
+  # would be tr's, and a git failure ("fatal: bad object") would read as an empty, allowed list.
+  pc_tmp=$(mktemp) || return 1
+  pc_ok=1
+  if [ "$pc_range" != --cached ]; then
+    pc_parents=$(git -C "$pc_top" rev-list --parents -n 1 "$pc_new" 2> "$pc_tmp.err") || pc_ok=
+    [ -n "$pc_ok" ] && [ "$(printf '%s' "$pc_parents" | wc -w | tr -d ' ')" -gt 2 ] && pc_merge=1
   fi
+  if [ -z "$pc_ok" ]; then
+    :
+  elif [ -n "$pc_merge" ]; then
+    git -C "$pc_top" diff-tree --cc -r --no-commit-id --name-only --no-renames -z "$pc_new" > "$pc_tmp" 2> "$pc_tmp.err" || pc_ok=
+  else
+    git -C "$pc_top" diff --name-only --no-renames -z $pc_range > "$pc_tmp" 2> "$pc_tmp.err" || pc_ok=
+  fi
+  if [ -z "$pc_ok" ]; then
+    echo "policy: git failed, refusing the change:" >&2
+    cat "$pc_tmp.err" >&2
+    rm -f "$pc_tmp" "$pc_tmp.err"
+    return 1
+  fi
+  pc_names=$(tr '\0' '\n' < "$pc_tmp")
+  rm -f "$pc_tmp" "$pc_tmp.err"
   # Paths no plain entry allows, as "X<TAB>path" (no entry at all) or "A<TAB>path" (an append-only
   # entry matches the path; it applies even when a plain folder entry matches too).
   pc_res=$(printf '%s\n' "$pc_names" | awk -v ent="$pc_ent" -v tab="$policy_tab" '
