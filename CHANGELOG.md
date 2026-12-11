@@ -2,6 +2,10 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-11
+
+- P3 phase-close review (map 04): `/code-review max` over the P3 diff, cut short after the finder pass at the owner's request; 48 findings (6 High, 14 Medium, 5 pre-existing, 23 Low) filed in `docs/REFACTOR.md` under "P3 phase close review", to become P4 `fix/` tickets.
+
 ## 2026-12-10
 
 - `/open-pr` helper notes close seven gaps from the #157 and #158 runs: absolute platform script path, `CI: pending` and the `Ship:` line written before the watch, no guessed CI minutes, a slot for the escalation reason and unfixed review notes, a hand-written `explainer:` line after an escalation, and the `Check:` line pasted verbatim.
