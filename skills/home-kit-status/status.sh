@@ -8,7 +8,7 @@
 # Next step: the session note's `Next:` line for the clone's current branch, else the LOG line's `Next:` text.
 # Live sessions: worktrees and branches (local or origin/) that hold workspace/sessions/<branch>.md.
 # Reads LOG and notes by path (session-facts' own fallback): session-facts would run a PR query per repo.
-# Cheap by design: per repo 3 git calls + one cat-file --batch-check + two awks; ideas via one `idea --count` (IDEA_NO_SYNC=1 unless --fetch).
+# Cheap by design: per repo 3 git calls + one cat-file --batch-check + two awks; ideas via one `idea --count` (always IDEA_NO_SYNC=1: counting never syncs).
 # Never writes to any repo; the only files written are home's STATUS.md and .status-prs (--fetch only). A missing clone gets `-` cells;
 # a failed PR lookup or idea count gives `?`, never an abort.
 # Env (tests): STATUS_REGISTRY_FILE (a registry list output), STATUS_REPO_FACTS (a repo-facts stand-in),
@@ -48,12 +48,11 @@ else
 fi || { echo "status: registry: $(cat "$tmpd/regerr")" >&2; exit 2; }
 
 # idea counts: "inbox: h 1 · k 1 · wf 2 · ? 1" -> one "<short> <n>" line each. Counted by `idea --count`
-# (one parser); by default it counts local main without syncing (IDEA_NO_SYNC) and reuses our registry list.
+# (one parser); it counts local main without syncing (IDEA_NO_SYNC=1, also under --fetch) and reuses our registry list.
 ideas=$tmpd/ideas; : > "$ideas"; ideas_ok=
 if [ -n "${STATUS_IDEA_CMD:-}" ]; then ic=$(sh "$STATUS_IDEA_CMD" 2> /dev/null) && ideas_ok=1
 else
-  if [ -n "$fetch" ]; then nosync=; else nosync=1; fi
-  ic=$(IDEA_NO_SYNC=$nosync IDEA_REGISTRY_FILE="$reg" sh "$home/scripts/idea" --count 2> /dev/null) && ideas_ok=1
+  ic=$(IDEA_NO_SYNC=1 IDEA_REGISTRY_FILE="$reg" sh "$home/scripts/idea" --count 2> /dev/null) && ideas_ok=1
 fi
 [ -z "$ideas_ok" ] || printf '%s\n' "${ic#inbox:}" | tr -d '\r' | awk '{ n = split($0, a, " · "); for (i = 1; i <= n; i++) { sub(/^ +/, "", a[i]); if (a[i] != "") print a[i] } }' > "$ideas"
 
