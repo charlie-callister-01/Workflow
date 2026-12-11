@@ -52,7 +52,6 @@ fi || { echo "status: registry: $(cat "$tmpd/regerr")" >&2; exit 2; }
 ideas=$tmpd/ideas; : > "$ideas"; ideas_ok=
 if [ -n "${STATUS_IDEA_CMD:-}" ]; then ic=$(sh "$STATUS_IDEA_CMD" 2> /dev/null) && ideas_ok=1
 else
-
   ic=$(IDEA_NO_SYNC=1 IDEA_REGISTRY_FILE="$reg" sh "$home/scripts/idea" --count 2> /dev/null) && ideas_ok=1
 fi
 [ -z "$ideas_ok" ] || printf '%s\n' "${ic#inbox:}" | tr -d '\r' | awk '{ n = split($0, a, " · "); for (i = 1; i <= n; i++) { sub(/^ +/, "", a[i]); if (a[i] != "") print a[i] } }' > "$ideas"
