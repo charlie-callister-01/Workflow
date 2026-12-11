@@ -20,4 +20,5 @@ Migration (d) (`preset:` to seed, `## Seeded from`) is not here: it ships in the
 - [ ] Each `Check:` fails on an unmigrated fixture and passes after the steps, and passes on an already-migrated one (skip).
 - [ ] The (e) steps put "Next action" in a session note before deleting STATUS.
 - [ ] No migration (d) and no `## Seeded from` writing.
+- [ ] A project with `private_terms_check: on` and no `private_terms_file` line gets the line added (or a question when no terms file is found), so the check stops being silently off (P4-a ticket 06 only warns).
 - [ ] One PR for this ticket.
