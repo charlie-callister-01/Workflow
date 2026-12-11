@@ -267,6 +267,23 @@ git_ -C "$tmp/r" checkout -q -b feature/r2
 put r clean.txt; slip r "the include word and include sub/more.txt in a message"
 push r feature/r2
 check "include line: the include line itself is not a term, and a missing file does not fail the push" 'rc 0 && errhas "not found, skipped"'
+
+# a terms file with no final newline (as Notepad saves it): the last line still counts.
+mk nn "- private_terms_check: on"
+git_ -C "$tmp/nn" checkout -q -b feature/nn
+mkdir -p "$tmp/nn-terms"
+printf 'secretword\ninclude other-terms.txt' > "$tmp/nn-terms/terms.txt"
+printf 'otherword\n' > "$tmp/nn-terms/other-terms.txt"
+PRIVATE_TERMS="$tmp/nn-terms/terms.txt"
+put nn notes.txt "mentions otherword"; slip nn
+push nn feature/nn
+check "no final newline: an include on the last line is read, its term is refused" 'rc 1 && errhas "private terms found" && errhas "otherword"'
+git_ -C "$tmp/nn" reset -q --hard HEAD~1
+git_ -C "$tmp/nn" checkout -q -b feature/nn2
+printf 'harmless\nlastword' > "$tmp/nn-terms/terms.txt"
+put nn notes.txt "mentions lastword"; slip nn
+push nn feature/nn2
+check "no final newline: a plain term on the last line is refused" 'rc 1 && errhas "private terms found" && errhas "lastword"'
 PRIVATE_TERMS="$tmp/terms.txt"
 
 mk o "- private_terms_check: on" "$ALLOW"

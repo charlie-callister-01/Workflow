@@ -47,7 +47,7 @@ if [ "$(policy_get "$root" private_terms_check)" = on ]; then
     terms_clean() { tr -d '\r' < "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
     terms_clean "$terms_file" | grep -v -e '^$' -e '^#' -e '^include[[:space:]]' > "$patterns"
     terms_clean "$terms_file" | sed -n 's/^include[[:space:]][[:space:]]*//p' > "$includes"
-    while IFS= read -r inc; do
+    while IFS= read -r inc || [ -n "$inc" ]; do
       [ -n "$inc" ] || continue
       case "$inc" in /* | [A-Za-z]:*) ;; *) inc="$(dirname "$terms_file")/$inc" ;; esac
       if [ -f "$inc" ]; then
