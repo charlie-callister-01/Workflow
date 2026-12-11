@@ -358,8 +358,10 @@ new=
 tries=0
 while [ $tries -lt 3 ]; do
   tries=$((tries + 1))
-  sync_branch
-  if ! $build "$base"; then echo unchanged; exit 0; fi
+  # settle only works out old and base (objects, no ref or worktree moves); the one move comes after check_queue,
+  # so a refused call changes no ref, index or file
+  settle
+  if ! $build "$base"; then sync_branch; echo unchanged; exit 0; fi
   full_msg=$msg
   [ -z "$trailer" ] || full_msg="$msg
 

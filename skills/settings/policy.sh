@@ -120,6 +120,19 @@ policy_allowed_list() {
     END { if (s != "") print s }'
 }
 
+# policy_match_paths <entries>: paths on stdin, the entries as policy_allow_entries prints them. Prints the paths
+# no plain entry allows, as "X<TAB>path" (no entry at all) or "A<TAB>path" (an append-only entry matches the
+# path; it applies even when a plain folder entry matches too). An entry matches a path when it is that path,
+# or a folder (trailing slash or not) holding it. A path a plain entry alone allows prints nothing.
+policy_match_paths() {
+  awk -v ent="$1" -v tab="$policy_tab" '
+    BEGIN { n = split(ent, E, "\n"); for (i = 1; i <= n; i++) { m[i] = substr(E[i], 1, 1); e[i] = substr(E[i], 3); sub(/\/$/, "", e[i]) } }
+    NF == 0 { next }
+    { v = "X"
+      for (i = 1; i <= n; i++) if (e[i] != "" && ($0 == e[i] || index($0, e[i] "/") == 1)) { if (m[i] == "A") { v = "A"; break } v = "P" }
+      if (v != "P") print v tab $0 }'
+}
+
 policy_check_lines() { # the refusal lines of policy_check (return 2: usage)
   pc_top=$1; shift
   pc_ent=$(policy_allow_entries "$pc_top")
@@ -139,14 +152,7 @@ policy_check_lines() { # the refusal lines of policy_check (return 2: usage)
   else
     pc_names=$(git -C "$pc_top" diff --name-only --no-renames -z $pc_range | tr '\0' '\n')
   fi
-  # Paths no plain entry allows, as "X<TAB>path" (no entry at all) or "A<TAB>path" (an append-only
-  # entry matches the path; it applies even when a plain folder entry matches too).
-  pc_res=$(printf '%s\n' "$pc_names" | awk -v ent="$pc_ent" -v tab="$policy_tab" '
-    BEGIN { n = split(ent, E, "\n"); for (i = 1; i <= n; i++) { m[i] = substr(E[i], 1, 1); e[i] = substr(E[i], 3); sub(/\/$/, "", e[i]) } }
-    NF == 0 { next }
-    { v = "X"
-      for (i = 1; i <= n; i++) if (e[i] != "" && ($0 == e[i] || index($0, e[i] "/") == 1)) { if (m[i] == "A") { v = "A"; break } v = "P" }
-      if (v != "P") print v tab $0 }')
+  pc_res=$(printf '%s\n' "$pc_names" | policy_match_paths "$pc_ent")
   printf '%s\n' "$pc_res" | while IFS="$policy_tab" read -r pc_v pc_p; do
     [ -n "$pc_p" ] || continue
     if [ "$pc_v" = X ]; then printf '%s\n' "$pc_p"; continue; fi
