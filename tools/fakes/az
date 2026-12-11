@@ -5,7 +5,26 @@
 #   FAKE_HEAD        the rows a per-branch PR listing (--source-branch) prints, printf %b escapes
 #   FAKE_CHECKS      the rows `pr policy list` prints
 #   FAKE_WEB         the PR's web URL: unset a URL, `none` nothing, `fail` the lookup fails
+#
+# Strict: every command keeps a list of the flags it accepts (all take a value). Any other flag exits 2
+# with "unrecognized arguments: <flag>", as the real az does. Add a flag only when the real CLI has it.
 echo "az [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
+case "$1 $2 $3" in
+  "account show "*) ok="" ;;
+  "repos pr list") ok="--status --query --output --source-branch" ;;
+  "repos pr show") ok="--id --query --output" ;;
+  "repos pr policy") ok="--id --query --output" ;;
+  "repos pr create") ok="--source-branch --target-branch --title --description --query --output" ;;
+  "repos pr update") ok="--id --description --auto-complete --squash --query --output" ;;
+  *) echo "az: '$*' is not in the fake's command list" >&2; exit 2 ;;
+esac
+skip=no
+for a in "$@"; do
+  if [ $skip = yes ]; then skip=no; continue; fi
+  case "$a" in
+    --*) case " $ok " in *" $a "*) skip=yes ;; *) echo "az: error: unrecognized arguments: $a" >&2; exit 2 ;; esac ;;
+  esac
+done
 case "$1 $2 $3" in
   "account show "*) [ "${FAKE_AUTH:-yes}" = yes ] ;;
   "repos pr list")

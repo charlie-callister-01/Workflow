@@ -23,7 +23,7 @@ Each operation is one line of the table at the top of `platform.sh`: its argumen
 | `ci_checks <pr>` | one `<pass\|fail\|pending><TAB><name><TAB><link>` row per check (none: no checks yet). github: `gh pr checks`; azure: the PR's build policies, the link is the run URL. Skipped, neutral and github `STALE` are `pass`; cancelled and azure `expired` are `fail`; unknown words stay `pending`. | `ci_command` | `PR_NUMBER` | yes |
 | `ci_log <link>` | at most the last 30 lines of the failing run's log. github: `gh run view <id> --log-failed`, the id from the link. azure: exit 3, `? (no log on azure)` | `ci_log_command` | `PR_CHECK_LINK` | yes |
 | `pr_edit <pr> <body-file>` | replaces the PR's body with the file's text; prints what the CLI prints | `pr_edit_command` | `PR_NUMBER`, `PR_FILE` | yes |
-| `pr_automerge <pr> <method>` | `set`. Turns on auto-merge; `<method>` is `squash`, `merge` or `rebase` (anything else: exit 3, `? (unknown merge method: <m>)`). github: `gh pr merge --auto --<method>`; azure: auto-complete with the matching merge strategy. The CLI's own words are dropped. | `pr_automerge_command` | `PR_NUMBER`, `PR_METHOD` | yes |
+| `pr_automerge <pr> <method>` | `set`. Turns on auto-merge; `<method>` is `squash`, `merge` or `rebase` (anything else: exit 3, `? (unknown merge method: <m>)`). github: `gh pr merge --auto --<method>`; azure: auto-complete with `--squash true` (squash) or `--squash false` (merge); `rebase` is refused with `? (azure auto-complete cannot rebase ...)` since the CLI cannot set it. The CLI's own words are dropped. | `pr_automerge_command` | `PR_NUMBER`, `PR_METHOD` | yes |
 
 ## Adapters
 

@@ -144,6 +144,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 
 ### High: auto-merge never turns on for Azure DevOps PRs
 
+- **Status:** done in PR #TBD (adapter fixed; `tools/fakes/az` is strict, the az half of the fakes finding; the `gh` half is ticket 13).
 - **Where:** `skills/platform/platform.sh` line 235 (`azure_pr_automerge`); `skills/platform/test.sh` line 262.
 - **Problem:** Every Azure `pr_automerge` call fails, so a docs PR with `ship.automerge.docs` on is never merged automatically. The adapter passes `--merge-strategy`, which `az repos pr update` does not have; the test asserts that flag and `tools/fakes/az` accepts any flag, so the suite stays green.
 - **Fix:** use `--auto-complete true --squash true` for squash and `--squash false` for merge, and refuse `rebase`, which the CLI cannot set.

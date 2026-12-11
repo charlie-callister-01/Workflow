@@ -259,9 +259,13 @@ FAKE_AUTH=no run "$proj" pr_automerge 12 squash
 check "pr_automerge not signed in" 'rc 3 && has "? (gh not signed in)" && ! logged "pr merge"'
 settings "platform: azure"
 run "$proj" pr_automerge 41 squash
-check "azure pr_automerge squash sets auto-complete" 'rc 0 && has set && logged "az [my-project] repos pr update --id 41 --auto-complete true --merge-strategy Squash"'
+check "azure pr_automerge squash sets auto-complete" 'rc 0 && has set && logged "az [my-project] repos pr update --id 41 --auto-complete true --squash true --output none"'
 run "$proj" pr_automerge 41 merge
-check "azure pr_automerge merge" 'rc 0 && logged "--merge-strategy NoFastForward"'
+check "azure pr_automerge merge" 'rc 0 && logged "--auto-complete true --squash false"'
+run "$proj" pr_automerge 41 rebase
+check "azure pr_automerge rebase is refused, no CLI call" 'rc 3 && has "? (azure auto-complete cannot rebase: az repos pr update has only --squash true|false)" && ! logged "repos pr update"'
+( PATH="$fake:$base"; az repos pr update --id 41 --auto-complete true --merge-strategy Squash > /dev/null 2>&1 ); azrc=$?
+check "strict az fake exits 2 on a flag it does not list (--merge-strategy)" '[ "$azrc" = 2 ]'
 run "$proj" pr_automerge 41 fast
 check "azure pr_automerge unknown method is refused" 'rc 3 && has "? (unknown merge method: fast)"'
 settings "platform: github" "pr_automerge_command: echo whatever; printf '%s|%s|%s\n' \"\$PR_NUMBER\" \"\$PR_METHOD\" \"\$(basename \"\$(pwd)\")\" > \"$tmp/merged\""

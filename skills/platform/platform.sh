@@ -229,10 +229,15 @@ azure_ci_checks() {
       l = ($3 == "" || $3 == "None" || base == "") ? "" : base "/_build/results?buildId=" $3
       print $1 "\t" n "\t" l }'
 }
-# azure_pr_automerge <pr> <method>: auto-complete with the matching merge strategy.
+# azure_pr_automerge <pr> <method>: auto-complete; `az repos pr update` only has --squash true|false
+# (squash, or the repo's default merge), so rebase is refused.
 azure_pr_automerge() {
-  case "$2" in squash) s=Squash ;; merge) s=NoFastForward ;; rebase) s=Rebase ;; *) echo "? (unknown merge method: $2)"; return 3 ;; esac
-  az repos pr update --id "$1" --auto-complete true --merge-strategy "$s" --output none
+  case "$2" in
+    squash) az repos pr update --id "$1" --auto-complete true --squash true --output none ;;
+    merge) az repos pr update --id "$1" --auto-complete true --squash false --output none ;;
+    rebase) echo "? (azure auto-complete cannot rebase: az repos pr update has only --squash true|false)"; return 3 ;;
+    *) echo "? (unknown merge method: $2)"; return 3 ;;
+  esac
 }
 azure_ci_log() { echo "? (no log on azure)"; return 3; }
 
