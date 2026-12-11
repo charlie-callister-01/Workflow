@@ -367,6 +367,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Fix:** capture git's output and status first and refuse when git fails.
 - **Evidence:** Reproduced by the main reviewer and a finder: `policy.sh . check HEAD <bad sha>` printed "fatal: bad object" and exited 0. The hooks pass valid ids, so it is latent there.
 - **Size:** XS
+- **Status:** done, PR #178
 
 ### Low: a setting read for one repo can return another repo's value
 
