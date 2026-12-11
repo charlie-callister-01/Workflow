@@ -239,7 +239,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Fix:** always pass `IDEA_NO_SYNC=1` (counting needs no sync).
 - **Evidence:** Not reproduced; from reading the code (two finders).
 - **Size:** XS
-- **Fixed:** done, PR #TBD
+- **Fixed:** done, PR #179
 
 ### Medium: `review: code-review` now runs the built-in review, not the spec check
 
