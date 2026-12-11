@@ -2,7 +2,7 @@
 
 One line per session, newest first, written by `/end-session`.
 
-## 2026-12-11: P3 close work on the v2 loop: /open-pr helper gaps (PR #172) and the P3 close trim pass on four session skills (PR #173, idea/end-session/save-session/start-session to 695/725/562/594 words) built by Sonnet lanes; P4-b Refit and migrations grilled (8 answers), spec, ADR 0027 and seven tickets; owner agreed a roadmap refit putting a new P4-a Hardening slice (guard holes and writes-before-check from the #174 review) before Refit. Next: roadmap refit and the Hardening ticket table.
+## 2026-12-11: P3 close work on the v2 loop: /open-pr helper gaps (PR #172) and the P3 close trim pass on four session skills (PR #173) built by Sonnet lanes; P3 close review findings filed (#174); P4-b Refit and migrations grilled, spec, ADRs 0027 and seven tickets; roadmap refit puts a new P4-a Hardening slice before Refit, P3 Finish count Workflow and home combined (7 of 10); P4-a spec and 13 fix tickets (guard holes, writes before a check, strict CLI fakes) written by a Sonnet ticket-writer and approved; PR #175 open. Next: owner merges, then P4-a lanes on tickets 02, 04, 07, 09, 12.
 
 ## 2026-12-11: P3 phase-close `/code-review max` over the P3 diff (map 04), cut short after the finder pass at the owner's request: 48 findings (6 High, 14 Medium, 5 pre-existing, 23 Low) filed in `docs/REFACTOR.md` with where, fix and evidence (PR #174). Next: P4 `fix/` tickets from the High and Medium entries.
 

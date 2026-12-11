@@ -1,19 +1,20 @@
 # Session note: chore/p4-plan
 
 ## Scope and decisions
-- P4 planning branch: P4-b Refit and migrations spec (`workspace/specs/p4-b-refit-migrations/spec.md`, 7 tickets in `03-tickets/`), ADR 0027, roadmap note that the P3 close review is done (#174).
-- Grill 2026-12-10, 8 answers: preset-to-seed waits for Seeds; refit mechanics in an sh folder `skills/refit/`; Fitness-App is the refit target; agent follows migration prose, script runs `Check:`; `workflow_version` is the version until Seeds; no start-session toolbox line; project target never overwrites; spec then tickets.
-- Owner agreed a roadmap refit: new P4-a Hardening first (guard holes #1-7, writes-before-check #12 #13 #14 #37 #38, fakes reject unknown flags; about 13 tickets, code-read-only findings as "reproduce first"), Refit becomes P4-b; a small-change lane for the other Medium findings (#21 #31-33 #35 #36 #43); the 5 Azure findings (#18 #20 #23 #25 #30) attach to the parked live Azure run (home spec 04 ticket 02); Lows stay in `docs/REFACTOR.md` for the P4 refactor pass. Finding numbers are the session's grouped list; `docs/REFACTOR.md` "P3 phase close review" holds them all.
+- P4 planning branch: P3 close review findings filed (`docs/REFACTOR.md`), P4-b Refit spec, ADR 0027, seven tickets; roadmap refit with P4-a Hardening before P4-b; P4-a spec and 13 `fix/` tickets (`workspace/specs/p4-a-hardening/`).
+- Owner approved the Hardening grouping (2026-12-11): guard holes (7 findings), writes before a check (5), strict fakes plus the Azure auto-merge fix. Other Mediums go to a small-change lane, Azure findings to the parked live Azure run, Lows to the P4 refactor pass.
+- Finding 4's refit half (add `private_terms_file`) is a checklist item on P4-b ticket 04.
+- P3 Finish count is Workflow and home combined: 7 of 10 on 2026-12-11.
 
 ## Status and next
-- Pushed, no PR yet. #172, #173, #174 merged.
-Next: roadmap refit on this branch (rows above, P3 Finish count rule "Workflow and home combined, 7 of 10", map 04 lesson: split the phase-close review by area across sessions), then a Sonnet ticket-writer for the P4-a Hardening tickets (owner approves the table), then `/open-pr`.
+- PR open, Show, notes track, CI skipped (docs).
+Next: owner merges the PR; then build P4-a: tickets 02, 04, 07, 09, 12 have no blockers (Sonnet implementer lanes, one `fix/` PR each).
 
 ## Files and tree
-- To touch: `workspace/roadmap.md` (P3 Left at close, P4 table), `workspace/specs/p4-a-hardening/`.
+- `workspace/roadmap.md`, `workspace/specs/p4-a-hardening/`, `workspace/specs/p4-b-refit-migrations/`, `CHANGELOG.md`.
 
 ## Checks run
-Check: roadmap P4 table has P4-a Hardening before P4-b Refit; every Hardening ticket has a `Check:` line; the private-terms pre-push hook passes (no private project names in toolbox files).
+Check: roadmap P4 table has P4-a Hardening before P4-b Refit; every Hardening ticket has a `Check:` line; the private-terms pre-push hook passes. All three passed 2026-12-11.
 
 ## Open questions
-- none
+- Ticket 10 (cross-repo LOG line): implementer picks one of the two fixes and says why, unless the owner chooses first.
