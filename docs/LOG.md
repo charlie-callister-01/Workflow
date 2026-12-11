@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-11: P3 close work on the v2 loop: /open-pr helper gaps (PR #172) and the P3 close trim pass on four session skills (PR #173, idea/end-session/save-session/start-session to 695/725/562/594 words) built by Sonnet lanes; P4-b Refit and migrations grilled (8 answers), spec, ADR 0027 and seven tickets; owner agreed a roadmap refit putting a new P4-a Hardening slice (guard holes and writes-before-check from the #174 review) before Refit. Next: roadmap refit and the Hardening ticket table.
+
 ## 2026-12-11: P3 phase-close `/code-review max` over the P3 diff (map 04), cut short after the finder pass at the owner's request: 48 findings (6 High, 14 Medium, 5 pre-existing, 23 Low) filed in `docs/REFACTOR.md` with where, fix and evidence (PR #174). Next: P4 `fix/` tickets from the High and Medium entries.
 
 ## 2026-12-10: P3 status check: every slice done, P3-k done (home spec 04 ticket 02 parked); roadmap refresh, finished P2 and P3-f/j specs archived, repo map regenerated, 2 inbox ideas routed and the first full backlog pass since 11-27 (5 dropped, 4 merged, 5 routed to P5, 13 open; new idea: backlog pass at every phase close) (PR #169); private-terms pre-push check skips deleted file paths (PR #170, Sonnet implementer, code-fast); home #38 spec pointer, home #39 hooks refreshed (include lines and deleted-path skip); session docs PR #171. Next: open-pr helper gaps (every helper hit the absolute platform path), then more v2-loop sessions toward the P3 Finish count.
