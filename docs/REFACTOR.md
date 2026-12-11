@@ -182,7 +182,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Fix:** `while IFS= read -r inc || [ -n "$inc" ]; do`, and the same guard on any other line loop over the terms file.
 - **Evidence:** Reproduced by a finder: a terms file ending in `include other-terms.txt` with no newline (as Notepad saves it) and a commit adding a term from `other-terms.txt`; pre-push let it through.
 - **Size:** XS
-- **Fixed:** done, PR #TBD (branch fix/p4a-04-terms-include-no-newline; remove this entry when it merges)
+- **Fixed:** done, PR #177 (branch fix/p4a-04-terms-include-no-newline; remove this entry when it merges)
 
 ### Medium: renaming a file away from a private name is refused
 
