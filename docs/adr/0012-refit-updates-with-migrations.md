@@ -1,6 +1,6 @@
 # Refit updates projects, with migration files
 
-Status: **accepted** (2026-11-24), roadmap decision ticket 23 (Updating the workflow in an older project). Not built yet.
+Status: **accepted** (2026-11-24), roadmap decision ticket 23 (Updating the workflow in an older project). Not built yet. Points 7 and 11 amended by [0027](0027-refit-mechanics-in-sh-no-start-session-line.md) (2026-12-10).
 
 Bringing a primed project up to date is a path of `/refit-workflow`, not a new skill: refit picks **merge** (a repo with its own workflow), **update** (a seeded or v1 project) or **re-seed** (profile changed) from what it finds. An update three-way merges each template (base = the template at the project's seed version), so project edits are kept and conflicts become questions, then moves the seed version forward. What a diff can't express (moving, renaming or deleting a project file, retiring a setting) goes into a toolbox **migration** file, `migrations/NNNN-<slug>.md`, with steps, a check and a rollback, shipped in the same PR as the change and run once, oldest first, one commit each.
 

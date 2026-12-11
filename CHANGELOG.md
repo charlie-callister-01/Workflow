@@ -4,12 +4,14 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-11
 
+- P4 planning: roadmap refit puts a new P4-a Hardening slice (spec and 13 `fix/` tickets for the P3 close review's guard holes, writes before a check and strict CLI fakes) before P4-b Refit, so refit installs fixed hooks and scripts; P4-b ticket 04 also adds the missing `private_terms_file` line; the P3 Finish count is now Workflow and home combined.
 - P3 phase-close review (map 04): `/code-review max` over the P3 diff, cut short after the finder pass at the owner's request; 48 findings (6 High, 14 Medium, 5 pre-existing, 23 Low) filed in `docs/REFACTOR.md` under "P3 phase close review", to become P4 `fix/` tickets.
 
 ## 2026-12-10
 
 - `/open-pr` helper notes close seven gaps from the #157 and #158 runs: absolute platform script path, `CI: pending` and the `Ship:` line written before the watch, no guessed CI minutes, a slot for the escalation reason and unfixed review notes, a hand-written `explainer:` line after an escalation, and the `Check:` line pasted verbatim.
 - P3 close trim pass on four session skills (`idea` 787 -> 695, `end-session` 753 -> 725, `save-session` 611 -> 562, `start-session` 618 -> 594 words): repetition and restated script output cut, every step, script call, flag and setting kept; `tools/skill-budgets.txt` ratcheted down.
+- P4-b Refit and migrations spec agreed (grill, two rounds): `distribute --target project` with `Install-Workflow.ps1` as a launcher, `migrations/` run by refit's update path from an `sh` folder `skills/refit/`, the v2 migrations, toolbox STATUS/HANDOFF clean-up, Fitness-App as the refit target; preset-to-seed waits for Seeds. ADR 0027 amends 0012 (sh mechanics, no start-session toolbox line).
 - Private-terms pre-push check ignores the paths of deleted files (`--diff-filter=d`), so deleting a folder with a private name is no longer refused; added, changed and renamed-to paths and added lines are still scanned. Three new cases in `tools/githooks-test.sh`.
 - Roadmap refresh after the P3 status check: P3-k marked done (all six home-kit scripts moved, #163-#166; home spec 04 ticket 02 parked), the Pace line counts eleven slices, a "Left at close" line under P3 Finish; the four finished P2 specs and `p3-f-j-decisions.md` moved to `workspace/archive/specs/` with their links fixed; repo map regenerated with the home-kit folders described.
 - Backlog pass on `notes/ideas.md` (the first full one since 2026-11-27): 5 lines dropped as outdated, 4 merged into two (briefs ratchet, open-pr helper gaps), 5 routed to P5 rows, 11 struck-through lines marked `[x]`; 13 lines stay open, plus a new idea for a backlog pass at every phase close.
