@@ -6,6 +6,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 - P4-a ticket 12: `tools/fakes/az` is strict (exits 2 on a flag not in its per-command list) and Azure `pr_automerge` now uses `--auto-complete true --squash true|false` (the old `--merge-strategy` flag does not exist in `az repos pr update`) and refuses `rebase`.
 
+- P4-a ticket 04: the pre-push private-terms check now reads an `include` (or plain term) on the terms file's last line when the file has no final newline; two fixture cases added.
 - P4 planning: roadmap refit puts a new P4-a Hardening slice (spec and 13 `fix/` tickets for the P3 close review's guard holes, writes before a check and strict CLI fakes) before P4-b Refit, so refit installs fixed hooks and scripts; P4-b ticket 04 also adds the missing `private_terms_file` line; the P3 Finish count is now Workflow and home combined.
 - P3 phase-close review (map 04): `/code-review max` over the P3 diff, cut short after the finder pass at the owner's request; 48 findings (6 High, 14 Medium, 5 pre-existing, 23 Low) filed in `docs/REFACTOR.md` under "P3 phase close review", to become P4 `fix/` tickets.
 
