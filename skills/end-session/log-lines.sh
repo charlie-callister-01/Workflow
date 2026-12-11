@@ -55,12 +55,19 @@ report() {
 msg="docs(log): session line from another repo"
 
 # 1. the guarded branch, when the repo opted in (no local main yet: make it from origin's, as the PR path does)
-if ! g rev-parse -q --verify "refs/heads/$main" > /dev/null && [ "$ref" = "refs/remotes/origin/$main" ]; then
-  g branch "$main" "$ref" > /dev/null 2>&1
+# The opt-in ("docs/LOG.md append" in the repo's allow-list) is read here, before branch-commit runs, so a repo that
+# has not opted in is never touched (no branch made, no ref or worktree moved).
+optin=$( (POLICY_DIR=$(dirname "$policy"); . "$policy"; policy_load "$top"; policy_allow_entries "$top") 2> /dev/null \
+  | tr -d '\015' | awk -F '\t' '$1 == "A" && $2 == "docs/LOG.md" { found = 1 } END { if (found) print "yes" }')
+if [ -n "$optin" ]; then
+  if ! g rev-parse -q --verify "refs/heads/$main" > /dev/null && [ "$ref" = "refs/remotes/origin/$main" ]; then
+    g branch "$main" "$ref" > /dev/null 2>&1
+  fi
 fi
-if g rev-parse -q --verify "refs/heads/$main" > /dev/null; then
+if [ -n "$optin" ] && g rev-parse -q --verify "refs/heads/$main" > /dev/null; then
   sh "$bc" "$top" "$main" prepend docs/LOG.md "$line" -m "$msg" > "$tmpd/out" 2> "$tmpd/err"; rc=$?
   if [ $rc -eq 0 ]; then report "$main"; fi
+  [ ! -s "$tmpd/err" ] || cat "$tmpd/err" >&2
   grep -q "refused on" "$tmpd/err" || fail "($(head -n 1 "$tmpd/err"))"
 fi
 

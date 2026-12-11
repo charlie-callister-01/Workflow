@@ -139,6 +139,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Where:** `skills/branch-commit/branch-commit.sh` line 361 (`sync_branch`, before `check_queue` at line 368); caller `skills/end-session/log-lines.sh` line 62.
 - **Problem:** On a repo that has not opted in to LOG lines on `main`, `/end-session` prints "skipped" but has already fast-forwarded the local `main` and rewritten the worktree that has it checked out. branch-commit's writer loop syncs the ref and worktree (`update-ref`, `read-tree -m -u`) before `check_queue` refuses, and log-lines uses that refusal as its opt-in test.
 - **Fix:** run `check_queue` before `sync_branch` moves anything, and have log-lines read the `docs/LOG.md append` opt-in itself before calling branch-commit.
+- **Status:** done, PR #TBD (P4-a ticket 07).
 - **Evidence:** Reproduced in a fixture by the main reviewer: no `docs/LOG.md append` entry, local `main` behind `origin` and checked out; log-lines printed "skipped" (exit 3), yet `main` moved to origin's tip and a tracked file changed in the worktree. With a conflicting local edit the ref moved, the worktree did not, the index held a staged revert, and the warning was swallowed (log-lines shows branch-commit's stderr only on success).
 - **Size:** S
 
