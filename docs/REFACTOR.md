@@ -232,7 +232,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Fix:** when the check is on and no file resolves, print a one-line warning on stderr, and have refit add the `private_terms_file` line.
 - **Evidence:** Not reproduced; from reading the code (two finders and the main reviewer). At least one of the owner's project repos has the check on and no file line.
 - **Size:** XS
-- **Status:** done, PR #TBD (P4-a ticket 06; the hook warns, the new fixture cases failed before the fix; the refit half is P4-b)
+- **Status:** done, PR #182 (P4-a ticket 06; the hook warns, the new fixture cases failed before the fix; the refit half is P4-b)
 
 ### Medium: `status --fetch` can move home's main branch and worktree
 
