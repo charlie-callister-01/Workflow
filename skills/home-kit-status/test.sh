@@ -104,6 +104,25 @@ suite() {
   check "--fetch replaces a stale cache entry" "row Alpha | grep -Fq '| 2 |' && grep -q '^Alpha	2	' '$tmp/cache'"
   run "$1" "$tmp/ideas-ok" --bogus
   check "unknown argument: exit 1" "rc 1"
+
+  # --fetch never syncs home: a real home (main checked out, behind origin) counted through the real idea kit
+  hh=$tmp/hh; hor=$tmp/hh-origin.git; hot=$tmp/hh-other
+  rm -rf "$hh" "$hor" "$hot"
+  git init -q --bare -b main "$hor"
+  git clone -q "$hor" "$hh" 2> /dev/null; git -C "$hh" config core.autocrlf false; git -C "$hh" checkout -q -b main 2> /dev/null || true
+  mkdir -p "$hh/inbox" "$hh/scripts" "$hh/docs/agents"
+  printf -- '- 2026-12-01 · a · one\n' > "$hh/inbox/m.md"; printf 'v1\n' > "$hh/tracked.txt"; printf 'inbox/\n' > "$hh/scripts/main-paths"
+  printf '#!/bin/sh\nexec sh "%s/home-kit-idea/idea.sh" --home "$(cd "$(dirname "$0")/.." && pwd -W 2>/dev/null || pwd)" "$@"\n' "$(cd "$sdir/.." && { pwd -W 2>/dev/null || pwd; })" > "$hh/scripts/idea"
+  git -C "$hh" add -A; git -C "$hh" commit -qm init; git -C "$hh" push -q origin main 2> /dev/null
+  git clone -q "$hor" "$hot" 2> /dev/null
+  printf 'v2\n' > "$hot/tracked.txt"; printf -- '- 2026-12-02 · a · two\n' >> "$hot/inbox/m.md"
+  git -C "$hot" commit -qam newer; git -C "$hot" push -q origin main 2> /dev/null
+  hh_ref=$(git -C "$hh" rev-parse refs/heads/main)
+  printf 'Home\t%s\thttps://x.invalid/h.git\tpersonal\thome\ta\n' "$hh" > "$tmp/registry-h"
+  mkdir -p "$tmp/kit/home-kit-status"; cp "$1" "$tmp/kit/home-kit-status/status.sh"
+  PATH="$tmp/bin:$PATH" STATUS_OUT="$tmp/hh-status.md" STATUS_PR_CACHE="$tmp/hh-cache" STATUS_REGISTRY_FILE="$tmp/registry-h" STATUS_REPO_FACTS="$tmp/facts" \
+    sh "$tmp/kit/home-kit-status/status.sh" --home "$hh" --fetch > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"
+  check "--fetch never moves home's main ref or worktree (main behind origin, checked out); count is from local main" "rc 0 && [ \"\$(git -C '$hh' rev-parse refs/heads/main)\" = '$hh_ref' ] && [ \"\$(cat '$hh/tracked.txt')\" = v1 ] && [ -z \"\$(git -C '$hh' status --porcelain)\" ] && row Home | grep -Fq '| 1 |'"
 }
 
 suite "$real"
@@ -120,6 +139,7 @@ echo "== mutations"
 mutate "note Next: ignored (LOG text always)" 's/if (next_ == "") next_ = lognext/next_ = lognext/'
 mutate "failed PR lookup counted as 0" "s/prs='?'/prs=0/"
 mutate "default run looks PRs up" 's/^  if . -n "$fetch" .; then$/  if true; then/'
+mutate "--fetch lets idea sync home" 's/IDEA_NO_SYNC=1/IDEA_NO_SYNC=/'
 mutate "missing clone row dropped" 's/printf .%s\\t-\\t-\\t-\\t-\\t-\\n. "\$label" >> "\$rows"; continue/continue/'
 
 [ "$fails" -eq 0 ] && echo "all ok" || echo "$fails FAILED"
