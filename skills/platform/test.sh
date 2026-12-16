@@ -266,6 +266,14 @@ run "$proj" pr_automerge 41 rebase
 check "azure pr_automerge rebase is refused, no CLI call" 'rc 3 && has "? (azure auto-complete cannot rebase: az repos pr update has only --squash true|false)" && ! logged "repos pr update"'
 ( PATH="$fake:$base"; az repos pr update --id 41 --auto-complete true --merge-strategy Squash > /dev/null 2>&1 ); azrc=$?
 check "strict az fake exits 2 on a flag it does not list (--merge-strategy)" '[ "$azrc" = 2 ]'
+( PATH="$fake:$base"; gh pr merge 12 --auto --merge-strategy Squash > /dev/null 2>&1 ); ghrc=$?
+check "strict gh fake exits 2 on a flag it does not list (--merge-strategy)" '[ "$ghrc" = 2 ]'
+( PATH="$fake:$base"; gh pr list --state open --bogus > /dev/null 2>&1 ); ghrc2=$?
+check "strict gh fake exits 2 on a bogus flag of pr list" '[ "$ghrc2" = 2 ]'
+( PATH="$fake:$base"; gh pr merge 12 --auto --squash -R o/r > /dev/null 2>&1 ); ghrc3=$?
+check "strict gh fake accepts a listed long flag, a short flag and --flag=value" '[ "$ghrc3" = 0 ] && ( PATH="$fake:$base"; gh pr list --state=open -L 5 > /dev/null 2>&1 )'
+( PATH="$fake:$base"; gh auth status --repo o/r > /dev/null 2>&1 ); ghrc4=$?
+check "strict gh fake exits 2 on gh auth status --repo (no such flag)" '[ "$ghrc4" = 2 ]'
 run "$proj" pr_automerge 41 fast
 check "azure pr_automerge unknown method is refused" 'rc 3 && has "? (unknown merge method: fast)"'
 settings "platform: github" "pr_automerge_command: echo whatever; printf '%s|%s|%s\n' \"\$PR_NUMBER\" \"\$PR_METHOD\" \"\$(basename \"\$(pwd)\")\" > \"$tmp/merged\""

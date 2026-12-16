@@ -2,6 +2,10 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-16
+
+- P4-a ticket 13: `tools/fakes/gh` is strict (exits 2 on a flag not in its per-command list from `gh --help`, and on a command it does not list), and now answers `pr merge`, `pr view` and `run list`; no wrong flag turned up in a script or test.
+
 ## 2026-12-11
 
 - P4-a ticket 12: `tools/fakes/az` is strict (exits 2 on a flag not in its per-command list) and Azure `pr_automerge` now uses `--auto-complete true --squash true|false` (the old `--merge-strategy` flag does not exist in `az repos pr update`) and refuses `rebase`.
