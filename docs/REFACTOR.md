@@ -190,6 +190,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Where:** `templates/.githooks/pre-push` line 88 (the same in `.githooks/pre-push`).
 - **Problem:** Moving a file out of a private-named path is refused, though the hook's header (lines 15-16) says a rename is checked by its new path. `git show` detects the rename and prints `diff --git a/<old path> b/<new path>`, and the grep matches the old name on that line.
 - **Fix:** add `--no-renames` to that `git show` (the old path is then a delete, which `--diff-filter=d` skips).
+- **Status:** done, PR #TBD (P4-a ticket 05).
 - **Evidence:** Reproduced by the main reviewer and two finders: `git mv <private-dir>/a.txt public/a.txt`, commit, push; pre-push refused, quoting the `diff --git` line. `tools/githooks-test.sh` only covers renaming to a private name.
 - **Size:** XS
 
@@ -304,6 +305,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Where:** `templates/.githooks/pre-push` line 88.
 - **Problem:** A user with `color.ui=always` (or `color.diff=always`) can push private terms with no refusal. `git show` then colours its output, and the grep for lines starting with `+` or `diff --git` matches nothing.
 - **Fix:** pass `--no-color` to `git show` (and to any git output the hooks parse).
+- **Status:** done, PR #TBD (P4-a ticket 05).
 - **Evidence:** Reproduced by a finder. The same pipe was in the hooks before P3.
 - **Size:** XS
 
