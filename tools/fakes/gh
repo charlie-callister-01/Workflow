@@ -6,7 +6,34 @@
 #   FAKE_FAIL=yes    listings, checks, create and edit fail (exit 1, "HTTP 502" or "boom" on stderr)
 #   FAKE_HEAD        the rows a per-branch PR listing (--head) prints, printf %b escapes
 #   FAKE_CHECKS      the rows `pr checks` prints (exit 8, as gh does); empty: "no checks reported"
+#
+# Strict: every command keeps two lists from `gh <command> --help`, long and short forms together: the flags
+# that take a value ($val) and the switches that do not ($sw). Any other flag exits 2 with "unknown flag: <flag>",
+# as the real gh does; a command not listed exits 2 too. `-R/--repo` and `--help` are inherited by every command.
+# Add a flag only when the real CLI has it. Values and bundled short flags (-dw) are not checked (the az fake
+# has the same limit on values).
 echo "gh [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
+case "$1 $2" in
+  "auth status") val="-h --hostname --jq --json --template"; sw="-a --active --no-refresh -t --show-token" ;;
+  "pr list") val="--app -a --assignee -A --author -B --base -H --head -q --jq --json -l --label -L --limit -S --search -s --state -t --template"; sw="-d --draft -w --web" ;;
+  "pr view") val="-q --jq --json -t --template"; sw="-c --comments -w --web" ;;
+  "pr checks") val="-i --interval -q --jq --json -t --template"; sw="--fail-fast --required --watch -w --web" ;;
+  "pr create") val="-a --assignee --attach -B --base -b --body -F --body-file -H --head -l --label -m --milestone -p --project --recover -r --reviewer -T --template -t --title"; sw="-d --draft --dry-run -e --editor -f --fill --fill-first --fill-verbose --no-maintainer-edit -w --web" ;;
+  "pr edit") val="--add-assignee --add-label --add-project --add-reviewer --attach -B --base -b --body -F --body-file -m --milestone --remove-assignee --remove-label --remove-project --remove-reviewer -t --title"; sw="--remove-milestone" ;;
+  "pr merge") val="-A --author-email -b --body -F --body-file --match-head-commit -t --subject"; sw="--admin --auto -d --delete-branch --disable-auto -m --merge -r --rebase -s --squash" ;;
+  "run view") val="-a --attempt -j --job -q --jq --json -t --template"; sw="--exit-status --log --log-failed -v --verbose -w --web" ;;
+  "run list") val="-b --branch -c --commit --created -e --event -q --jq --json -L --limit -s --status -t --template -u --user -w --workflow"; sw="-a --all" ;;
+  *) echo "gh: '$*' is not in the fake's command list" >&2; exit 2 ;;
+esac
+val="$val -R --repo"; sw="$sw --help"
+skip=no
+for a in "$@"; do
+  if [ $skip = yes ]; then skip=no; continue; fi
+  case "$a" in
+    --*=*) f=${a%%=*}; case " $val " in *" $f "*) ;; *) echo "unknown flag: $f" >&2; exit 2 ;; esac ;;
+    -?|--*) case " $val " in *" $a "*) skip=yes ;; *) case " $sw " in *" $a "*) ;; *) echo "unknown flag: $a" >&2; exit 2 ;; esac ;; esac ;;
+  esac
+done
 case "$1 $2" in
   "auth status") [ "${FAKE_AUTH:-yes}" = yes ] ;;
   "pr list") [ "${FAKE_FAIL:-}" = yes ] && { echo "HTTP 502" >&2; exit 1; }
