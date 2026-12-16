@@ -298,6 +298,12 @@ cp "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/inst/"
 capture sh "$tmp/inst/policy.sh" "$tmp/gb-head" guarded-branch
 check "guarded-branch: the installed copy answers the same" 'rc 0 && has trunk'
 
+# --- check: a git failure refuses the commit instead of reading as an empty (allowed) list
+capture sh "$sdir/policy.sh" "$tmp/gb-main" check HEAD 1111111111111111111111111111111111111111
+check "check: a bad new sha refuses (non-zero, git's error on stderr)" '! rc 0 && grep -q "fatal" "$tmp/err"'
+capture sh "$sdir/policy.sh" "$tmp/gb-main" check HEAD HEAD
+check "check: a valid empty change still passes" 'rc 0 && [ ! -s "$tmp/out" ]'
+
 # --- check: the allow-list (folder, exact file, append-only entry) and merges read with --cc
 mkdir -p "$tmp/ck/docs/agents" "$tmp/ck/inbox" "$tmp/ck/other" "$tmp/ck/notes"
 git_ -C "$tmp/ck" init -q -b main
