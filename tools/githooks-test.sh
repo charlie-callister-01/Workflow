@@ -208,6 +208,16 @@ git_ -C "$tmp/k2" reset -q --hard HEAD~1
 git_ -C "$tmp/k2" mv plain/b.txt secretword-moved.txt; slip k2 "rename"
 push k2 feature/k2
 check "private-terms check on: a rename whose new path has a term is refused" 'rc 1 && errhas "private terms found"'
+git_ -C "$tmp/k2" reset -q --hard HEAD~1
+put k2 secretword-dir/a.txt "clean"; slip k2 "restore the folder"
+git_ -C "$tmp/k2" push -q --no-verify origin feature/k2 2> /dev/null
+git_ -C "$tmp/k2" mv secretword-dir/a.txt plain/a.txt; slip k2 "move out"
+push k2 feature/k2
+check "private-terms check on: a rename away from a private-named path passes" 'rc 0'
+git_ -C "$tmp/k2" config color.ui always
+put k2 notes.txt "mentions SecretWord here"; slip k2
+push k2 feature/k2
+check "private-terms check on: color.ui=always, a hit in added lines is still refused" 'rc 1 && errhas "private terms found"'
 
 mk l "- private_terms_check: off"
 git_ -C "$tmp/l" checkout -q -b feature/l
