@@ -32,8 +32,12 @@ mkrepo() {
   git clone -q "$r" "$c" 2> /dev/null; git -C "$c" config core.autocrlf false
   git -C "$c" checkout -q -b main 2> /dev/null
   mkdir -p "$c/scripts" "$c/docs/agents"
-  if [ "$2" = optin ]; then printf '%s\n' 'inbox/' 'docs/LOG.md append' > "$c/scripts/main-paths"
-  else printf '%s\n' 'inbox/' > "$c/scripts/main-paths"; fi
+  case $2 in
+    optin) printf '%s\n' 'inbox/' 'docs/LOG.md append' > "$c/scripts/main-paths" ;;
+    optdir) printf '%s\n' 'inbox/' 'docs/' > "$c/scripts/main-paths" ;;           # a plain folder entry holding the file
+    optfolderappend) printf '%s\n' 'inbox/' 'docs append' > "$c/scripts/main-paths" ;; # an append-only folder entry
+    *) printf '%s\n' 'inbox/' > "$c/scripts/main-paths" ;;
+  esac
   printf '%s\n' '- platform: github' '- main_paths_file: scripts/main-paths' > "$c/docs/agents/workflow-settings.md"
   [ "$3" = log ] && printf '## 2026-01-01: first\n' > "$c/docs/LOG.md"
   echo readme > "$c/README.md"
@@ -53,6 +57,13 @@ check "opted in: line on origin main" 'remote_file a main | grep -qxF -- "$want"
 check "opted in: old line kept" 'remote_file a main | grep -qxF "## 2026-01-01: first"'
 check "opted in: working tree and HEAD untouched" '[ "$(snap "$tmp/a")" = "$before" ]'
 check "opted in: PR branch untouched" '! remote_file a feature/x | grep -qF -- "$today"'
+
+# 1b. Opted in by the policy's other entry forms (a plain folder "docs/", an append-only folder "docs append"): the line lands on main.
+mkrepo n optdir log; mkrepo o optfolderappend log
+FAKE_PRS= run "$tmp/n" "$words"
+check "plain folder entry docs/: ok main, line on origin main" 'rc 0 && has "log: n ok main" && remote_file n main | grep -qxF -- "$want"'
+FAKE_PRS= run "$tmp/o" "$words"
+check "append-only folder entry docs: ok main, line on origin main" 'rc 0 && has "log: o ok main" && remote_file o main | grep -qxF -- "$want"'
 
 # 2. Not opted in, the target's open PR (number 12, not the session's #5 in the words): the line lands on the PR branch.
 mkrepo b noopt log; git -C "$tmp/b" checkout -q main; before=$(snap "$tmp/b"); main_before=$(git -C "$tmp/b.git" rev-parse main)
@@ -75,6 +86,31 @@ FAKE_PRS='5\tSession number\tfeature/x\n' run "$tmp/c" "$words"
 check "no PR number given: skipped, #n in the words is never used" 'rc 3 && has "log: c skipped (no main opt-in, no PR number given)"'
 FAKE_AUTH=no run "$tmp/c" "$words" 12
 check "platform not signed in: skipped" 'rc 3 && has "log: c skipped (no main opt-in, no open PR)"'
+
+# 3a. Not opted in, local main behind origin and checked out: skipped, and main, the index and the worktree stay as they were.
+mkrepo k noopt log
+git clone -q "$tmp/k.git" "$tmp/k-other" 2> /dev/null; git -C "$tmp/k-other" config core.autocrlf false
+git -C "$tmp/k" checkout -q -- README.md   # plain case: clean tree apart from the untracked scratch file
+echo theirs > "$tmp/k-other/theirs.txt"; git -C "$tmp/k-other" add theirs.txt; git -C "$tmp/k-other" commit -qm "remote moves"; git -C "$tmp/k-other" push -q origin main 2> /dev/null
+git -C "$tmp/k" checkout -q main; git -C "$tmp/k" fetch -q origin
+before=$(snap "$tmp/k"); idx_before=$(git -C "$tmp/k" diff --cached)
+FAKE_PRS= run "$tmp/k" "$words"
+check "no opt-in, main behind and checked out: skipped, exit 3" 'rc 3 && has "log: k skipped (no main opt-in, no PR number given)"'
+check "no opt-in, main behind and checked out: main, index and worktree untouched" '[ "$(snap "$tmp/k")" = "$before" ] && [ "$(git -C "$tmp/k" diff --cached)" = "$idx_before" ] && [ ! -e "$tmp/k/theirs.txt" ]'
+# the same with a local README edit that conflicts with origin's change (mkrepo leaves README dirty)
+mkrepo l noopt log
+git clone -q "$tmp/l.git" "$tmp/l-other" 2> /dev/null; git -C "$tmp/l-other" config core.autocrlf false
+echo theirs >> "$tmp/l-other/README.md"; git -C "$tmp/l-other" commit -qam "remote moves"; git -C "$tmp/l-other" push -q origin main 2> /dev/null
+git -C "$tmp/l" checkout -q main; git -C "$tmp/l" fetch -q origin
+before=$(snap "$tmp/l"); idx_before=$(git -C "$tmp/l" diff --cached)
+FAKE_PRS= run "$tmp/l" "$words"
+check "no opt-in, conflicting local edit: skipped, ref, index and worktree untouched" 'rc 3 && [ "$(snap "$tmp/l")" = "$before" ] && [ "$(git -C "$tmp/l" diff --cached)" = "$idx_before" ]'
+
+# 3a2. Opted in, but a queued commit on local main is outside the allow-list: branch-commit's refusal is shown (stderr).
+mkrepo m optin log
+git -C "$tmp/m" checkout -q main; echo bad > "$tmp/m/bad.txt"; git -C "$tmp/m" add bad.txt; git -C "$tmp/m" commit -qm "bad queued"
+FAKE_PRS= run "$tmp/m" "$words"
+check "opted in, queued commit refused: skipped line, refusal shown on stderr" 'rc 3 && grep -q "refused on main" "$tmp/err"'
 
 # 3b. PR branch is ahead of origin (unpushed WIP): skipped, never pushed.
 mkrepo h noopt log

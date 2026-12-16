@@ -3,7 +3,7 @@
 # Usage: sh log-lines.sh <repo-path> "<words>" [<pr-number>]   (one repo per call; /end-session loops over the repos)
 # <words> is the sentence incl. its "(from a <project> session, <project> PR #n)" tail; the script adds "## <today>: ".
 # Order: no docs/LOG.md on the target branch -> skipped (file never created); else prepend to the guarded branch
-# (branch-commit, which refuses unless the repo's main_paths_file has "docs/LOG.md append"); if that refuses for
+# (branch-commit; the repo opts in when its main_paths_file allows docs/LOG.md, any entry form the policy accepts); if that refuses for
 # policy and <pr-number> (THIS repo's PR, given by the caller, never read from <words>) is an open PR whose local branch has
 # no unpushed commits, prepend to that PR's branch; else skipped. Never opens a PR.
 # Prints one line: "log: <repo> ok <branch>" | "log: <repo> skipped (<why>)" | "log: <repo> failed <why>".
@@ -55,13 +55,23 @@ report() {
 msg="docs(log): session line from another repo"
 
 # 1. the guarded branch, when the repo opted in (no local main yet: make it from origin's, as the PR path does)
-if ! g rev-parse -q --verify "refs/heads/$main" > /dev/null && [ "$ref" = "refs/remotes/origin/$main" ]; then
-  g branch "$main" "$ref" > /dev/null 2>&1
+# The opt-in is read here, before branch-commit runs, so a repo that has not opted in is never touched (no branch
+# made, no ref or worktree moved). One rule with the policy: docs/LOG.md is opted in when policy_match_paths gives no
+# "X" line for it (a plain entry or an append-only one holds it: a prepend only adds a line), so every entry form the
+# policy allows counts ("docs/", "docs/LOG.md", "docs/LOG.md append", ...). "ran" guards against a policy that failed to load.
+optin=$( (POLICY_DIR=$(dirname "$policy"); . "$policy"; policy_load "$top"; echo ran
+    printf '%s\n' docs/LOG.md | policy_match_paths "$(policy_allow_entries "$top" | tr -d '\015')") 2> /dev/null \
+  | awk -F '\t' '$1 == "ran" { ran = 1 } $1 == "X" { bad = 1 } END { if (ran && !bad) print "yes" }')
+if [ -n "$optin" ]; then
+  if ! g rev-parse -q --verify "refs/heads/$main" > /dev/null && [ "$ref" = "refs/remotes/origin/$main" ]; then
+    g branch "$main" "$ref" > /dev/null 2>&1
+  fi
 fi
-if g rev-parse -q --verify "refs/heads/$main" > /dev/null; then
+if [ -n "$optin" ] && g rev-parse -q --verify "refs/heads/$main" > /dev/null; then
   sh "$bc" "$top" "$main" prepend docs/LOG.md "$line" -m "$msg" > "$tmpd/out" 2> "$tmpd/err"; rc=$?
   if [ $rc -eq 0 ]; then report "$main"; fi
-  grep -q "refused on" "$tmpd/err" || fail "($(head -n 1 "$tmpd/err"))"
+  # a policy refusal shows its full stderr and falls through; any other failure is reported once, as its first line
+  if grep -q "refused on" "$tmpd/err"; then cat "$tmpd/err" >&2; else fail "($(head -n 1 "$tmpd/err"))"; fi
 fi
 
 # 2. not opted in: the open PR the caller named for THIS repo (never a number scanned out of the words)
