@@ -9,7 +9,7 @@
 #
 # Strict: every command keeps two lists from `gh <command> --help`, long and short forms together: the flags
 # that take a value ($val) and the switches that do not ($sw). Any other flag exits 2 with "unknown flag: <flag>",
-# as the real gh does; a command not listed exits 2 too. `-R/--repo` and `--help` are inherited by every command.
+# as the real gh does; a command not listed exits 2 too. `--help` is accepted everywhere; `-R/--repo` only on `pr` and `run` (`gh auth status` has no such flag).
 # Add a flag only when the real CLI has it. Values and bundled short flags (-dw) are not checked (the az fake
 # has the same limit on values).
 echo "gh [$(basename "$(pwd)")] $*" >> "$FAKE_LOG"
@@ -25,7 +25,8 @@ case "$1 $2" in
   "run list") val="-b --branch -c --commit --created -e --event -q --jq --json -L --limit -s --status -t --template -u --user -w --workflow"; sw="-a --all" ;;
   *) echo "gh: '$*' is not in the fake's command list" >&2; exit 2 ;;
 esac
-val="$val -R --repo"; sw="$sw --help"
+sw="$sw --help"
+case "$1" in pr|run) val="$val -R --repo" ;; esac
 skip=no
 for a in "$@"; do
   if [ $skip = yes ]; then skip=no; continue; fi

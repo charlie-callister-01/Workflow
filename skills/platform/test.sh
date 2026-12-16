@@ -272,6 +272,8 @@ check "strict gh fake exits 2 on a flag it does not list (--merge-strategy)" '[ 
 check "strict gh fake exits 2 on a bogus flag of pr list" '[ "$ghrc2" = 2 ]'
 ( PATH="$fake:$base"; gh pr merge 12 --auto --squash -R o/r > /dev/null 2>&1 ); ghrc3=$?
 check "strict gh fake accepts a listed long flag, a short flag and --flag=value" '[ "$ghrc3" = 0 ] && ( PATH="$fake:$base"; gh pr list --state=open -L 5 > /dev/null 2>&1 )'
+( PATH="$fake:$base"; gh auth status --repo o/r > /dev/null 2>&1 ); ghrc4=$?
+check "strict gh fake exits 2 on gh auth status --repo (no such flag)" '[ "$ghrc4" = 2 ]'
 run "$proj" pr_automerge 41 fast
 check "azure pr_automerge unknown method is refused" 'rc 3 && has "? (unknown merge method: fast)"'
 settings "platform: github" "pr_automerge_command: echo whatever; printf '%s|%s|%s\n' \"\$PR_NUMBER\" \"\$PR_METHOD\" \"\$(basename \"\$(pwd)\")\" > \"$tmp/merged\""
