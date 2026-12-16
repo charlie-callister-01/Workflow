@@ -9,8 +9,8 @@
 # 2. Private terms, only when the private_terms_check setting is on (default off): refuse a
 #    push whose new commits mention a term in the deny-list. The deny-list is $PRIVATE_TERMS,
 #    else the file named by the private_terms_file setting (no default; a relative path is from the repo root, for
-#    example ../home/private-terms.txt); no setting or no file, no check, so
-#    teammates, CI and machines without home are unaffected. One term per line, matched as
+#    example ../home/private-terms.txt); no setting or no file, no check and one warning line on
+#    stderr (the push still goes ahead), so teammates, CI and machines without home are unaffected. One term per line, matched as
 #    plain text, ignoring case; blank lines and lines starting with # are skipped. Checks
 #    each new commit's message and its added lines (file paths included; the paths of deleted
 #    files are not checked, so deleting a folder with a private name is not refused; a rename is checked by its new path).
@@ -43,7 +43,11 @@ trap 'rm -f "$patterns" "$found" "$badmain" "$includes"' EXIT
 if [ "$(policy_get "$root" private_terms_check)" = on ]; then
   terms_file=${PRIVATE_TERMS:-$(policy_get "$root" private_terms_file)}
   case "$terms_file" in "" | /* | [A-Za-z]:*) ;; *) terms_file="$root/$terms_file" ;; esac
-  if [ -n "$terms_file" ] && [ -f "$terms_file" ]; then
+  if [ -z "$terms_file" ]; then
+    echo "pre-push: warning: private_terms_check is on but no deny-list is set (\$PRIVATE_TERMS or the private_terms_file setting), so the check is skipped." >&2
+  elif [ ! -f "$terms_file" ]; then
+    echo "pre-push: warning: private_terms_check is on but the deny-list file was not found, so the check is skipped: $terms_file (\$PRIVATE_TERMS or the private_terms_file setting)." >&2
+  else
     terms_clean() { tr -d '\r' < "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
     terms_clean "$terms_file" | grep -v -e '^$' -e '^#' -e '^include[[:space:]]' > "$patterns"
     terms_clean "$terms_file" | sed -n 's/^include[[:space:]][[:space:]]*//p' > "$includes"

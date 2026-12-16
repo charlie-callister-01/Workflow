@@ -244,6 +244,27 @@ put n2/repo notes.txt "mentions secretword"; slip n2/repo
 unset PRIVATE_TERMS
 push n2/repo feature/n2
 check "no \$PRIVATE_TERMS and no private_terms_file: no check, even with ../home/private-terms.txt" 'rc 0'
+check "...and one warning on stderr names the private_terms_file setting" 'errhas "private_terms_file" && [ "$(grep -c "^pre-push: warning" "$tmp/err")" = 1 ]'
+
+mk n3/repo "- private_terms_check: on" "- private_terms_file: ../home/nowhere.txt"
+git_ -C "$tmp/n3/repo" checkout -q -b feature/n3
+put n3/repo notes.txt "mentions secretword"; slip n3/repo
+push n3/repo feature/n3
+check "private_terms_file names a file that does not exist: the push goes ahead" 'rc 0'
+check "...with one warning that the file was not found" 'errhas "not found" && errhas "nowhere.txt" && [ "$(grep -c "^pre-push: warning" "$tmp/err")" = 1 ]'
+
+mk n4/repo "- private_terms_check: on" "- private_terms_file: ../home/private-terms.txt"
+mkdir -p "$tmp/n4/home"; printf 'secretword\n' > "$tmp/n4/home/private-terms.txt"
+git_ -C "$tmp/n4/repo" checkout -q -b feature/n4
+put n4/repo notes.txt "clean"; slip n4/repo
+push n4/repo feature/n4
+check "deny-list file exists: the check runs and prints no warning" 'rc 0 && ! errhas "warning"'
+
+mk n5/repo "- private_terms_check: off"
+git_ -C "$tmp/n5/repo" checkout -q -b feature/n5
+put n5/repo notes.txt "clean"; slip n5/repo
+push n5/repo feature/n5
+check "private-terms check off, no file: no warning" 'rc 0 && ! errhas "warning"'
 PRIVATE_TERMS="$tmp/terms.txt"; export PRIVATE_TERMS
 
 # include lines: another file's terms join the deny-list.

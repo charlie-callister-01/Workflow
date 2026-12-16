@@ -5,6 +5,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 ## 2026-12-16
 
 - P4-a ticket 13: `tools/fakes/gh` is strict (exits 2 on a flag not in its per-command list from `gh --help`, and on a command it does not list), and now answers `pr merge`, `pr view` and `run list`; no wrong flag turned up in a script or test.
+- P4-a ticket 06: the pre-push private-terms check now prints one warning line on stderr when it is on and no terms file resolves (no `private_terms_file` setting, or the file is missing); the push still goes ahead; fixture cases added and `guides/working-from-home.md` corrected.
 
 ## 2026-12-11
 
