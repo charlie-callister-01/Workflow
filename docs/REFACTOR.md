@@ -265,6 +265,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Where:** `skills/end-session/log-lines.sh` line 83.
 - **Problem:** A line that `/end-session` adds to another repo's open PR branch is lost when that repo's own session saves later the same day. log-lines prepends it at the top of `docs/LOG.md`, and session-facts' save rule replaces the top same-day line for the branch.
 - **Fix:** insert the line below the branch's own entry, or have the save rule replace only its own line.
+- **Status:** done, PR #PR (P4-a ticket 10; the save rule skips another repo's line, so it replaces only its own entry; reproduced in the new end-session fixture cases, which failed before the fix).
 - **Evidence:** Not reproduced; from reading the code (one finder).
 - **Size:** S
 
