@@ -165,6 +165,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Where:** `skills/branch-commit/branch-commit.sh` line 291 (`push_and_report`).
 - **Problem:** When a pre-push hook or the remote refuses a branch-commit push, the user sees "queued: push failed, retries next time" with exit 0 on every run, and the queued commits never leave the machine. git push's stderr goes to a temp file that is never shown, so a permanent refusal (a private term, the main guard) looks like a network blip.
 - **Fix:** print the first lines of the push error, and exit non-zero when a hook or the remote refused (anything but a connection failure).
+- **Status:** done, PR #PR (P4-a ticket 08; the new fixture cases failed before the fix)
 - **Evidence:** Reproduced by two finders: a LOG line containing a private term, written with branch-commit to a repo whose pre-push runs the private-terms check; every later run printed the "queued" line with exit 0 and the queue stayed stuck.
 - **Size:** S
 

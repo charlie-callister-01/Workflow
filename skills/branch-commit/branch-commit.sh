@@ -18,7 +18,8 @@
 # A queued commit is replayed by its last message line: "branch-commit: replace" / "branch-commit: remove" / "branch-commit: prepend"
 # (home's older "main-commit: replace" / "main-commit: remove" count the same).
 # Prints one line: pushed | queued: <reason> | unchanged | nothing queued (push).
-# Exit: 0 written (or nothing to do), 1 nothing written (a refusal or failure; reason on stderr), 2 usage error.
+# A push refused by a hook or the remote (anything but a connection failure or an origin that moved) prints git's first lines on stderr, no stdout, exit 1; the commit stays queued.
+# Exit: 0 written (or nothing to do), 1 nothing written or the push refused (reason on stderr), 2 usage error.
 # See README.md.
 set -u
 # MSYS_NO_PATHCONV and winpwd: git.exe on Windows needs Windows-style paths, and Git Bash would rewrite them otherwise.
@@ -287,8 +288,20 @@ sync_branch() {
 
 pushfail="queued: push failed, retries next time"
 # push_and_report: push the branch and print the one result line
+# A push error that is a connection failure (no route to the remote) or a race (origin moved; the next run
+# syncs and retries) stays "queued", exit 0. Anything else (a pre-push hook, a remote rejection, no permission,
+# a protected branch) can never succeed on a retry: the first lines of git's error go to stderr and the exit is 1.
+transient_push_error() {
+  # permission and authentication errors also contain "unable to access" / "could not read from remote": a refusal
+  ! grep -qiE 'returned error: 40[13]|permission denied|authentication failed' "$tmpd/pusherr" || return 1
+  grep -qiE 'could not resolve host|unable to access|could not read from remote|does not appear to be a git repository|connection (timed out|refused|reset)|timed out|network is unreachable|no route to host|could not connect|operation timed out|non-fast-forward|fetch first|stale info|cannot lock ref' "$tmpd/pusherr"
+}
 push_and_report() {
-  if g push --quiet origin "$br" > "$tmpd/pusherr" 2>&1; then echo pushed; else echo "$pushfail"; fi
+  if g push --quiet origin "$br" > "$tmpd/pusherr" 2>&1; then echo pushed; return 0; fi
+  if transient_push_error; then echo "$pushfail"; return 0; fi
+  echo "branch-commit: push refused (the commit is kept on $br, not pushed); git said:" >&2
+  head -n 4 "$tmpd/pusherr" | sed 's/^/  /' >&2
+  exit 1
 }
 
 run_sync() {

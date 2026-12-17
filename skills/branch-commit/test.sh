@@ -232,6 +232,38 @@ suite() {
   bc push
   check "push: nothing queued" "rc 0 && out_is 'nothing queued'"
 
+  # a push refused by a pre-push hook is reported, with the hook's first lines and a non-zero exit, on every run
+  mkenv
+  mkdir -p "$c/.git/hooks"
+  printf '%s\n' '#!/bin/sh' 'echo "pre-push: private term zorblax found" >&2' 'echo "second hook line" >&2' 'echo "third hook line" >&2' 'echo "fourth hook line" >&2' 'echo "fifth hook line" >&2' 'exit 1' > "$c/.git/hooks/pre-push"
+  chmod +x "$c/.git/hooks/pre-push"
+  bc append inbox/a.md 'zorblax' -m 'chore(inbox): refused'
+  check "hook refusal: exit 1, the hook's first lines on stderr, not 'queued'" "rc 1 && grep -q 'pre-push: private term zorblax found' '$tmp/err' && grep -q 'second hook line' '$tmp/err' && ! grep -q 'fifth hook line' '$tmp/err' && ! grep -q queued '$tmp/out' && git -C '$c' show main:inbox/a.md | grep -Fxq zorblax"
+  bc push
+  check "hook refusal: a later push is refused again, exit 1" "rc 1 && grep -q 'zorblax' '$tmp/err' && ! grep -q queued '$tmp/out'"
+
+  # a remote that rejects the push (pre-receive) is a refusal too
+  mkenv
+  mkdir -p "$r/hooks"
+  printf '%s\n' '#!/bin/sh' 'echo "pre-receive: not today" >&2' 'exit 1' > "$r/hooks/pre-receive"
+  chmod +x "$r/hooks/pre-receive"
+  bc append inbox/a.md 'x' -m 'chore(inbox): rejected'
+  check "remote rejection: exit 1 with the remote's message" "rc 1 && grep -q 'not today' '$tmp/err' && ! grep -q queued '$tmp/out'"
+
+  # an https 403 (text contains "unable to access") is a refusal, not a connection failure
+  mkenv
+  mkdir -p "$c/.git/hooks"
+  printf '%s\n' '#!/bin/sh' "echo \"fatal: unable to access 'https://example.invalid/x.git/': The requested URL returned error: 403\" >&2" 'exit 1' > "$c/.git/hooks/pre-push"
+  chmod +x "$c/.git/hooks/pre-push"
+  bc append inbox/a.md 'x' -m 'chore(inbox): 403'
+  check "403 text: refused, exit 1, not queued" "rc 1 && grep -q 'error: 403' '$tmp/err' && ! grep -q queued '$tmp/out'"
+
+  # a connection failure stays queued with exit 0 (an unresolvable host)
+  mkenv
+  git -C "$c" remote set-url origin https://no-such-host.invalid/x.git
+  bc append inbox/a.md 'net' -m 'chore(inbox): net'
+  check "connection failure (unresolvable host): queued, exit 0" "rc 0 && out_is 'queued: push failed, retries next time'"
+
   # diverged: queued append and queued replace rebuilt onto another clone's commit
   mkenv
   clone_other
