@@ -99,6 +99,20 @@ put f g.txt
 commit f
 check "...and main is then not guarded" 'rc 0'
 
+# An ambiguous short name: a local branch `origin/main` makes git print the origin/HEAD target as
+# `remotes/origin/main`; a tag `main` makes the current branch print as `heads/main`. Both must
+# still guard main.
+mk fa1
+git_ -C "$tmp/fa1" branch -q origin/main
+put fa1 f.txt
+commit fa1
+check "ambiguous: a local branch named origin/main still guards main" 'rc 1 && errhas "refusing to commit to main"'
+mk fa2
+git_ -C "$tmp/fa2" tag main
+put fa2 f.txt
+commit fa2
+check "ambiguous: a tag named main still guards main" 'rc 1 && errhas "refusing to commit to main"'
+
 # The guarded branch, the fixture set up four ways (the same four as skills/settings/test.sh,
 # skills/repo-facts/test.sh and skills/session-facts/test.sh): origin/HEAD (case e above and
 # fg1 below), the setting only (f above), main only, and nothing (refuse).
