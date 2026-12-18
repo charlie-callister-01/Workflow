@@ -1,6 +1,6 @@
 # 09: a brand-new repo can push its first branch
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh tools/githooks-test.sh` passes, including new cases: a repo whose remote has no branches pushes `chore/workflow-setup` with the hooks on; a push to `main` in that repo is still refused; a repo with history and no resolvable main branch is still refused.
 Blocked by: None (can start immediately)
 
