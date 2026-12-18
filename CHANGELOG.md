@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-18
 
+- P4-b ticket 07: the STATUS and HANDOFF prose is gone from `day-log` (reads the session note's `Next:`, else the top LOG line), `SETUP.md`, `USING.md`, `DEVELOPING.md`, `setup-workflow`, the session-bookends guide and the issue-tracker template (also `.scratch/` to `workspace/` there); `status_file` and `handoff_file` were already absent from the settings defaults. Why: the toolbox no longer tells anyone about those files (migration 0004 replaces them).
 - P4-b ticket 01: `distribute`'s extract and manifest plan/apply code moves into `skills/distribute/lib.sh`, which `distribute.sh` fetches from the same toolbox ref (never from beside itself, as for `policy.sh`); no behaviour change. Why: the project target (ticket 02) shares it. The fixture toolbox now carries `lib.sh`.
 
 - P4-b ticket 05: the seven v2 migrations `migrations/0001` to `0007` (drop toolbox skill copies, drop the `CLAUDE.md` shim, add the `agents:` setting, drop STATUS and HANDOFF, `.scratch/` to `workspace/`, `docs/LOG.md merge=union`, add `private_terms_file`), each with a Check and a git rollback; `skills/refit/test.sh` gains pre-v2 and already-v2 fixture projects. Why: a project primed before v2 can now be brought forward.

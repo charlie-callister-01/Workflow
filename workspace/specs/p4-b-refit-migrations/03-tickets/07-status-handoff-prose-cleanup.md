@@ -1,6 +1,6 @@
 # 07: STATUS and HANDOFF prose clean-up
 
-Status: ready-for-agent
+Status: resolved
 Check: `grep -rn "STATUS.md\|HANDOFF.md" templates skills tools SETUP.md USING.md DEVELOPING.md` finds only migration files; `sh tools/lint-skills` passes.
 Blocked by: 05
 

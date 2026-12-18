@@ -35,7 +35,7 @@ flowchart LR
 3. **Owner, any time:** `/save-session`, for example before a `/clear`. The agent writes the note (updating it if one exists) and the LOG words for the whole day so far, runs `session-facts save`, shows the `commit:` and `push:` lines and ends with "Safe to clear." On `main` or a detached HEAD it first makes a `chore/<slug>` branch. A second save on the same day replaces that day's LOG line.
 4. **Owner:** `/end-session` when the work is done. The agent runs `session-facts --end` (branch, `dirty`, `pr_state`, one `commit:` per commit since the last LOG line) and runs `test_command` if code changed.
    - `pr_state` is not `open` or `merged`: it runs `/save-session` and says the work continues.
-   - `open` or `merged`: it writes the final LOG line (names `PR #n` and any ADRs), updates `status_file` and `handoff_file` only if the project names them, then runs `session-facts fold`: deletes the note, commits `docs: end of session`, pushes. After a merge, that commit goes in a small docs PR through `/open-pr`.
+   - `open` or `merged`: it writes the final LOG line (names `PR #n` and any ADRs), then runs `session-facts fold`: deletes the note, commits `docs: end of session`, pushes. After a merge, that commit goes in a small docs PR through `/open-pr`.
    - It ends with the reminders that apply (platform extras, phase-end review and branch sweep, `/vault-note`, `/day-log`).
 
 **If the note or STATUS disagrees with git or the platform, trust git and the platform.** `/start-session` says which one disagreed.
@@ -46,7 +46,7 @@ flowchart LR
 |---|---|---|
 | `log_file` | `docs/LOG.md` | Where `session-facts` reads and writes the LOG line. In `skills/settings/defaults.md` |
 | `test_command` | the project's | `/end-session` runs it when code changed |
-| `status_file`, `handoff_file`, `phase_file`, `plan_file` | unset | Only when named in `docs/agents/workflow-settings.md` and the file exists: `/start-session` reads them, `/end-session` rewrites them |
+| `phase_file`, `plan_file` | unset | Only when named in `docs/agents/workflow-settings.md` and the file exists: `/start-session` reads them, `/end-session` rewrites them |
 | `main_branch`, `pr_list_command` | the project's | `session-facts` takes `main` from git and only compares the setting; without `session-facts`, `pr_list_command` gives the PR state |
 | `vault_folder` | unset | Turns on the `/vault-note` and `/day-log` reminders |
 
