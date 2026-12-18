@@ -391,6 +391,7 @@ git_ init -q --bare "$tmp/np.git"
 git_ clone -q "$tmp/np.git" "$tmp/np" 2> /dev/null
 git_ -C "$tmp/np" checkout -q -b chore/workflow-setup 2> /dev/null
 git_ -C "$tmp/np" config core.hooksPath "$HOOKS"
+put np docs/agents/workflow-settings.md "- main_branch: main"
 put np f.txt
 commit np
 push np chore/workflow-setup
@@ -400,6 +401,16 @@ commit np
 check "setup branch already on the remote: a later commit passes" 'rc 0'
 push np chore/workflow-setup
 check "...and a later push of that branch passes" 'rc 0'
+git_ init -q --bare "$tmp/np3.git"
+git_ clone -q "$tmp/np3.git" "$tmp/np3" 2> /dev/null
+git_ -C "$tmp/np3" checkout -q -b chore/workflow-setup 2> /dev/null
+git_ -C "$tmp/np3" config core.hooksPath "$HOOKS"
+put np3 f.txt
+slip np3
+push np3 chore/workflow-setup
+put np3 g.txt
+commit np3
+check "setup branch on the remote, no settings file: a later commit is refused" 'rc 1 && errhas "no main branch found"'
 git_ init -q --bare "$tmp/np2.git"
 git_ clone -q "$tmp/np2.git" "$tmp/np2" 2> /dev/null
 git_ -C "$tmp/np2" checkout -q -b main 2> /dev/null

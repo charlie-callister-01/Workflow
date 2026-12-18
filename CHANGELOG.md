@@ -4,6 +4,8 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-18
 
+- Hooks: the remote-without-main fallback (a setup branch on a remote with heads but no main) guards `main_branch` only when the setting is explicit; a remote with no heads still guards `main_branch`, else `main`. Why: `branch-commit` must refuse a repo with no main branch and no settings.
+
 - P4-b review fixes: the policy hooks keep guarding `main` while a setup branch sits on a remote with no main; `distribute --target project` no longer overwrites a foreign repo's own owned-path files or removes folders a manifest names, merges CRLF files cleanly and falls back (with a warning) for a `--base` that is unknown or no ancestor; migration Checks tolerate CRLF, 0004 covers `docs/STATUS.md`, 0005 covers `.scratch` in settings, 0003 matches the template's `agents:` line; the `CLAUDE.md` shim is no longer seeded; `spec_folder` and prose say `workspace/`. Why: code review of the P4-b branch.
 
 - P4-b ticket 06: `/refit-workflow` gains the update path for a primed project (shows `refit pending` and `distribute --base ... --dry-run`, asks the migration and conflict questions, then on `chore/workflow-update` commits one per migration, one for owned files and template merges, and `workflow_version` last); the merge path's work folder moves to `workspace/refit/` and no longer deletes `ship` by hand (migration 0001 does); `DEVELOPING.md` gets the authoring rule (a move, rename, delete or retired setting ships its migration; an owned-file change needs none). Why: one command brings a project forward. After merge: `powershell -File tools/Install-GlobalSkills.ps1` (owner).
