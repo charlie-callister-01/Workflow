@@ -1,6 +1,6 @@
 # 08: a push that can never succeed is reported, with a non-zero exit
 
-Status: ready-for-agent
+Status: done (#186)
 Check: `sh skills/branch-commit/test.sh` passes, including the new cases: a push refused by a pre-push hook (a LOG line with a private term) prints the first lines of the hook's error and exits non-zero on every run; a connection failure still prints "queued" and exits 0.
 Blocked by: 07
 

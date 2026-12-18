@@ -1,6 +1,6 @@
 # 11: the same LOG line does not land twice on main
 
-Status: ready-for-agent
+Status: done (#188)
 Check: `sh skills/end-session/test.sh` passes, including the new case: log-lines writes a line to `main`, a same-day save amends the same text into the PR branch, the branch merges with the union driver, and `docs/LOG.md` holds the line once.
 Blocked by: 10
 

@@ -1,6 +1,6 @@
 # 03: the hooks allow the first commit on a non-main branch in a new repo
 
-Status: ready-for-agent
+Status: done (#187)
 Check: `sh tools/githooks-test.sh` passes, including the new cases: `git init`, `git checkout -b feature/x`, hooks on, first commit succeeds; an empty remote cloned and branched before the first commit succeeds; a repo with history and no main branch is still refused.
 Blocked by: 01
 

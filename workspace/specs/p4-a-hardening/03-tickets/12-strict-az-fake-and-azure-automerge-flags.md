@@ -1,6 +1,6 @@
 # 12: a strict `az` fake, and the Azure auto-merge flags fixed behind it
 
-Status: ready-for-agent
+Status: done (#176)
 Check: `sh skills/platform/test.sh` passes, including the new cases: the `az` fake exits 2 on a flag not in its per-command list (shown with `--merge-strategy`), and `azure_pr_automerge` calls `az repos pr update` with `--auto-complete true --squash true` for squash, `--squash false` for merge, and refuses `rebase`.
 Blocked by: None (can start immediately)
 

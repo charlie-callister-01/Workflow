@@ -1,6 +1,6 @@
 # 06: the private-terms check warns when it is on and no file resolves
 
-Status: ready-for-agent
+Status: done (#182)
 Check: `sh tools/githooks-test.sh` passes, including the new case: `private_terms_check: on` with no `private_terms_file` line prints a one-line warning on stderr and the push still goes ahead; with a file the check runs and prints no warning.
 Blocked by: 04
 

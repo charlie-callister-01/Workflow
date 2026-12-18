@@ -1,6 +1,6 @@
 # P4-a Hardening
 
-Status: agreed 2026-12-11 (grouping approved by the owner)
+Status: done 2026-12-18 (13 tickets merged, #176 to #188); agreed 2026-12-11 (grouping approved by the owner)
 Roadmap: P4 Hardening. From: the P3 phase-close review ([`docs/REFACTOR.md`](../../../docs/REFACTOR.md) "P3 phase close review (2026-12-11)", #174). Depends on P3 (done). Comes before P4-b Refit, so refit installs the fixed hooks and scripts into projects.
 
 ## Why

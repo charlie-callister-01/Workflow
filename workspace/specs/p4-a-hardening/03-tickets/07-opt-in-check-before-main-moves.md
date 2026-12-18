@@ -1,6 +1,6 @@
 # 07: branch-commit and log-lines check the opt-in before moving anything
 
-Status: ready-for-agent
+Status: done (#180)
 Check: `sh skills/branch-commit/test.sh` and `sh skills/end-session/test.sh` pass, including the new cases: with no `docs/LOG.md append` entry, local `main` behind `origin` and checked out, log-lines prints "skipped" (exit 3) and `main` and the worktree are unchanged; the same with a conflicting local edit leaves ref, index and worktree untouched.
 Blocked by: None (can start immediately)
 

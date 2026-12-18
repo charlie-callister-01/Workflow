@@ -1,6 +1,6 @@
 # 01: an ambiguous short ref name no longer switches the main guard off
 
-Status: ready-for-agent
+Status: done (#185)
 Check: `sh tools/githooks-test.sh` and `sh skills/settings/test.sh` pass, including the new cases: a local branch named `origin/main` and a tag named `main` each still refuse a commit on `main`.
 Blocked by: None (can start immediately)
 

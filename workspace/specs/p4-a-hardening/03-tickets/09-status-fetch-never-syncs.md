@@ -1,6 +1,6 @@
 # 09: `status --fetch` never moves home's main branch or worktree
 
-Status: ready-for-agent
+Status: done (#179)
 Check: `sh skills/home-kit-status/test.sh` passes, including the new case: `status --fetch` against a fixture home whose local `main` is behind `origin` and checked out leaves the ref and worktree unchanged.
 Blocked by: None (can start immediately)
 
