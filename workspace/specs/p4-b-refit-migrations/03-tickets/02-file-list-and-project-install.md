@@ -1,6 +1,6 @@
 # 02: one file list and `distribute --target project`
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh skills/distribute/test.sh` passes with the new project cases; `powershell -File tools/Install-Workflow.ps1 -Project <empty temp folder> -Preset full -Platform azure -DryRun` prints `copy:` lines from `templates/files.txt` and a `workflow_version:` that `git merge-base --is-ancestor <sha> origin/main` accepts; `sh tools/githooks-test.sh` passes.
 Blocked by: 01
 

@@ -34,6 +34,9 @@ manifest_plan() {
     elif [ "$target" = global ] && [ -f "$skills_dir/$folder/workflow-repo.txt" ]; then
       # Installed by the old Install-GlobalSkills.ps1, before the manifest existed.
       printf 'replace\t%s\t%s, adopted\n' "$folder" "$source" >> "$work/plan"
+    elif [ "$target" = project ] && [ -e "$skills_dir/$folder" ]; then
+      # An owned file is the toolbox's: replaced even when no manifest lists it yet.
+      printf 'replace\t%s\t%s, not in manifest\n' "$folder" "$source" >> "$work/plan"
     elif [ -e "$skills_dir/$folder" ]; then
       printf 'skip\t%s\tnot installed by distribute; left alone\n' "$folder" >> "$work/plan"
     else
@@ -42,7 +45,7 @@ manifest_plan() {
   done < "$work/candidates"
   while read -r folder source oldref; do
     [ -n "$folder" ] || continue
-    case "$folder" in .|..|*/*) die "bad line in $manifest: $folder" ;; esac
+    case "$folder" in .|..|/*|../*|*/../*|*/..) die "bad line in $manifest: $folder" ;; */*) [ "$target" = project ] || die "bad line in $manifest: $folder" ;; esac
     awk -F'\t' -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/candidates" && continue
     if [ -n "$beta" ]; then
       printf 'keep\t%s\t--beta never removes\n' "$folder" >> "$work/plan"
@@ -66,9 +69,11 @@ manifest_apply() {
     action=$(awk -F'\t' -v f="$folder" '$2 == f { print $1; exit }' "$work/plan")
     case "$action" in copy|replace) ;; *) continue ;; esac
     rm -rf "${skills_dir:?}/$folder"
+    mkdir -p "$(dirname "$skills_dir/$folder")"
     cp -R "$dir" "$skills_dir/$folder"
     after_copy "$folder" "$source"
     printf '%s %s %s\n' "$folder" "${source%%:*}" "$(installed_ref "$source")" >> "$work/new-manifest"
   done < "$work/candidates"
+  mkdir -p "$(dirname "$manifest")"
   sort "$work/new-manifest" "$work/lint-kept" > "$manifest"
 }

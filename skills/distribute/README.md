@@ -2,9 +2,9 @@
 
 A shared script folder, not a skill: it has no `SKILL.md`, and callers run it ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). It is the **distribution module**: it copies skills from a fixed ref of the toolbox into a target folder, planning first and then applying. Spec: [P1-e Install and copy-skills](../../workspace/archive/specs/p1-e-install-and-copy-skills/spec.md).
 
-Callers stay thin: home's `scripts/copy-skills` (`--target home`) and [`tools/Install-GlobalSkills.ps1`](../../tools/Install-GlobalSkills.ps1) (`--target global`). `Install-Workflow.ps1` and refit join in P4 with a `project` policy.
+Callers stay thin: home's `scripts/copy-skills` (`--target home`), [`tools/Install-GlobalSkills.ps1`](../../tools/Install-GlobalSkills.ps1) (`--target global`) and [`tools/Install-Workflow.ps1`](../../tools/Install-Workflow.ps1) (`--target project`, below). Refit joins with the `--base` update path (P4-b).
 
-`lib.sh` holds the code every target shares (extracting paths of a ref, the manifest plan and apply); `distribute.sh` reads it from the same toolbox ref as itself, never from beside itself.
+`lib.sh` holds the code every target shares (extracting paths of a ref, the manifest plan and apply); `project.sh` is the project target; `distribute.sh` reads both from the same toolbox ref as itself, never from beside itself.
 
 It needs POSIX `sh`, `git`, `tar`, `awk` and `sed`, all of which come with Git for Windows.
 
@@ -13,7 +13,10 @@ It needs POSIX `sh`, `git`, `tar`, `awk` and `sed`, all of which come with Git f
 ```text
 sh skills/distribute/distribute.sh --target home   --to <home-repo>  [options]
 sh skills/distribute/distribute.sh --target global [--to <dir>]      [options]
+sh skills/distribute/distribute.sh --target project --to <project> [--preset <p>] [--platform <p>] [--dry-run]
 ```
+
+- `--preset full|fast-lane|lite` (default `full`) and `--platform github|azure` (default `github`): project only; they pick the rows of `templates/files.txt` that apply.
 
 - `--toolbox <path>`: the toolbox clone. Default: the repo the script sits in, if that is the toolbox. A copy run from home must pass it.
 - `--pocock <path>`: a clone of `mattpocock/skills`. Default: `<toolbox>/../mattpocock-skills`. Home only.
@@ -59,6 +62,16 @@ into: /c/.../home/.agents/skills (from 415354e pocock@49dd158)
 ```
 
 The **manifest** `.distribute-manifest` in the target folder records what was installed, one line per folder: `<folder> <source> <ref>`. The script only replaces or removes folders the manifest lists, so a skill installed by hand is never touched, and a name clash with one is a `skip`. The one exception: in the `global` target, a folder holding `workflow-repo.txt` was installed by the old `Install-GlobalSkills.ps1`, and is adopted (`replace: ... adopted`).
+
+## The project target
+
+`--target project` hands off early to `project.sh` (read from `origin/main`, like `lib.sh`), which reads [`templates/files.txt`](../../templates/files.txt) at `origin/main`: one row per project file, `<kind> <source> <destination> [condition]`, the header of that file explains the columns. Both kinds are copied from the ref with `git archive`, never the working tree.
+
+- **owned** (the toolbox's: `.githooks/*` with the policy module, `docs/agents/platform.md`, `tools/New-AzurePr.ps1`, `tools/Export-StandaloneHtml.ps1`): planned against the committed manifest `docs/agents/.distribute-manifest` (`<file> owned <sha>`), so a run prints `copy:`, `replace:` or `remove:` (a row that no longer applies, such as the other platform's). An owned file already there with no manifest entry is replaced too: the project must not edit them.
+- **seeded** (the project's after the first copy: `AGENTS.md`, `CLAUDE.md`, the other `docs/agents/*`, `docs/LOG.md`, `.gitattributes`, the `full` preset's PLAN, phase and ADR template): `copy:` when missing, else `skip: <file> (exists)`. A project with `CLAUDE.md` but no `AGENTS.md` keeps both: `skip: AGENTS.md (CLAUDE.md exists; ...)`, and `/refit-workflow` moves it. Never overwritten, and there is no `--force`.
+- It stages the hooks executable (`git add --chmod=+x`) and sets `core.hooksPath` to `.githooks` unless one is set (a folder that is no git repo gets a note instead; `--dry-run` prints `would ...` lines).
+- No skill is copied into a project.
+- The last line is `workflow_version: <sha>`: the `origin/main` commit it extracted, whichever branch the toolbox clone is on.
 
 ## How to tell it is working
 
