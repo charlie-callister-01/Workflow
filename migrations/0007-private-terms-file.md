@@ -10,7 +10,7 @@ With `private_terms_check: on` and no `private_terms_file`, the pre-push check h
 2. Find the terms file: look for a `private-terms.txt` in the project, then in a sibling `../home/`. Add `- private_terms_file: <path>` (relative to the repo root) next to the `private_terms_check:` line.
 3. If no terms file is found, ask the owner for its path, or whether to turn the check off (`- private_terms_check: off`).
 
-Check: `! grep -qs '^- private_terms_check: *on\( \|$\)' docs/agents/workflow-settings.md || grep -q '^- private_terms_file:' docs/agents/workflow-settings.md`
+Check: `! tr -d '\r' < docs/agents/workflow-settings.md 2>/dev/null | grep -q '^- private_terms_check: *on\( \|$\)' || grep -q '^- private_terms_file:' docs/agents/workflow-settings.md`
 
 ## Rollback
 
