@@ -176,6 +176,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Fix:** when the repo has no commits yet, guard the `main_branch` setting (or `main`) instead of refusing; keep the tested refusal for a repo with history and no main branch.
 - **Evidence:** Reproduced by a finder and the main reviewer: `git init`, `git checkout -b feature/x`, hooks on, `git commit` gives `pre-commit: refusing to commit: no main branch found.` The same happens after cloning an empty remote and branching before the first commit.
 - **Size:** S
+- **Status:** done, PR pending (P4-a ticket 03; `policy_guarded_branch` guards the `main_branch` setting, else `main`, when the repo has no refs at all; the new fixture cases failed before the fix; `skills/setup-workflow/SKILL.md` steps 3 to 6 need no change).
 
 ### High: an `include` on the terms file's last line is skipped when it has no final newline
 

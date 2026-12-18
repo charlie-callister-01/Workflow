@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-17
 
+- P4-a ticket 03: in a brand-new repo (no commits, no refs) `policy_guarded_branch` guards the `main_branch` setting, else `main`, instead of refusing, so `/setup-workflow`'s first commit on `chore/workflow-setup` passes; a repo with history and no main branch is still refused; fixture cases added.
 - P4-a ticket 01: `policy.sh` and the pre-commit hook read the full ref from `git symbolic-ref` and strip `refs/heads/` or `refs/remotes/origin/` themselves, so a local branch named `origin/main` or a tag named `main` no longer switches the main guard off; fixture cases added.
 
 ## 2026-12-16

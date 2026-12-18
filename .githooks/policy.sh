@@ -96,6 +96,14 @@ policy_guarded_branch() {
       if [ -n "$pg_c" ] && policy_branch_exists "$1" "$pg_c"; then pg_b=$pg_c; break; fi
     done
   fi
+  # A brand-new repo (no ref at all, so no history and no origin): guard the main_branch setting,
+  # else main, so the first commit on another branch is allowed. A repo with history and no main
+  # branch is still refused.
+  if [ -z "$pg_b" ] && [ -z "$(git -C "$1" for-each-ref --count=1 2> /dev/null)" ] \
+    && ! git -C "$1" rev-parse -q --verify HEAD > /dev/null 2>&1; then
+    pg_b=$(policy_get "$1" main_branch)
+    : "${pg_b:=main}"
+  fi
   [ -n "$pg_b" ] || return 1
   printf '%s\n' "$pg_b"
 }

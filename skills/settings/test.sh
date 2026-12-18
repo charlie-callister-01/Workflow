@@ -279,6 +279,10 @@ gb gb-setting; check "guarded-branch: the setting when there is no origin/HEAD a
 gb gb-missing;  check "guarded-branch: a setting naming a missing branch falls through to main" 'rc 0 && has main'
 gb gb-main;    check "guarded-branch: main when there is no origin/HEAD or setting" 'rc 0 && has main'
 gb gb-master;  check "guarded-branch: master when there is no main" 'rc 0 && has master'
+mkdir -p "$tmp/gb-new"; git_ init -q -b feature/x "$tmp/gb-new"
+gb gb-new;     check "guarded-branch: a new repo with no commits guards main" 'rc 0 && has main'
+mkdir -p "$tmp/gb-new2/docs/agents"; git_ init -q -b feature/x "$tmp/gb-new2"; echo "- main_branch: develop" > "$tmp/gb-new2/docs/agents/workflow-settings.md"
+gb gb-new2;    check "guarded-branch: a new repo with no commits guards the main_branch setting" 'rc 0 && has develop'
 gb gb-none;    check "guarded-branch: nothing found refuses (exit 3, nothing printed, stderr says why)" 'rc 3 && [ ! -s "$tmp/out" ] && grep -q "no main branch" "$tmp/err"'
 mkdir "$tmp/gb-unborn"; git_ -C "$tmp/gb-unborn" init -q -b main
 gb gb-unborn;  check "guarded-branch: an unborn main counts (first commit in a new repo)" 'rc 0 && has main'
