@@ -8,7 +8,8 @@
 #                                        for the same repo reuse it (a hook loads once)
 #   policy_resolve <key> [flow]          print "value<TAB>source" from $policy_all
 #   policy_guarded_branch <repo-top>     print the branch to guard; return 1 when none is found
-#                                        (origin/HEAD, else main_branch if that branch exists, else main, else master)
+#                                        (origin/HEAD, else main_branch if that branch exists, else main, else master;
+#                                        in a brand-new repo with no refs and an unborn HEAD: the main_branch setting, else main)
 #   policy_check <repo-top> --staged | <old> <new>   print one refusal line per path the allow-list
 #                                        (main_paths_file) does not allow; nothing, return 0 when allowed
 #   policy_allowed_list <repo-top>       the allow-list as one line, for a refusal message
@@ -81,7 +82,8 @@ policy_get() { # $1 = repo top, $2 = key, $3 = flow (optional)
 # Order (P3-a decision 3): origin/HEAD, else the main_branch setting, else main, else master. The
 # setting is a fallback for clones without origin/HEAD: it counts only when that branch exists (a
 # remote-tracking branch, a local branch, or the unborn branch HEAD is on); a setting naming a
-# missing branch falls through to main, then master.
+# missing branch falls through to main, then master. Last step: in a brand-new repo (no refs at
+# all, unborn HEAD) the main_branch setting, else main, so the first commit can land.
 policy_branch_exists() { # $1 = repo top, $2 = branch name
   git -C "$1" show-ref --verify --quiet "refs/remotes/origin/$2" \
     || git -C "$1" show-ref --verify --quiet "refs/heads/$2" \
