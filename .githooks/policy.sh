@@ -106,6 +106,14 @@ policy_guarded_branch() {
     pg_b=$(policy_get "$1" main_branch)
     : "${pg_b:=main}"
   fi
+  # The first branch pushed to an empty remote (history, no main branch, origin answers and has no
+  # branches): the same fallback, so the setup branch can be pushed. A remote that has branches, or
+  # no origin, or one that does not answer, is still refused.
+  if [ -z "$pg_b" ] && git -C "$1" remote get-url origin > /dev/null 2>&1 \
+    && pg_r=$(git -C "$1" ls-remote --heads origin 2> /dev/null) && [ -z "$pg_r" ]; then
+    pg_b=$(policy_get "$1" main_branch)
+    : "${pg_b:=main}"
+  fi
   [ -n "$pg_b" ] || return 1
   printf '%s\n' "$pg_b"
 }
