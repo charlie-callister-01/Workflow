@@ -395,6 +395,11 @@ put np f.txt
 commit np
 push np chore/workflow-setup
 check "empty remote: first push of chore/workflow-setup passes" 'rc 0'
+put np g.txt
+commit np
+check "setup branch already on the remote: a later commit passes" 'rc 0'
+push np chore/workflow-setup
+check "...and a later push of that branch passes" 'rc 0'
 git_ init -q --bare "$tmp/np2.git"
 git_ clone -q "$tmp/np2.git" "$tmp/np2" 2> /dev/null
 git_ -C "$tmp/np2" checkout -q -b main 2> /dev/null
