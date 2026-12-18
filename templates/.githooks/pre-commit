@@ -9,7 +9,8 @@
 # Turn on once per clone: git config core.hooksPath .githooks
 # Skip once: git commit --no-verify
 
-branch=$(git symbolic-ref --short -q HEAD) || exit 0
+branch=$(git symbolic-ref -q HEAD) || exit 0   # full ref: --short prints heads/main when a tag is named main
+branch=${branch#refs/heads/}
 # Not in a work tree (git could not say): nothing to guard, same as pre-push.
 top=$(git rev-parse --show-toplevel) || exit 0
 . "$(dirname "$0")/policy.sh"   # settings reader, from this folder (installed with the hooks)

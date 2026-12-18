@@ -317,6 +317,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Fix:** read the full ref (`refs/remotes/origin/HEAD`, `refs/heads/...`) and strip the prefix in the script.
 - **Evidence:** Reproduced by a finder. The same code was in the hooks before P3.
 - **Size:** XS
+- **Status:** done, PR #185 (P4-a ticket 01; the new fixture cases failed before the fix)
 
 ### Low (pre-existing): a merge can slip a disallowed path past the guard, and a forced rewind is not checked
 

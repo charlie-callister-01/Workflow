@@ -85,12 +85,12 @@ policy_get() { # $1 = repo top, $2 = key, $3 = flow (optional)
 policy_branch_exists() { # $1 = repo top, $2 = branch name
   git -C "$1" show-ref --verify --quiet "refs/remotes/origin/$2" \
     || git -C "$1" show-ref --verify --quiet "refs/heads/$2" \
-    || { [ "$(git -C "$1" symbolic-ref --short -q HEAD 2> /dev/null)" = "$2" ] && ! git -C "$1" rev-parse -q --verify HEAD > /dev/null 2>&1; }
+    || { [ "$(git -C "$1" symbolic-ref -q HEAD 2> /dev/null)" = "refs/heads/$2" ] && ! git -C "$1" rev-parse -q --verify HEAD > /dev/null 2>&1; }
 }
 
 policy_guarded_branch() {
-  pg_b=$(git -C "$1" symbolic-ref --short -q refs/remotes/origin/HEAD 2> /dev/null)
-  pg_b=${pg_b#origin/}
+  pg_b=$(git -C "$1" symbolic-ref -q refs/remotes/origin/HEAD 2> /dev/null)  # full ref: --short prints remotes/origin/x when a branch is named origin/x
+  pg_b=${pg_b#refs/remotes/origin/}
   if [ -z "$pg_b" ]; then
     for pg_c in "$(policy_get "$1" main_branch)" main master; do
       if [ -n "$pg_c" ] && policy_branch_exists "$1" "$pg_c"; then pg_b=$pg_c; break; fi

@@ -2,6 +2,10 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-17
+
+- P4-a ticket 01: `policy.sh` and the pre-commit hook read the full ref from `git symbolic-ref` and strip `refs/heads/` or `refs/remotes/origin/` themselves, so a local branch named `origin/main` or a tag named `main` no longer switches the main guard off; fixture cases added.
+
 ## 2026-12-16
 
 - P4-a ticket 10: the session-facts save rule no longer treats a line that `/end-session` added from another repo (words ending "(from a X session, X PR #n)") as the branch's own entry, so it survives that repo's same-day save; end-session fixture cases added.

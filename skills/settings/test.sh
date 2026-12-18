@@ -283,6 +283,9 @@ gb gb-none;    check "guarded-branch: nothing found refuses (exit 3, nothing pri
 mkdir "$tmp/gb-unborn"; git_ -C "$tmp/gb-unborn" init -q -b main
 gb gb-unborn;  check "guarded-branch: an unborn main counts (first commit in a new repo)" 'rc 0 && has main'
 gb gb-head/docs; check "guarded-branch: a subfolder of the repo is accepted" 'rc 0 && has trunk'
+git_ clone -q "$tmp/gh.git" "$tmp/gb-amb" 2> /dev/null
+git_ -C "$tmp/gb-amb" checkout -q trunk; git_ -C "$tmp/gb-amb" remote set-head origin trunk; git_ -C "$tmp/gb-amb" branch -q origin/trunk
+gb gb-amb; check "guarded-branch: a local branch named origin/trunk does not break origin/HEAD" 'rc 0 && has trunk'
 prun "$tmp/nope" guarded-branch; check "guarded-branch: not a folder is exit 1" 'rc 1'
 prun "$tmp/norepo" guarded-branch; check "guarded-branch: not a git repo is exit 1" 'rc 1'
 cat > "$tmp/wrap2.sh" <<'W'
