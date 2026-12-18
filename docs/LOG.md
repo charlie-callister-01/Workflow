@@ -2,7 +2,7 @@
 
 One line per session, newest first, written by `/end-session`.
 
-## 2026-12-18: P4-a Hardening done: #186 (ticket 08) rebased and merged, tickets 03 (#187, first commit in a brand-new repo) and 11 (#188, no duplicate LOG line on main) built by Sonnet implementers, reviewed and merged; all 13 tickets in (#176 to #188), spec, tickets and roadmap marked done (PR #189). The first push of a brand-new repo still fails until main exists: captured as a P4-b idea. Next: P4-b Refit.
+## 2026-12-18: P4-a Hardening finished (PR #189): the last three tickets merged, #186 (ticket 08, branch-commit reports a refused push), #187 (ticket 03, first commit in a brand-new repo) and #188 (ticket 11, no duplicate LOG line on main), each built by a Sonnet implementer in a worktree and reviewed in the main chat; all 13 tickets in (#176 to #188) and the spec, tickets and roadmap row marked done. Follow-up for P4-b: a brand-new repo cannot push its first branch until main exists (home inbox). Next: P4-b Refit and migrations.
 
 ## 2026-12-18: P4-a Hardening done: #186 (ticket 08) rebased and merged, tickets 03 (#187, first commit in a brand-new repo) and 11 (#188, no duplicate LOG line on main) built by Sonnet implementers, reviewed and merged; all 13 tickets in (#176 to #188), spec, tickets and roadmap marked done. The first push of a brand-new repo still fails until main exists: captured as a P4-b idea. Next: notes PR for this branch, then P4-b Refit.
 
