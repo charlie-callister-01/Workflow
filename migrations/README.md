@@ -21,4 +21,4 @@ There is no "applies from" version field: a migration is pending when its Check 
 
 ## Authoring rule
 
-A change that moves, renames or deletes a seeded file, or retires a setting, ships its migration in the same PR; a change to an owned file needs none. (The rule's full text goes into `DEVELOPING.md` in P4-b ticket 06.)
+A change that moves, renames or deletes a seeded file, or retires a setting, ships its migration in the same PR; a change to an owned file needs none. The rule is also in [`DEVELOPING.md`](../DEVELOPING.md).
