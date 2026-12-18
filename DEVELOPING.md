@@ -79,7 +79,9 @@ It picks the first open ticket (or name one), works it with you, records the ans
 
 ## How changes reach projects
 
-Each project records the toolbox commit it was set up from (`workflow_version` in its `docs/agents/workflow-settings.md`). Running `/refit-workflow` in a project shows what changed since then and merges it in without overwriting the project's own edits. A smoother update flow is on the roadmap.
+Each project records the toolbox commit it was set up from (`workflow_version` in its `docs/agents/workflow-settings.md`). `/refit-workflow` on such a project takes the update path: it runs the pending [migrations](migrations/README.md), replaces the owned files (`templates/files.txt`) and three-way merges changed seeded templates, one commit each, and moves `workflow_version` forward last.
+
+**Authoring rule.** A change that moves, renames or deletes a seeded file, or retires a setting, ships its migration (`migrations/NNNN-<slug>.md`, from `0000-template.md`) in the same PR; a change to an owned file needs none, since the update path replaces owned files.
 
 ## Writing a new skill
 

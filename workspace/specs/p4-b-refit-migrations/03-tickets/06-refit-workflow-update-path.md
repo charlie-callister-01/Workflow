@@ -1,6 +1,6 @@
 # 06: `/refit-workflow` update path and the authoring rule
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh tools/lint-skills` passes; a dry walk of the new update path on the 05 fixture pre-v2 project (owner or agent following `skills/refit-workflow/SKILL.md`) produces one commit per migration, one commit for owned files and template merges, and `workflow_version` moved to the `origin/main` sha in the last commit; the walk's output is in the PR.
 Blocked by: 04, 05
 
