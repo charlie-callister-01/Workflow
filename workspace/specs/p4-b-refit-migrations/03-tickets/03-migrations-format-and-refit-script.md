@@ -1,6 +1,6 @@
 # 03: migrations format and `skills/refit/`
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh skills/refit/test.sh` passes: a fixture project with two migrations, one whose `Check:` fails, lists exactly that one as pending; after its step is applied by hand, `check` passes and the list is empty; `sh tools/lint-skills` passes.
 Blocked by: None (can start immediately)
 

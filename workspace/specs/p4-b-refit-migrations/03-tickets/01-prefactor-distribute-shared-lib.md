@@ -1,6 +1,6 @@
 # 01: prefactor: distribute's extract and manifest code in a shared lib.sh
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh skills/distribute/test.sh` passes with no test changed; `wc -l < skills/distribute/distribute.sh` is smaller than before; home's `sh scripts/copy-skills --dry-run` prints the same plan as before the change.
 Blocked by: None (can start immediately)
 

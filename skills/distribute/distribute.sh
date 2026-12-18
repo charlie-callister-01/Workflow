@@ -141,15 +141,22 @@ stage_toolbox() {
   done
 }
 
-# Extract <paths> of <ref> in <repo> into <dir>, skipping paths the ref lacks.
-extract() {
-  x_repo=$1; x_ref=$2; x_dir=$3; shift 3
-  mkdir -p "$x_dir"
-  for p in "$@"; do
-    if [ -n "$(git -C "$x_repo" ls-tree "$x_ref" -- "$p")" ]; then
-      git -C "$x_repo" -c core.autocrlf=false archive "$x_ref" -- "$p" | tar -x -C "$x_dir"
-    fi
-  done
+# The skill target's hooks for lib.sh's manifest_apply: the ref to record, and the work on a copied folder.
+installed_ref() {
+  case "$1" in
+    pocock) echo "pocock@$(echo "$pin" | cut -c1-7)" ;;
+    branch:*) echo "${1#branch:}@$(git -C "$toolbox" rev-parse --short "origin/$beta")" ;;
+    *) echo "$sha" ;;
+  esac
+}
+
+after_copy() {
+  ! grep -qxF "$1" "$work/unlock" || unlock_skill "$skills_dir/$1"
+  if [ "$target" = global ] && [ -f "$skills_dir/$1/SKILL.md" ]; then
+    repo_path=$toolbox
+    is_windows && repo_path=$(cygpath -w "$toolbox")
+    printf '%s' "$repo_path" > "$skills_dir/$1/workflow-repo.txt"
+  fi
 }
 
 # Lint one extracted tree with its own tools/lint-skills --tsv; a lint run that fails (not 0 or 1) stops the run; failures (not warnings) go to $work/refused
@@ -220,6 +227,10 @@ main() {
   ref=origin/main
   sha=$(git -C "$toolbox" rev-parse --short "$ref")
   version=$(git -C "$toolbox" describe --tags --always "$ref")
+  # lib.sh comes from the same ref, never from beside this script (copy-skills runs a temp copy of it).
+  git -C "$toolbox" show "$ref:skills/distribute/lib.sh" > "$work/lib.sh" 2>/dev/null ||
+    die "skills/distribute/lib.sh is missing from the toolbox ref $ref"
+  . "$work/lib.sh"
   extract "$toolbox" "$ref" "$work/main" skills beta/skills notes/upstream.md tools/lint-skills
   stage_toolbox "$work/main" "toolbox" all
   refs="$sha"
@@ -283,35 +294,7 @@ main() {
 
   # 6. The copy plan.
   manifest="$skills_dir/.distribute-manifest"
-  if [ -f "$manifest" ]; then cp "$manifest" "$work/old-manifest" || die "could not read $manifest"; else : > "$work/old-manifest"; fi
-  : > "$work/plan"
-  while IFS="$(printf '\t')" read -r folder source dir; do
-    why=$(awk -F'\t' -v sf="$source" -v f="$folder" '$1 == sf && $2 == f { print $3; exit }' "$work/refused")
-    if [ -n "$why" ]; then
-      printf 'refuse\t%s\t%s\n' "$folder" "$why" >> "$work/plan"
-      # An installed copy of a refused skill stays as it was, and stays in the manifest.
-      awk -v f="$folder" '$1 == f' "$work/old-manifest" >> "$work/lint-kept"
-    elif awk -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/old-manifest"; then
-      printf 'replace\t%s\t%s\n' "$folder" "$source" >> "$work/plan"
-    elif [ "$target" = global ] && [ -f "$skills_dir/$folder/workflow-repo.txt" ]; then
-      # Installed by the old Install-GlobalSkills.ps1, before the manifest existed.
-      printf 'replace\t%s\t%s, adopted\n' "$folder" "$source" >> "$work/plan"
-    elif [ -e "$skills_dir/$folder" ]; then
-      printf 'skip\t%s\tnot installed by distribute; left alone\n' "$folder" >> "$work/plan"
-    else
-      printf 'copy\t%s\t%s\n' "$folder" "$source" >> "$work/plan"
-    fi
-  done < "$work/candidates"
-  while read -r folder source oldref; do
-    [ -n "$folder" ] || continue
-    case "$folder" in .|..|*/*) die "bad line in $manifest: $folder" ;; esac
-    awk -F'\t' -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/candidates" && continue
-    if [ -n "$beta" ]; then
-      printf 'keep\t%s\t--beta never removes\n' "$folder" >> "$work/plan"
-    else
-      printf 'remove\t%s\tsource gone\n' "$folder" >> "$work/plan"
-    fi
-  done < "$work/old-manifest"
+  manifest_plan
 
   cat "$work/notices"
   awk -F'\t' '
@@ -359,33 +342,7 @@ main() {
   fi
 
   # 7. Apply: removes first, then copies; the manifest last.
-  mkdir -p "$skills_dir"
-  : > "$work/new-manifest"
-  while IFS="$(printf '\t')" read -r action folder detail; do
-    case "$action" in
-      remove) rm -rf "${skills_dir:?}/$folder" ;;
-      keep) awk -v f="$folder" '$1 == f' "$work/old-manifest" >> "$work/new-manifest" ;;
-    esac
-  done < "$work/plan"
-  while IFS="$(printf '\t')" read -r folder source dir; do
-    action=$(awk -F'\t' -v f="$folder" '$2 == f { print $1; exit }' "$work/plan")
-    case "$action" in copy|replace) ;; *) continue ;; esac
-    rm -rf "${skills_dir:?}/$folder"
-    cp -R "$dir" "$skills_dir/$folder"
-    ! grep -qxF "$folder" "$work/unlock" || unlock_skill "$skills_dir/$folder"
-    if [ "$target" = global ] && [ -f "$skills_dir/$folder/SKILL.md" ]; then
-      repo_path=$toolbox
-      is_windows && repo_path=$(cygpath -w "$toolbox")
-      printf '%s' "$repo_path" > "$skills_dir/$folder/workflow-repo.txt"
-    fi
-    case "$source" in
-      pocock) r="pocock@$(echo "$pin" | cut -c1-7)" ;;
-      branch:*) r="${source#branch:}@$(git -C "$toolbox" rev-parse --short "origin/$beta")" ;;
-      *) r="$sha" ;;
-    esac
-    printf '%s %s %s\n' "$folder" "${source%%:*}" "$r" >> "$work/new-manifest"
-  done < "$work/candidates"
-  sort "$work/new-manifest" "$work/lint-kept" > "$manifest"
+  manifest_apply
 
   # 8. Home: recreate .claude/skills as a junction (a symlink off Windows).
   if [ "$target" = home ]; then

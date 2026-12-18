@@ -1,0 +1,74 @@
+# lib.sh: the parts of distribute that every target shares. Sourced, never run: distribute.sh
+# fetches it from the same toolbox ref as itself (home's copy-skills runs a temp copy of the script,
+# so nothing may be found beside it).
+#   extract <repo> <ref> <dir> <path>...   git archive the paths of a ref into <dir>, skipping paths the ref lacks
+#   manifest_plan                          build $work/plan from $work/candidates, $work/refused and the manifest
+#   manifest_apply                         apply $work/plan to $skills_dir and rewrite the manifest
+# The caller supplies die, and these variables: work, target, skills_dir, manifest, beta.
+# manifest_apply calls two hooks the caller defines: `installed_ref <source>` prints the ref to record,
+# and `after_copy <folder> <source>` does the target's own work on a freshly copied folder.
+
+# Extract <paths> of <ref> in <repo> into <dir>, skipping paths the ref lacks.
+extract() {
+  x_repo=$1; x_ref=$2; x_dir=$3; shift 3
+  mkdir -p "$x_dir"
+  for p in "$@"; do
+    if [ -n "$(git -C "$x_repo" ls-tree "$x_ref" -- "$p")" ]; then
+      git -C "$x_repo" -c core.autocrlf=false archive "$x_ref" -- "$p" | tar -x -C "$x_dir"
+    fi
+  done
+}
+
+# The copy plan: one `action<TAB>folder<TAB>detail` line per candidate or manifest entry, in $work/plan.
+manifest_plan() {
+  if [ -f "$manifest" ]; then cp "$manifest" "$work/old-manifest" || die "could not read $manifest"; else : > "$work/old-manifest"; fi
+  : > "$work/plan"
+  while IFS="$(printf '\t')" read -r folder source dir; do
+    why=$(awk -F'\t' -v sf="$source" -v f="$folder" '$1 == sf && $2 == f { print $3; exit }' "$work/refused")
+    if [ -n "$why" ]; then
+      printf 'refuse\t%s\t%s\n' "$folder" "$why" >> "$work/plan"
+      # An installed copy of a refused skill stays as it was, and stays in the manifest.
+      awk -v f="$folder" '$1 == f' "$work/old-manifest" >> "$work/lint-kept"
+    elif awk -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/old-manifest"; then
+      printf 'replace\t%s\t%s\n' "$folder" "$source" >> "$work/plan"
+    elif [ "$target" = global ] && [ -f "$skills_dir/$folder/workflow-repo.txt" ]; then
+      # Installed by the old Install-GlobalSkills.ps1, before the manifest existed.
+      printf 'replace\t%s\t%s, adopted\n' "$folder" "$source" >> "$work/plan"
+    elif [ -e "$skills_dir/$folder" ]; then
+      printf 'skip\t%s\tnot installed by distribute; left alone\n' "$folder" >> "$work/plan"
+    else
+      printf 'copy\t%s\t%s\n' "$folder" "$source" >> "$work/plan"
+    fi
+  done < "$work/candidates"
+  while read -r folder source oldref; do
+    [ -n "$folder" ] || continue
+    case "$folder" in .|..|*/*) die "bad line in $manifest: $folder" ;; esac
+    awk -F'\t' -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/candidates" && continue
+    if [ -n "$beta" ]; then
+      printf 'keep\t%s\t--beta never removes\n' "$folder" >> "$work/plan"
+    else
+      printf 'remove\t%s\tsource gone\n' "$folder" >> "$work/plan"
+    fi
+  done < "$work/old-manifest"
+}
+
+# Apply the plan: removes first, then copies; the manifest last.
+manifest_apply() {
+  mkdir -p "$skills_dir"
+  : > "$work/new-manifest"
+  while IFS="$(printf '\t')" read -r action folder detail; do
+    case "$action" in
+      remove) rm -rf "${skills_dir:?}/$folder" ;;
+      keep) awk -v f="$folder" '$1 == f' "$work/old-manifest" >> "$work/new-manifest" ;;
+    esac
+  done < "$work/plan"
+  while IFS="$(printf '\t')" read -r folder source dir; do
+    action=$(awk -F'\t' -v f="$folder" '$2 == f { print $1; exit }' "$work/plan")
+    case "$action" in copy|replace) ;; *) continue ;; esac
+    rm -rf "${skills_dir:?}/$folder"
+    cp -R "$dir" "$skills_dir/$folder"
+    after_copy "$folder" "$source"
+    printf '%s %s %s\n' "$folder" "${source%%:*}" "$(installed_ref "$source")" >> "$work/new-manifest"
+  done < "$work/candidates"
+  sort "$work/new-manifest" "$work/lint-kept" > "$manifest"
+}
