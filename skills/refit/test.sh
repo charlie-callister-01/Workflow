@@ -134,4 +134,47 @@ printf '%s\n' 'docs/LOG.md merge=union' > "$v2/.gitattributes"
 run pending --toolbox "$vtb" "$v2"
 check "already-v2 project: pending lists none" 'rc 0 && noout'
 
+# Old installs kept STATUS and HANDOFF in docs/: 0004 sees them and its Check fails until they are gone.
+dd="$tmp/docs-status"; mkdir -p "$dd/docs"; echo s > "$dd/docs/STATUS.md"
+run check 0004 --toolbox "$vtb" "$dd"
+check "0004: docs/STATUS.md alone fails the Check" 'rc 1'
+echo h > "$dd/docs/HANDOFF.md"; rm "$dd/docs/STATUS.md"
+run check 0004 --toolbox "$vtb" "$dd"
+check "0004: docs/HANDOFF.md alone fails the Check" 'rc 1'
+rm "$dd/docs/HANDOFF.md"
+run check 0004 --toolbox "$vtb" "$dd"
+check "0004: neither file in docs/ or root passes" 'rc 0'
+
+# Settings still naming .scratch fail 0005 even when the folder and .gitignore are clean.
+sc="$tmp/scratch-setting"; mkdir -p "$sc/docs/agents"
+printf '%s\n' '- spec_folder: .scratch/pNN-<slug>/' > "$sc/docs/agents/workflow-settings.md"
+run check 0005 --toolbox "$vtb" "$sc"
+check "0005: spec_folder still on .scratch fails the Check" 'rc 1'
+printf '%s\n' '- spec_folder: workspace/pNN-<slug>/' > "$sc/docs/agents/workflow-settings.md"
+run check 0005 --toolbox "$vtb" "$sc"
+check "0005: spec_folder on workspace passes" 'rc 0'
+
+# 0003: exactly one agents line (the template has one already, a duplicate fails).
+ag="$tmp/agents-twice"; mkdir -p "$ag/docs/agents"
+printf '%s\n' '## Who and how' '' '- platform: github' '- agents: <claude>' '- agents: claude' > "$ag/docs/agents/workflow-settings.md"
+run check 0003 --toolbox "$vtb" "$ag"
+check "0003: two agents lines fail the Check" 'rc 1'
+
+# CRLF files: the Checks read through tr -d '\r'.
+cr="$tmp/crlf"; mkdir -p "$cr/docs/agents"
+printf 'docs/LOG.md merge=union\r\n' > "$cr/.gitattributes"
+printf '## Who and how\r\n\r\n- private_terms_check: on\r\n' > "$cr/docs/agents/workflow-settings.md"
+run check 0006 --toolbox "$vtb" "$cr"
+check "CRLF: 0006 passes on a CRLF .gitattributes" 'rc 0'
+run check 0007 --toolbox "$vtb" "$cr"
+check "CRLF: 0007 fails on a CRLF 'on' line without a terms file" 'rc 1'
+printf -- '- private_terms_file: ../home/private-terms.txt\r\n' >> "$cr/docs/agents/workflow-settings.md"
+run check 0007 --toolbox "$vtb" "$cr"
+check "CRLF: 0007 passes once the terms file line is there" 'rc 0'
+printf -- '- status_file: STATUS.md\r\n- spec_folder: .scratch/x/\r\n' >> "$cr/docs/agents/workflow-settings.md"
+run check 0004 --toolbox "$vtb" "$cr"
+check "CRLF: 0004 fails on a CRLF status_file line" 'rc 1'
+run check 0005 --toolbox "$vtb" "$cr"
+check "CRLF: 0005 fails on a CRLF .scratch setting" 'rc 1'
+
 finish
