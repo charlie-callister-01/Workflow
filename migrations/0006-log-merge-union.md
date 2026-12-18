@@ -9,7 +9,7 @@ Two branches that each add a LOG line conflict on the same top lines. Git's buil
 1. If `.gitattributes` does not exist, create it.
 2. Add the line `docs/LOG.md merge=union` when it is missing.
 
-Check: `[ -f .gitattributes ] && grep -qxF 'docs/LOG.md merge=union' .gitattributes`
+Check: `[ -f .gitattributes ] && tr -d '\r' < .gitattributes | grep -qxF 'docs/LOG.md merge=union'`
 
 ## Rollback
 

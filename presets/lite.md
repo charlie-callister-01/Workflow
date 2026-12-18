@@ -14,11 +14,11 @@ For: a small personal project, a spike, or a weekend build. No phases, no vault,
 ```
 
 ## Keeps
-- `AGENTS.md` (short) and the one-line `CLAUDE.md`, `docs/LOG.md`, `docs/agents/workflow-settings.md`.
+- `AGENTS.md` (short), `docs/LOG.md`, `docs/agents/workflow-settings.md`.
 - Branches and PRs if the repo has CI; otherwise your call.
 
 ## Drops
-- PLAN, phase files, `.scratch` specs and tickets (tickets can live as a checklist in the README).
+- PLAN, phase files, `workspace/` specs and tickets (tickets can live as a checklist in the README).
 - Explainers, day logs, vault notes, phase-end reviews.
 
 ## Move up to `full` when

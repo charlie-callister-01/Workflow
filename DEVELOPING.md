@@ -41,7 +41,7 @@ Slow and tested, so the workflow never gets overwhelming. Agreed 2026-11-22; the
 | Notes on a book | `workspace/research/` for now; a learning section is being decided (roadmap ticket 08) |
 | A decision with a real trade-off | `docs/adr/NNNN-<slug>.md` |
 | A change that shipped | one line in `CHANGELOG.md` |
-| A big, foggy question | a wayfinder map in `.scratch/map-<effort>/` (its decision tickets in `decisions/`) |
+| A big, foggy question | a wayfinder map in `workspace/maps/map-<effort>/` (its decision tickets in `decisions/`) |
 | A new skill | `skills/<name>/SKILL.md` (see "Writing a new skill" below) |
 
 ## Where it's up to: the roadmap

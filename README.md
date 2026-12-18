@@ -27,7 +27,7 @@ Presets `full`, `fast-lane`, `lite`; platforms `github` and `azure`; `/setup-wor
 
 What `skills/`, `templates/`, `presets/` and `platforms/` hold now is v1 plus the v2 changes promoted so far:
 
-- **`AGENTS.md` is the instruction file** and `CLAUDE.md` is one line, `@AGENTS.md`, so every agent reads the same rules (decision 0006; trialled on the beta track).
+- **`AGENTS.md` is the instruction file** and no `CLAUDE.md` is written, so every agent reads the same rules (decision 0006, revised).
 
 The rest is planned in [workspace/roadmap.md](workspace/roadmap.md), decided through a wayfinder map of 44 decision tickets (archived in `workspace/archive/maps/toolbox-roadmap/`, decisions in [docs/adr/](docs/adr/)):
 
@@ -44,7 +44,7 @@ A project's work flows like this. How much of it you use depends on the **preset
 ```
 /start-session            where are we? (branch, open PRs, next step from the session note)
   /grill-with-docs        think: questions until we agree; glossary + ADRs
-  /to-spec, /to-tickets   plan: one spec, small tickets in .scratch/
+  /to-spec, /to-tickets   plan: one spec, small tickets in workspace/
   /implement              build: ticket by ticket, test first
   /code-review            check: standards + spec
   /open-pr                PR: body, explainer for code, platform PR command
@@ -100,7 +100,7 @@ CUSTOMISING.md     every setting and knob
 CHANGELOG.md       one line per change, newest first
 GLOSSARY.md        the toolbox's own terms (decision ticket, work ticket, repo profile, change flow, ...)
 skills/            my skills, the one source (sessions use home's copies)
-templates/         AGENTS.md (+ one-line CLAUDE.md), docs/ state files, docs/agents/* for projects
+templates/         AGENTS.md, docs/ state files, docs/agents/* for projects
 presets/           full, fast-lane, lite, team (later)
 platforms/         github, azure
 tools/             install scripts and PR helpers

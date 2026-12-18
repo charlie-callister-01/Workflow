@@ -8,7 +8,7 @@ Delete a line to use the default shown in `CUSTOMISING.md`.
 - owner: <your name>                  # who approves, who the skills wait for
 - preset: full                        # full | fast-lane | lite   (see presets/)
 - platform: github                    # github | azure            (see platforms/)
-- agents: <claude>                    # the agents this project expects (claude, codex, ...), comma-separated
+- agents: claude                      # the agents this project expects (claude, codex, ...), comma-separated
 - workflow_version: <hash>             # Workflow repo commit this project was primed or refitted from
 - workflow_repo: <path to the Workflow repo>
 
@@ -27,7 +27,7 @@ Delete a line to use the default shown in `CUSTOMISING.md`.
 - ideas_file: workspace/ideas.md
 - plan_file: docs/PLAN.md
 - phase_file: docs/phases/P-NN.md
-- spec_folder: .scratch/pNN-<slug>/
+- spec_folder: workspace/pNN-<slug>/
 - refactor_backlog: docs/REFACTOR.md
 - explainer_dir: docs/explainers/
 

@@ -16,10 +16,10 @@ U1. **Show.** Print `git -C W log --oneline <workflow_version>..origin/main`, it
    - `sh W/skills/refit/refit.sh pending --toolbox W .`
    - `sh W/skills/distribute/distribute.sh --toolbox W --target project --to . --preset <p> --platform <p> --base <workflow_version> --dry-run`.
 
-   An `error:` line or refusal stops the run.
+   An `error:` line or refusal stops the run. A `warning:` line from `--base` does not: a `workflow_version` that is no ancestor of `origin/main` falls back to the merge base, an unknown one to the fixed old file table (nothing is merged, only `retired:` rows show); tell the owner. A `conflict:` line on an owned file means the project already had its own file at that path in a project not yet primed: it is not written, so merge it by hand per the owner's answer.
 U2. **Ask.** Read each pending migration in `W/migrations/`. Put its questions and each `conflict:` line to the owner. Nothing is changed before the answers.
 U3. **Branch** `chore/workflow-update`. Per pending migration, oldest first: carry out its Steps, run `refit.sh check <NNNN> --toolbox W .`, fix until it exits 0, then commit alone (`chore(workflow): migration <NNNN> <slug>`).
-U4. **Owned files and templates.** Run the distribute command again without `--dry-run`. Copy each `merge-clean:` file from `workspace/refit/update/<file>` over the project's; resolve each `conflict:` file per the owner's answer; a `retired:` row is a migration's job; `git rm` a `copy:` of a file a migration removed (`CLAUDE.md`). Delete `workspace/refit/update/`; commit all as one (`chore(workflow): update owned files and templates`).
+U4. **Owned files and templates.** Run the distribute command again without `--dry-run`. Copy each `merge-clean:` file from `workspace/refit/update/<file>` over the project's; resolve each `conflict:` file per the owner's answer; a `retired:` row is a migration's job; a workflow-settings merge keeps exactly one `agents:` line (the template has it after `platform:`; migration 0003 adds that same line, never a second). Delete `workspace/refit/update/`; commit all as one (`chore(workflow): update owned files and templates`).
 U5. **Version last.** Set `workflow_version` to the sha distribute printed; commit it alone (`chore(workflow): set workflow_version`).
 U6. Print the branch's `git log --oneline` and a fresh `refit.sh pending` (empty), then offer `/open-pr`. No push without a yes.
 
@@ -38,7 +38,7 @@ U6. Print the branch's `git log --oneline` and a fresh `refit.sh pending` (empty
 
 **Part 2: apply** (once the table is filled).
 
-4. **Branch** `chore/workflow-refit`. Instruction file first: only `CLAUDE.md`: `git mv CLAUDE.md AGENTS.md` committed alone (`chore(workflow): move CLAUDE.md to AGENTS.md`); both: merge per the table. Each other decision group is one commit (`chore(workflow): <group>`): copy missing items with `W\tools\Install-Workflow.ps1`, merge or trim the rest by hand. Then carry out `refit.sh pending` as U3 does (the migrations retire stale copies such as `ship`) and set `workflow_version` to the sha `distribute --target project` prints.
+4. **Branch** `chore/workflow-refit`. Instruction file first: only `CLAUDE.md`: `git mv CLAUDE.md AGENTS.md` committed alone (`chore(workflow): move CLAUDE.md to AGENTS.md`); both: merge per the table. Each other decision group is one commit (`chore(workflow): <group>`): copy missing items with `W\tools\Install-Workflow.ps1` (an owned file the project already has at the same path, in a project not yet primed, comes back as `conflict:` and is not written: merge it by hand), merge or trim the rest by hand. Then carry out `refit.sh pending` as U3 does (the migrations retire stale copies such as `ship`) and set `workflow_version` to the sha `distribute --target project` prints.
 5. **No-bloat check:** `AGENTS.md` under ~120 lines (report before and after); no rule stated twice; no skill under two names; `refit.sh pending` empty.
 6. Show the diff summary, then offer `/open-pr`. No push without a yes. After the merge, move `workspace/refit/` to `workspace/archive/refit/`.
 

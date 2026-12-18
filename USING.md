@@ -71,14 +71,13 @@ Skills in `mattpocock-skills:` are Matt Pocock's; the rest are this toolbox's. W
 | File or folder | What it is | Preset |
 |---|---|---|
 | `AGENTS.md` | The rules agents follow in this project: commands, branch rules, `## Checks` | all |
-| `CLAUDE.md` | One line, `@AGENTS.md`: Claude Code imports `AGENTS.md`; other agents read it directly | all |
 | `docs/agents/workflow-settings.md` | Your answers from setup: preset, platform, owner, test command, PR commands | all |
 | `docs/agents/*.md` | Where tickets live, triage labels, domain docs, platform rules (read by Matt Pocock's skills) | all |
 | `docs/agents/briefs.md` | The brief templates for subagents (implementer, reviewer, ticket writer) | all |
 | `docs/LOG.md` | One line per session | all |
 | `workspace/sessions/<branch>.md` | The session note: written by `/save-session`, folded away by `/end-session` | all |
 | `docs/PLAN.md`, `docs/phases/P-NN.md` | The plan and its phases | `full` |
-| `.scratch/` | Specs and tickets being worked on | `full` |
+| `workspace/` | Specs and tickets being worked on | `full` |
 | `docs/adr/`, `GLOSSARY.md` | Decisions and domain terms, created as they come up | `full` |
 
 Not sure which preset a project uses? Look at `preset:` in `docs/agents/workflow-settings.md`.

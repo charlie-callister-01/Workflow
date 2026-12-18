@@ -54,7 +54,7 @@ Where state lives.
 | `ideas_file` | `workspace/ideas.md` | yes | idea (batch) | the ideas file the inbox batch files backlog ideas into, with its `## Log` and `## Dropped` sections; a missing file is created | P2-i Idea batch (roadmap) |
 | `plan_file` | `docs/PLAN.md` | no | end-session | the plan (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
 | `phase_file` | `docs/phases/P-NN.md` | no | end-session | each phase's Specs list (`full`, `fast-lane`) | [0018](docs/adr/0018-session-note-per-branch.md) |
-| `spec_folder` | `.scratch/pNN-<slug>/` | no | to-spec, implement | where a spec and its tickets live (`full`, `fast-lane`) | [0022](docs/adr/0022-agent-workspace-replaces-scratch.md) |
+| `spec_folder` | `workspace/pNN-<slug>/` | no | to-spec, implement | where a spec and its tickets live (`full`, `fast-lane`) | [0022](docs/adr/0022-agent-workspace-replaces-scratch.md) |
 | `refactor_backlog` | `docs/REFACTOR.md` | no | thermo review | the one refactor backlog (`full`, `fast-lane`) | [0022](docs/adr/0022-agent-workspace-replaces-scratch.md) |
 | `explainer_dir` | `docs/explainers/` | no | open-pr, pr-explainer | where explainer pages are committed | [0022](docs/adr/0022-agent-workspace-replaces-scratch.md) |
 
