@@ -1,6 +1,6 @@
 # 05: the v2 migrations
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh skills/refit/test.sh` passes with a fixture project shaped like a pre-v2 project (toolbox skill copies including `ship`, a project-only skill, `CLAUDE.md` = `@AGENTS.md`, STATUS with a "Next action", HANDOFF, `status_file`/`handoff_file` settings, `.scratch/` with an `archive/`, no `merge=union` line, no `agents:` line, `private_terms_check: on` without `private_terms_file`): `pending` lists all seven; after the steps are applied, each `check` passes and `pending` is empty; a fixture already on v2 lists none.
 Blocked by: 03
 
