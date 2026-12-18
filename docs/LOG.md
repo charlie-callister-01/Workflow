@@ -2,7 +2,7 @@
 
 One line per session, newest first, written by `/end-session`.
 
-## 2026-12-18: P4-b spec and nine tickets merged (#191). Next: tickets 01, 03 and 09 in parallel.
+## 2026-12-18: P4-b tickets 01-07 and 09 built on one integration branch, code-reviewed (10 fixes) and opened as #192; CLAUDE.md shim no longer seeded. Next: #192 CI and merge, then ticket 08 (Fitness-App refit).
 
 ## 2026-12-18: P4-b spec revised after a plan review (one templates/files.txt list, owned and seeded project files, merges in distribute --target project, migrations pending by Check, .scratch, merge=union and private_terms_file migrations added) and re-cut into nine tickets (lib.sh prefactor first, first-push fix as 09); the first cut's seven unstarted tickets replaced. Next: PR, then tickets 01, 03, 09 in parallel.
 
