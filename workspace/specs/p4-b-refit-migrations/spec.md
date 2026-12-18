@@ -15,8 +15,8 @@ Projects primed before v2 (Fitness-App at `61d2625`, and another personal projec
 4. **Migrations**: toolbox files `migrations/NNNN-<slug>.md`: what and why, prose steps the agent carries out (`git mv` for renames), a `Check:` shell command that passes once the migration is applied, a rollback. A migration is pending when its `Check:` fails; pending ones run in `NNNN` order, one commit each. A migration meant for only some projects says so in its `Check:`.
 5. **`skills/refit/`**: a shared `sh` script folder that lists the pending migrations (each `Check:` run in the project) and re-runs one `Check:` after it is applied. Nothing else: template work is `distribute`'s.
 6. **Refit's update path** (decision 23 points 2-5, 9, 11): `/refit-workflow` runs `skills/refit/` and `distribute --target project --base <workflow_version> --dry-run`, shows both, asks the migration and conflict questions, then commits one per migration and one for the owned files and template merges, opens one PR, and moves `workflow_version` forward last.
-7. **The v2 migrations** (decision 23 point 8 a-c, P3-f, 39, 43): (a) drop toolbox skill copies in `.claude/skills/` (name matches a toolbox skill or carries the `[wf` stamp; project-only skills stay); (b) drop a `CLAUDE.md` whose whole content is `@AGENTS.md`, else a merge question; (c) add `- agents: <list>` under "Who and how" in `docs/agents/workflow-settings.md` (the agents the project expects; ask, default `claude`); (e) STATUS and HANDOFF removed: copy STATUS's "Next action" into a session note `workspace/sessions/<refit branch>.md`, delete both files, drop the `status_file` and `handoff_file` settings; (f) `.scratch/` becomes `workspace/` (`git mv` of the tracked files; `.scratch/archive/` becomes `workspace/archive/`); (g) `.gitattributes` gains `docs/LOG.md merge=union` when missing.
-8. **Toolbox clean-up**: the toolbox stops installing STATUS and HANDOFF in ticket 01 (no `files.txt` rows, templates deleted); the prose goes in ticket 06: `setup-workflow` creating them, `day-log` reading STATUS's "Next action", `SETUP.md`, `USING.md`, `DEVELOPING.md`, `templates/docs/agents/issue-tracker.md`, the `settings` README. `/refit-workflow` uses `workspace/refit/` in place of `.scratch/workflow-refit/`. The authoring rule (decision 23 point 10) goes into `DEVELOPING.md`: a change that moves, renames or deletes a seeded file, or retires a setting, ships its migration in the same PR; a change to an owned file needs none.
+7. **The v2 migrations** (decision 23 point 8 a-c, P3-f, 39, 43): (a) drop toolbox skill copies in `.claude/skills/` (name matches a toolbox skill or carries the `[wf` stamp; project-only skills stay); (b) drop a `CLAUDE.md` whose whole content is `@AGENTS.md`, else a merge question; (c) add `- agents: <list>` under "Who and how" in `docs/agents/workflow-settings.md` (the agents the project expects; ask, default `claude`); (e) STATUS and HANDOFF removed: copy STATUS's "Next action" into a session note `workspace/sessions/<refit branch>.md`, delete both files, drop the `status_file` and `handoff_file` settings; (f) `.scratch/` becomes `workspace/` (`git mv` of the tracked files; `.scratch/archive/` becomes `workspace/archive/`); (g) `.gitattributes` gains `docs/LOG.md merge=union` when missing; (h) `private_terms_file` added where `private_terms_check: on` has none (or a question when no terms file is found).
+8. **Toolbox clean-up**: the toolbox stops installing STATUS and HANDOFF in ticket 02 (no `files.txt` rows, templates deleted, `setup-workflow` no longer creating them); the prose goes in ticket 07: `day-log` reading STATUS's "Next action", `SETUP.md`, `USING.md`, `DEVELOPING.md`, `templates/docs/agents/issue-tracker.md`, the `settings` README. `/refit-workflow` uses `workspace/refit/` in place of `.scratch/workflow-refit/`. The authoring rule (decision 23 point 10) goes into `DEVELOPING.md`: a change that moves, renames or deletes a seeded file, or retires a setting, ships its migration in the same PR; a change to an owned file needs none.
 
 ## Decisions
 
@@ -36,16 +36,19 @@ Projects primed before v2 (Fitness-App at `61d2625`, and another personal projec
 
 ## Tickets
 
+One file per ticket in `03-tickets/` (revised 2026-12-18; the first cut's seven tickets were replaced, none had started).
+
 | # | Ticket | Depends on |
 |---|---|---|
-| 01 | `templates/files.txt` (owned and seeded rows, conditions; no STATUS or HANDOFF rows, both templates deleted; `agents:` line added to the settings template); `distribute --target project` through `project.sh` and `lib.sh` (owned files with a manifest, seeded copied when missing, hooks staged and `core.hooksPath`, `workflow_version:` = the `origin/main` sha); `Install-Workflow.ps1` a thin launcher without `-Skills`; `/setup-workflow` steps 2, 4 and 5 updated (no skills question, no STATUS or HANDOFF); `distribute` README and `test.sh` cases (plan, apply, seeded file skipped, owned file replaced, condition rows, `.githooks` with the policy module) | - |
-| 02 | `migrations/` format (`migrations/README.md`, template) and `skills/refit/` listing pending migrations (`Check:` fails) and re-checking one; README, `test.sh` | - |
-| 03 | `--base <version>` on the project target: `files.txt` at both refs, the fixed table for older versions, `git merge-file` into `workspace/refit/update/`, `merge-clean:`/`conflict:`/`retired:` lines; `test.sh` cases | 01 |
-| 04 | The v2 migrations (a), (b), (c), (e), (f), (g) as `migrations/0001-...` onward, each with Check and rollback, tested on fixture projects | 02 |
-| 05 | `/refit-workflow` update path wired to 02-04 (decision 23 points 5, 9), work folder `workspace/refit/`; authoring rule in `DEVELOPING.md` | 03, 04 |
-| 06 | Toolbox STATUS/HANDOFF prose clean-up (What it is, 8) | 04 |
-| 07 | Real run: refit Fitness-App to v2 on a branch, one PR there | 05, 06 |
-| 08 | `fix/`: a brand-new repo can push its first branch while the remote has no `main` (the pre-push hook still refuses; P4-a ticket 03, #187, fixed only the first commit) | - |
+| 01 | Prefactor: `distribute`'s extract and manifest code into a shared `lib.sh`, no behaviour change | - |
+| 02 | `templates/files.txt` (owned and seeded rows, conditions; no STATUS or HANDOFF rows, both templates deleted; `agents:` line in the settings template); `distribute --target project` through `project.sh` (owned files with a manifest, seeded copied when missing, hooks staged and `core.hooksPath`, `workflow_version:` = the `origin/main` sha); `Install-Workflow.ps1` a thin launcher without `-Skills`; `/setup-workflow` steps 2, 4 and 5 updated | 01 |
+| 03 | `migrations/` format (`migrations/README.md`, template) and `skills/refit/` listing pending migrations (`Check:` fails) and re-checking one; README, `test.sh` | - |
+| 04 | `--base <version>` on the project target: `files.txt` at both refs, the fixed table for older versions, `git merge-file` into `workspace/refit/update/`, `merge-clean:`/`conflict:`/`retired:` lines; `test.sh` cases | 02 |
+| 05 | The v2 migrations (a), (b), (c), (e), (f), (g), (h) as `migrations/0001-...` onward, each with Check and rollback, tested on fixture projects | 03 |
+| 06 | `/refit-workflow` update path wired to 03-05 (decision 23 points 5, 9), work folder `workspace/refit/`; authoring rule in `DEVELOPING.md` | 04, 05 |
+| 07 | Toolbox STATUS/HANDOFF prose clean-up (What it is, 8), parallel with 06 | 05 |
+| 08 | Real run: refit Fitness-App to v2 on a branch, one PR there | 06, 07 |
+| 09 | `fix/`: a brand-new repo can push its first branch while the remote has no `main` (the pre-push hook still refuses; P4-a ticket 03, #187, fixed only the first commit) | - |
 
 ## Check
 
