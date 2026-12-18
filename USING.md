@@ -71,7 +71,6 @@ Skills in `mattpocock-skills:` are Matt Pocock's; the rest are this toolbox's. W
 | File or folder | What it is | Preset |
 |---|---|---|
 | `AGENTS.md` | The rules agents follow in this project: commands, branch rules, `## Checks` | all |
-| `CLAUDE.md` | One line, `@AGENTS.md`: Claude Code imports `AGENTS.md`; other agents read it directly | all |
 | `docs/agents/workflow-settings.md` | Your answers from setup: preset, platform, owner, test command, PR commands | all |
 | `docs/agents/*.md` | Where tickets live, triage labels, domain docs, platform rules (read by Matt Pocock's skills) | all |
 | `docs/agents/briefs.md` | The brief templates for subagents (implementer, reviewer, ticket writer) | all |

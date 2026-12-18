@@ -21,7 +21,6 @@ owned tools/New-AzurePr.ps1 tools/New-AzurePr.ps1 platform=azure
 owned tools/Export-StandaloneHtml.ps1 tools/Export-StandaloneHtml.ps1
 
 seeded templates/AGENTS.md AGENTS.md
-seeded templates/CLAUDE.md CLAUDE.md
 seeded templates/docs/agents/briefs.md docs/agents/briefs.md
 seeded templates/docs/agents/domain.md docs/agents/domain.md
 seeded templates/docs/agents/issue-tracker.md docs/agents/issue-tracker.md

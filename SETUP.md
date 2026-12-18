@@ -26,7 +26,6 @@ How to put this workflow into a project. About 15 minutes.
    - optional: `pr-explainer`, `thermo-nuclear-code-quality-review`, `day-log`, `vault-note`
 3. **Copy the templates:**
    - `templates/AGENTS.md` -> project root; fill in the `<...>` parts. Keep it under ~120 lines.
-   - `templates/CLAUDE.md` -> project root, as is: the single line `@AGENTS.md`, so Claude Code imports the same rules other agents read.
    - `templates/docs/agents/*` -> `docs/agents/`.
    - `platforms/<platform>.md` -> `docs/agents/platform.md`.
    - Preset `full`: `templates/docs/LOG.md`, `PLAN.md`, `phases/P-NN.md`, `adr/0000-template.md` -> `docs/`.
