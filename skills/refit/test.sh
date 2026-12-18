@@ -66,4 +66,72 @@ check "missing project exits 2" 'rc 2'
 run bogus
 check "usage error exits 2" 'rc 2 && errhas usage'
 
+# The real v2 migrations (0001-0007) against a pre-v2 and an already-v2 fixture project.
+real="$(cd "$(dirname "$0")/../../migrations" && pwd)"
+vbo="$tmp/v2.git"; vtb="$tmp/v2-toolbox"
+git_ init -q --bare "$vbo"; git_ clone -q "$vbo" "$vtb" 2>/dev/null
+mkdir -p "$vtb/migrations"; cp "$real"/*.md "$vtb/migrations/"
+git_ -C "$vtb" add -A; git_ -C "$vtb" commit -qm real; git_ -C "$vtb" push -q origin main 2>/dev/null
+
+# Pre-v2: toolbox skill copies (one retired, one stamped), a project-only skill, the CLAUDE.md shim,
+# STATUS and HANDOFF with their settings, .scratch/ with an archive, no merge=union, no agents line,
+# private_terms_check on without private_terms_file.
+pre="$tmp/pre-v2"; mkdir -p "$pre/.claude/skills/ship" "$pre/.claude/skills/open-pr" "$pre/.claude/skills/stamped" \
+  "$pre/.claude/skills/mine" "$pre/docs/agents" "$pre/.scratch/archive"
+printf '%s\n' '---' 'name: ship' 'description: old' '---' > "$pre/.claude/skills/ship/SKILL.md"
+printf '%s\n' '---' 'name: open-pr' 'description: [wf] open a PR' '---' > "$pre/.claude/skills/open-pr/SKILL.md"
+printf '%s\n' '---' 'name: stamped' 'description: [wf] something new' '---' > "$pre/.claude/skills/stamped/SKILL.md"
+printf '%s\n' '---' 'name: mine' 'description: project only' '---' > "$pre/.claude/skills/mine/SKILL.md"
+printf '%s\n' '@AGENTS.md' > "$pre/CLAUDE.md"
+printf '%s\n' '# Status' '' '## Next action' '' 'Do the thing.' > "$pre/STATUS.md"
+printf '%s\n' '# Handoff' > "$pre/HANDOFF.md"
+printf '%s\n' '# Workflow settings' '' '## Who and how' '' '- owner: me' '- preset: full' '' '## State files' '' \
+  '- status_file: STATUS.md' '- handoff_file: HANDOFF.md' '- private_terms_check: on' > "$pre/docs/agents/workflow-settings.md"
+echo plan > "$pre/.scratch/plan.md"; echo old > "$pre/.scratch/archive/old.md"
+printf '%s\n' '*.png binary' > "$pre/.gitattributes"
+git_ init -q "$pre"; git_ -C "$pre" add -A; git_ -C "$pre" commit -qm pre
+
+run pending --toolbox "$vtb" "$pre"
+check "pre-v2 project: pending lists all seven, in order" 'rc 0 && [ "$(cat "$tmp/out")" = "pending: 0001-drop-toolbox-skill-copies
+pending: 0002-drop-claude-md-shim
+pending: 0003-agents-setting
+pending: 0004-drop-status-and-handoff
+pending: 0005-scratch-to-workspace
+pending: 0006-log-merge-union
+pending: 0007-private-terms-file" ]'
+
+# Apply the steps the way an agent would (each migration's Steps), then re-check.
+git_ -C "$pre" rm -rq .claude/skills/ship .claude/skills/open-pr .claude/skills/stamped
+git_ -C "$pre" rm -q CLAUDE.md
+printf '%s\n' '- agents: claude' >> "$pre/docs/agents/workflow-settings.md"
+mkdir -p "$pre/workspace/sessions"; printf '%s\n' '## Next action' '' 'Do the thing.' > "$pre/workspace/sessions/chore-refit.md"
+git_ -C "$pre" rm -q STATUS.md HANDOFF.md
+grep -v '^- \(status_file\|handoff_file\):' "$pre/docs/agents/workflow-settings.md" > "$tmp/s" && cp "$tmp/s" "$pre/docs/agents/workflow-settings.md"
+mkdir -p "$pre/workspace/archive"; git_ -C "$pre" mv .scratch/plan.md workspace/plan.md
+git_ -C "$pre" mv .scratch/archive/old.md workspace/archive/old.md; rm -rf "$pre/.scratch"
+printf '%s\n' 'docs/LOG.md merge=union' >> "$pre/.gitattributes"
+printf '%s\n' '- private_terms_file: ../home/private-terms.txt' >> "$pre/docs/agents/workflow-settings.md"
+for n in 0001 0002 0003 0004 0005 0006 0007; do
+  run check $n --toolbox "$vtb" "$pre"
+  check "pre-v2 project: check $n passes after the steps" 'rc 0'
+done
+run pending --toolbox "$vtb" "$pre"
+check "pre-v2 project: pending is empty once applied" 'rc 0 && noout'
+check "pre-v2 project: the project-only skill stayed" 'test -f "$pre/.claude/skills/mine/SKILL.md"'
+
+# Each Check fails on the pre-v2 shape on its own (a migration is not "applied" by accident).
+for n in 0001 0002 0003 0004 0005 0006 0007; do
+  git_ -C "$pre" checkout -q HEAD -- . 2>/dev/null; git_ -C "$pre" reset -q --hard HEAD; git_ -C "$pre" clean -qfd
+  run check $n --toolbox "$vtb" "$pre"
+  check "pre-v2 project: check $n fails before the steps" 'rc 1'
+done
+
+# Already v2: nothing pending (a settings file with no old lines, no shim, no .scratch).
+v2="$tmp/v2-project"; mkdir -p "$v2/docs/agents" "$v2/.claude/skills/mine" "$v2/workspace"
+printf '%s\n' '---' 'name: mine' 'description: project only' '---' > "$v2/.claude/skills/mine/SKILL.md"
+printf '%s\n' '## Who and how' '' '- agents: claude' '- private_terms_check: off' > "$v2/docs/agents/workflow-settings.md"
+printf '%s\n' 'docs/LOG.md merge=union' > "$v2/.gitattributes"
+run pending --toolbox "$vtb" "$v2"
+check "already-v2 project: pending lists none" 'rc 0 && noout'
+
 finish

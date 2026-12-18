@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-18
 
+- P4-b ticket 05: the seven v2 migrations `migrations/0001` to `0007` (drop toolbox skill copies, drop the `CLAUDE.md` shim, add the `agents:` setting, drop STATUS and HANDOFF, `.scratch/` to `workspace/`, `docs/LOG.md merge=union`, add `private_terms_file`), each with a Check and a git rollback; `skills/refit/test.sh` gains pre-v2 and already-v2 fixture projects. Why: a project primed before v2 can now be brought forward.
 - P4-b ticket 03: the migrations format (`migrations/README.md`, `0000-template.md`: what and why, steps, a `Check:` line, rollback; pending when the Check fails, run in `NNNN` order) and `skills/refit/` (`refit.sh pending` and `check`, read from the toolbox's `origin/main`, a Check that errors is `error: NNNN (...)`, never done; README and fixture test; added to the `AGENTS.md` suite list, CI globs it). Why: the toolbox can now say which migrations a project still needs.
 - P4-a ticket 11: the session-facts save rule adds no LOG line when that exact line is already on `main` (log-lines wrote it there), so the union merge no longer leaves it twice; end-session fixture case added.
 - P4-a ticket 03: in a brand-new repo (no commits, no refs) `policy_guarded_branch` guards the `main_branch` setting, else `main`, instead of refusing, so `/setup-workflow`'s first commit on `chore/workflow-setup` passes; a repo with history and no main branch is still refused; fixture cases added.
