@@ -77,7 +77,7 @@ Skills in `mattpocock-skills:` are Matt Pocock's; the rest are this toolbox's. W
 | `docs/agents/briefs.md` | The brief templates for subagents (implementer, reviewer, ticket writer) | all |
 | `docs/LOG.md` | One line per session | all |
 | `workspace/sessions/<branch>.md` | The session note: written by `/save-session`, folded away by `/end-session` | all |
-| `docs/STATUS.md`, `docs/HANDOFF.md`, `docs/PLAN.md`, `docs/phases/P-NN.md` | Where the project is, what to read first, the plan | `full` |
+| `docs/PLAN.md`, `docs/phases/P-NN.md` | The plan and its phases | `full` |
 | `.scratch/` | Specs and tickets being worked on | `full` |
 | `docs/adr/`, `GLOSSARY.md` | Decisions and domain terms, created as they come up | `full` |
 
