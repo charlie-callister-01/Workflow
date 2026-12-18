@@ -26,10 +26,9 @@ How to put this workflow into a project. About 15 minutes.
    - optional: `pr-explainer`, `thermo-nuclear-code-quality-review`, `day-log`, `vault-note`
 3. **Copy the templates:**
    - `templates/AGENTS.md` -> project root; fill in the `<...>` parts. Keep it under ~120 lines.
-   - `templates/CLAUDE.md` -> project root, as is: the single line `@AGENTS.md`, so Claude Code imports the same rules other agents read.
    - `templates/docs/agents/*` -> `docs/agents/`.
    - `platforms/<platform>.md` -> `docs/agents/platform.md`.
-   - Preset `full`: `templates/docs/STATUS.md`, `HANDOFF.md`, `LOG.md`, `PLAN.md`, `phases/P-NN.md`, `adr/0000-template.md` -> `docs/`.
+   - Preset `full`: `templates/docs/LOG.md`, `PLAN.md`, `phases/P-NN.md`, `adr/0000-template.md` -> `docs/`.
    - Preset `lite`: only `LOG.md`.
 4. **Fill in `docs/agents/workflow-settings.md`**: owner, preset, platform, test and format commands, `code_pattern`, PR commands. Leave `vault_folder` empty unless you use an Obsidian vault.
 5. **Platform tools:** `azure` -> copy `tools/New-AzurePr.ps1` into the project's `tools/`. `pr-explainer` with a vault -> also copy `tools/Export-StandaloneHtml.ps1`.

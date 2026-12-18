@@ -29,7 +29,7 @@ Slow and tested, so the workflow never gets overwhelming. Agreed 2026-11-22; the
   - **Production:** everything on `main` outside `beta/`, tagged per release (`v1.0`, `v1.1`, ...). What projects get by default.
   - **Beta:** the `beta/` folder mirrors the repo and holds **full copies** of anything on trial (`beta/skills/open-pr/SKILL.md` next to `skills/open-pr/SKILL.md`), so wording changes are visible with a diff. A trial project installs production with `beta/` laid on top.
 - **Promote:** move the beta copy over production, tag a release, `CHANGELOG.md` line, verdict "keep". **Drop:** move the beta copy to `notes/archive/`, verdict "drop" with why.
-- **Switching a project mid-way:** only the files the beta changes are replaced; the project's own work (specs, code, STATUS, LOG) is untouched. Going back to production restores those files. A beta change that **creates or moves project files** must write its rollback in `trials.md` first, or it doesn't go on trial mid-project.
+- **Switching a project mid-way:** only the files the beta changes are replaced; the project's own work (specs, code, LOG) is untouched. Going back to production restores those files. A beta change that **creates or moves project files** must write its rollback in `trials.md` first, or it doesn't go on trial mid-project.
 - **Labels:** my skills' descriptions start `[wf]`, so they stand out in the `/` menu. Installed copies will be stamped `[wf v1.0]` or `[wf v1.1 beta]`.
 
 ## Where things go
@@ -41,7 +41,7 @@ Slow and tested, so the workflow never gets overwhelming. Agreed 2026-11-22; the
 | Notes on a book | `workspace/research/` for now; a learning section is being decided (roadmap ticket 08) |
 | A decision with a real trade-off | `docs/adr/NNNN-<slug>.md` |
 | A change that shipped | one line in `CHANGELOG.md` |
-| A big, foggy question | a wayfinder map in `.scratch/map-<effort>/` (its decision tickets in `decisions/`) |
+| A big, foggy question | a wayfinder map in `workspace/maps/map-<effort>/` (its decision tickets in `decisions/`) |
 | A new skill | `skills/<name>/SKILL.md` (see "Writing a new skill" below) |
 
 ## Where it's up to: the roadmap
@@ -79,7 +79,9 @@ It picks the first open ticket (or name one), works it with you, records the ans
 
 ## How changes reach projects
 
-Each project records the toolbox commit it was set up from (`workflow_version` in its `docs/agents/workflow-settings.md`). Running `/refit-workflow` in a project shows what changed since then and merges it in without overwriting the project's own edits. A smoother update flow is on the roadmap.
+Each project records the toolbox commit it was set up from (`workflow_version` in its `docs/agents/workflow-settings.md`). `/refit-workflow` on such a project takes the update path: it runs the pending [migrations](migrations/README.md), replaces the owned files (`templates/files.txt`) and three-way merges changed seeded templates, one commit each, and moves `workflow_version` forward last.
+
+**Authoring rule.** A change that moves, renames or deletes a seeded file, or retires a setting, ships its migration (`migrations/NNNN-<slug>.md`, from `0000-template.md`) in the same PR; a change to an owned file needs none, since the update path replaces owned files.
 
 ## Writing a new skill
 

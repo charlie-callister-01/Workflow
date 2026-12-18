@@ -49,7 +49,7 @@ Layers: 0 `AGENTS.md`; 1 settings, LOG tail, workspace routing, active map, sess
 | `skills/sync-main/` | Script folder: cleans up after a merged session branch | 2 | - |
 | `skills/thermo-nuclear-code-quality-review/` | Skill: very strict maintainability review | 2 | - |
 | `skills/vault-note/` | Skill: save a lesson or decision note to an Obsidian vault | 2 | - |
-| `templates/` | Files `/setup-workflow` copies into projects: `AGENTS.md`, `CLAUDE.md`, `.gitattributes`, `.githooks/`, `docs/` | toolbox-only | home-kit-sweep, repos-registry |
+| `templates/` | Files `/setup-workflow` copies into projects: `AGENTS.md`, `.gitattributes`, `.githooks/`, `docs/` | toolbox-only | home-kit-sweep, repos-registry |
 | `templates/.githooks/` | Git hook templates seeded into projects: `pre-commit` and `pre-push` (main guard, optional private-terms check) | toolbox-only | - |
 | `templates/agents/` | Agent tier file for Claude (`claude/tiers.md`) | toolbox-only | - |
 | `templates/docs/` | `HANDOFF.md`, `LOG.md`, `PLAN.md`, `STATUS.md`; `adr/0000-template.md`; `agents/` (four settings files); `phases/P-NN.md` | toolbox-only | - |

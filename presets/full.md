@@ -19,7 +19,7 @@ A phase that starts foggy can also begin with a map. See `docs/adr/0005-wayfinde
 ```
 /start-session
   -> /mattpocock-skills:grill-with-docs   (non-trivial work; glossary + ADR edits ride with the PR)
-  -> /mattpocock-skills:to-spec + to-tickets   (.scratch/pNN-<slug>/)
+  -> /mattpocock-skills:to-spec + to-tickets   (workspace/pNN-<slug>/)
   -> /mattpocock-skills:implement   ticket by ticket (or implement-spec for 3+ independent tickets)
   -> /mattpocock-skills:code-review
   -> size check   (fix work > 160k tokens: suggest a fix spec; > 200k: make one)
@@ -27,7 +27,7 @@ A phase that starts foggy can also begin with a map. See `docs/adr/0005-wayfinde
   -> /save-session   (before a /clear: session note and LOG line)
   -> /end-session   (fold the session note into the LOG line)
 end of day:   /day-log      (optional)
-end of phase: /thermo-nuclear-code-quality-review -> docs/REFACTOR.md; archive .scratch; branch sweep
+end of phase: /thermo-nuclear-code-quality-review -> docs/REFACTOR.md; archive workspace/pNN-*; branch sweep
 ```
 
 ## Keeps

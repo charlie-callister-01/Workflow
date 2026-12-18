@@ -9,14 +9,18 @@
 #   --toolbox <path>   toolbox clone (default: the repo this script sits in, if it is the toolbox)
 #   --pocock <path>    clone of mattpocock/skills (default: <toolbox>/../mattpocock-skills)
 #   --beta <branch>    also install that branch's changed skills as <skill>-beta; never removes
+#   --preset <p>       project only: full | fast-lane | lite (default full)
+#   --platform <p>     project only: github | azure (default github)
+#   --base <version>   project only: update a primed project; seeded files the toolbox changed since <version> are three-way merged into workspace/refit/update/
 #   --dry-run          print the copy plan and change nothing
+# `--target project --to <project>` hands off to project.sh (read from origin/main); see README.md.
 # Exit codes: 0 done; 1 refused (a skill failed lint) or failed (stderr says why); 2 usage error.
 # Needs POSIX sh, git, tar, awk and sed (Git for Windows ships all of them).
 
 set -eu
 
 usage() {
-  echo "usage: sh distribute.sh --target home|global [--to <dir>] [--toolbox <path>] [--pocock <path>] [--beta <branch>] [--dry-run]" >&2
+  echo "usage: sh distribute.sh --target home|global|project [--to <dir>] [--toolbox <path>] [--pocock <path>] [--beta <branch>] [--preset <p> --platform <p>] [--base <version>] [--dry-run]" >&2
   exit 2
 }
 
@@ -141,15 +145,22 @@ stage_toolbox() {
   done
 }
 
-# Extract <paths> of <ref> in <repo> into <dir>, skipping paths the ref lacks.
-extract() {
-  x_repo=$1; x_ref=$2; x_dir=$3; shift 3
-  mkdir -p "$x_dir"
-  for p in "$@"; do
-    if [ -n "$(git -C "$x_repo" ls-tree "$x_ref" -- "$p")" ]; then
-      git -C "$x_repo" -c core.autocrlf=false archive "$x_ref" -- "$p" | tar -x -C "$x_dir"
-    fi
-  done
+# The skill target's hooks for lib.sh's manifest_apply: the ref to record, and the work on a copied folder.
+installed_ref() {
+  case "$1" in
+    pocock) echo "pocock@$(echo "$pin" | cut -c1-7)" ;;
+    branch:*) echo "${1#branch:}@$(git -C "$toolbox" rev-parse --short "origin/$beta")" ;;
+    *) echo "$sha" ;;
+  esac
+}
+
+after_copy() {
+  ! grep -qxF "$1" "$work/unlock" || unlock_skill "$skills_dir/$1"
+  if [ "$target" = global ] && [ -f "$skills_dir/$1/SKILL.md" ]; then
+    repo_path=$toolbox
+    is_windows && repo_path=$(cygpath -w "$toolbox")
+    printf '%s' "$repo_path" > "$skills_dir/$1/workflow-repo.txt"
+  fi
 }
 
 # Lint one extracted tree with its own tools/lint-skills --tsv; a lint run that fails (not 0 or 1) stops the run; failures (not warnings) go to $work/refused
@@ -179,7 +190,7 @@ lint_tree() {
 }
 
 main() {
-  target=""; to=""; toolbox=""; pocock=""; beta=""; dry=0
+  target=""; to=""; toolbox=""; pocock=""; beta=""; dry=0; preset=full; platform=github; base=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --target) [ "$#" -ge 2 ] || usage; target=$2; shift 2 ;;
@@ -187,11 +198,15 @@ main() {
       --toolbox) [ "$#" -ge 2 ] || usage; toolbox=$2; shift 2 ;;
       --pocock) [ "$#" -ge 2 ] || usage; pocock=$2; shift 2 ;;
       --beta) [ "$#" -ge 2 ] || usage; beta=$2; shift 2 ;;
+      --preset) [ "$#" -ge 2 ] || usage; preset=$2; shift 2 ;;
+      --platform) [ "$#" -ge 2 ] || usage; platform=$2; shift 2 ;;
+      --base) [ "$#" -ge 2 ] || usage; base=$2; shift 2 ;;
       --dry-run) dry=1; shift ;;
       *) usage ;;
     esac
   done
-  case "$target" in home|global) ;; *) usage ;; esac
+  case "$target" in home|global|project) ;; *) usage ;; esac
+  [ -z "$base" ] || [ "$target" = project ] || die "--base is for --target project"
 
   if [ -z "$toolbox" ]; then
     here=$(cd "$(dirname "$0")" && pwd)
@@ -200,6 +215,21 @@ main() {
       die "not run from the toolbox: pass --toolbox <path>"
   fi
   toolbox=$(cd "$toolbox" && pwd)
+  if [ "$target" = project ]; then
+    case "$preset" in full|fast-lane|lite) ;; *) usage ;; esac
+    case "$platform" in github|azure) ;; *) usage ;; esac
+    [ -n "$to" ] || die "--target project needs --to <project>"
+    # Early hand-off: project.sh comes from the same ref as lib.sh, never from beside this script.
+    git -C "$toolbox" fetch --quiet origin || die "git fetch failed in $toolbox"
+    ptmp=$(mktemp)
+    git -C "$toolbox" show "origin/main:skills/distribute/project.sh" > "$ptmp" 2>/dev/null ||
+      { rm -f "$ptmp"; die "skills/distribute/project.sh is missing from origin/main"; }
+    prc=0
+    set --; [ "$dry" -eq 0 ] || set -- --dry-run; [ -z "$base" ] || set -- "$@" --base "$base"
+    sh "$ptmp" --toolbox "$toolbox" --to "$to" --preset "$preset" --platform "$platform" "$@" || prc=$?
+    rm -f "$ptmp"
+    return "$prc"
+  fi
   if [ "$target" = home ]; then
     [ -n "$to" ] || die "--target home needs --to <home-repo>"
     [ -d "$to" ] || die "home folder not found: $to"
@@ -220,6 +250,10 @@ main() {
   ref=origin/main
   sha=$(git -C "$toolbox" rev-parse --short "$ref")
   version=$(git -C "$toolbox" describe --tags --always "$ref")
+  # lib.sh comes from the same ref, never from beside this script (copy-skills runs a temp copy of it).
+  git -C "$toolbox" show "$ref:skills/distribute/lib.sh" > "$work/lib.sh" 2>/dev/null ||
+    die "skills/distribute/lib.sh is missing from the toolbox ref $ref"
+  . "$work/lib.sh"
   extract "$toolbox" "$ref" "$work/main" skills beta/skills notes/upstream.md tools/lint-skills
   stage_toolbox "$work/main" "toolbox" all
   refs="$sha"
@@ -283,35 +317,7 @@ main() {
 
   # 6. The copy plan.
   manifest="$skills_dir/.distribute-manifest"
-  if [ -f "$manifest" ]; then cp "$manifest" "$work/old-manifest" || die "could not read $manifest"; else : > "$work/old-manifest"; fi
-  : > "$work/plan"
-  while IFS="$(printf '\t')" read -r folder source dir; do
-    why=$(awk -F'\t' -v sf="$source" -v f="$folder" '$1 == sf && $2 == f { print $3; exit }' "$work/refused")
-    if [ -n "$why" ]; then
-      printf 'refuse\t%s\t%s\n' "$folder" "$why" >> "$work/plan"
-      # An installed copy of a refused skill stays as it was, and stays in the manifest.
-      awk -v f="$folder" '$1 == f' "$work/old-manifest" >> "$work/lint-kept"
-    elif awk -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/old-manifest"; then
-      printf 'replace\t%s\t%s\n' "$folder" "$source" >> "$work/plan"
-    elif [ "$target" = global ] && [ -f "$skills_dir/$folder/workflow-repo.txt" ]; then
-      # Installed by the old Install-GlobalSkills.ps1, before the manifest existed.
-      printf 'replace\t%s\t%s, adopted\n' "$folder" "$source" >> "$work/plan"
-    elif [ -e "$skills_dir/$folder" ]; then
-      printf 'skip\t%s\tnot installed by distribute; left alone\n' "$folder" >> "$work/plan"
-    else
-      printf 'copy\t%s\t%s\n' "$folder" "$source" >> "$work/plan"
-    fi
-  done < "$work/candidates"
-  while read -r folder source oldref; do
-    [ -n "$folder" ] || continue
-    case "$folder" in .|..|*/*) die "bad line in $manifest: $folder" ;; esac
-    awk -F'\t' -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/candidates" && continue
-    if [ -n "$beta" ]; then
-      printf 'keep\t%s\t--beta never removes\n' "$folder" >> "$work/plan"
-    else
-      printf 'remove\t%s\tsource gone\n' "$folder" >> "$work/plan"
-    fi
-  done < "$work/old-manifest"
+  manifest_plan
 
   cat "$work/notices"
   awk -F'\t' '
@@ -359,33 +365,7 @@ main() {
   fi
 
   # 7. Apply: removes first, then copies; the manifest last.
-  mkdir -p "$skills_dir"
-  : > "$work/new-manifest"
-  while IFS="$(printf '\t')" read -r action folder detail; do
-    case "$action" in
-      remove) rm -rf "${skills_dir:?}/$folder" ;;
-      keep) awk -v f="$folder" '$1 == f' "$work/old-manifest" >> "$work/new-manifest" ;;
-    esac
-  done < "$work/plan"
-  while IFS="$(printf '\t')" read -r folder source dir; do
-    action=$(awk -F'\t' -v f="$folder" '$2 == f { print $1; exit }' "$work/plan")
-    case "$action" in copy|replace) ;; *) continue ;; esac
-    rm -rf "${skills_dir:?}/$folder"
-    cp -R "$dir" "$skills_dir/$folder"
-    ! grep -qxF "$folder" "$work/unlock" || unlock_skill "$skills_dir/$folder"
-    if [ "$target" = global ] && [ -f "$skills_dir/$folder/SKILL.md" ]; then
-      repo_path=$toolbox
-      is_windows && repo_path=$(cygpath -w "$toolbox")
-      printf '%s' "$repo_path" > "$skills_dir/$folder/workflow-repo.txt"
-    fi
-    case "$source" in
-      pocock) r="pocock@$(echo "$pin" | cut -c1-7)" ;;
-      branch:*) r="${source#branch:}@$(git -C "$toolbox" rev-parse --short "origin/$beta")" ;;
-      *) r="$sha" ;;
-    esac
-    printf '%s %s %s\n' "$folder" "${source%%:*}" "$r" >> "$work/new-manifest"
-  done < "$work/candidates"
-  sort "$work/new-manifest" "$work/lint-kept" > "$manifest"
+  manifest_apply
 
   # 8. Home: recreate .claude/skills as a junction (a symlink off Windows).
   if [ "$target" = home ]; then

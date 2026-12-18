@@ -1,6 +1,6 @@
 # 04: `distribute --target project --base`: three-way template merges
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh skills/distribute/test.sh` passes with the new `--base` cases: a fixture project primed at an older fixture-toolbox commit gets one `merge-clean:`, one `conflict:` and one `retired:` line, the merged files land in `workspace/refit/update/`, owned files are replaced, and the project's own seeded files are untouched.
 Blocked by: 02
 

@@ -43,7 +43,7 @@ skill "$tb/skills/alpha" alpha core
 skill "$tb/skills/bravo" bravo optional
 skill "$tb/skills/glob" glob global
 mkdir -p "$tb/skills/shared"; echo "#!/bin/sh" > "$tb/skills/shared/shared.sh"; echo "# shared" > "$tb/skills/shared/README.md"
-mkdir -p "$tb/skills/distribute"; cp "$script" "$tb/skills/distribute/"
+mkdir -p "$tb/skills/distribute"; cp "$script" "$(dirname "$script")/lib.sh" "$(dirname "$script")/project.sh" "$tb/skills/distribute/"
 sdir="$(dirname "$script")/../settings"   # home runs read policy.sh from the extracted toolbox, so the fixture carries it
 mkdir -p "$tb/skills/settings"; cp "$sdir/policy.sh" "$sdir/parse.awk" "$sdir/defaults.md" "$tb/skills/settings/"
 skill "$tb/beta/skills/alpha" alpha core "Beta body."
@@ -223,6 +223,137 @@ homet="$tmp/homet"; mkdir -p "$homet"
 printf '# Home\n\n## Checks\n- skills.agent_callable: locka\n\n## Other\n' > "$homet/AGENTS.md"
 capture sh "$tcopy" --toolbox "$tb" --pocock "$pk" --target home --to "$homet"
 check "temp copy of the script: unlock still runs" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^unlock: locka$" && ! grep -q "^disable-model-invocation" "$homet/.agents/skills/locka/SKILL.md" && grep -qxF "$owner_line" "$homet/.agents/skills/locka/SKILL.md" && grep -q "^disable-model-invocation: true$" "$homet/.agents/skills/lockb/SKILL.md"'
+
+# 13. Project target: templates/files.txt drives owned (replaced) and seeded (copied once) files.
+root="$(cd "$(dirname "$script")/../.." && pwd)"
+mkdir -p "$tb/templates" "$tb/platforms" "$tb/tools"
+cp -R "$root/templates/." "$tb/templates/"; cp -R "$root/platforms/." "$tb/platforms/"
+cp "$root/tools/New-AzurePr.ps1" "$root/tools/Export-StandaloneHtml.ps1" "$tb/tools/"
+mv "$tb/templates/files.txt" "$tmp/files.txt.keep"   # a commit from before files.txt existed (--base uses the fixed table there)
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "templates before files.txt" && git_ -C "$tb" push -q origin main 2>/dev/null
+oldbase=$(git -C "$tb" rev-parse --short HEAD)
+mv "$tmp/files.txt.keep" "$tb/templates/files.txt"
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "project templates" && git_ -C "$tb" push -q origin main 2>/dev/null
+base1=$(git -C "$tb" rev-parse --short HEAD)
+git_ -C "$tb" checkout -q -b elsewhere   # the toolbox clone sits on another branch, with a commit origin/main lacks
+echo x > "$tb/NOT-ON-MAIN"; git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "local only"
+omain=$(git -C "$tb" rev-parse --short origin/main)
+proj() { capture sh "$script" --toolbox "$tb" --target project "$@"; }
+pm="docs/agents/.distribute-manifest"
+
+pa="$tmp/projA"; mkdir -p "$pa"; git_ -C "$pa" init -q .
+proj --to "$pa" --preset full --platform azure --dry-run
+check "project dry run: copy lines from files.txt, nothing written" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^copy: .githooks/pre-commit (owned)" && hasre "^copy: AGENTS.md (seeded)" && [ ! -e "$pa/AGENTS.md" ] && [ ! -e "$pa/.githooks" ]'
+check "project: last line is workflow_version = origin/main sha, not the toolbox HEAD" '[ "$(tail -n 1 "$tmp/out")" = "workflow_version: $omain" ] && [ "$omain" != "$(git -C "$tb" rev-parse --short HEAD)" ]'
+check "project: no STATUS or HANDOFF rows" '! grep -qi "status\|handoff" "$tmp/out"'
+proj --to "$pa" --preset full --platform azure
+check "project apply exits 0" '[ "$(cat "$tmp/rc")" = 0 ] || { cat "$tmp/err"; false; }'
+check "project: owned and seeded files written" '[ -f "$pa/.githooks/pre-push" ] && [ -f "$pa/AGENTS.md" ] && [ -f "$pa/docs/LOG.md" ] && [ -f "$pa/.gitattributes" ] && [ -f "$pa/docs/agents/workflow-settings.md" ]'
+check "project: azure row only on azure" '[ -f "$pa/tools/New-AzurePr.ps1" ] && grep -qi "azure" "$pa/docs/agents/platform.md" && ! [ -e "$pa/platforms" ]'
+check "project: preset=full rows on full" '[ -f "$pa/docs/PLAN.md" ] && [ -f "$pa/docs/phases/P-01.md" ] && [ -f "$pa/docs/adr/0000-template.md" ]'
+check "project: .githooks policy module byte-identical to skills/settings" 'cmp -s "$sdir/policy.sh" "$pa/.githooks/policy.sh" && cmp -s "$sdir/parse.awk" "$pa/.githooks/parse.awk" && cmp -s "$sdir/defaults.md" "$pa/.githooks/defaults.md"'
+check "project: manifest lists owned files only" 'grep -q "^.githooks/pre-commit owned $omain$" "$pa/$pm" && ! grep -q "AGENTS.md" "$pa/$pm"'
+check "project: hooks staged executable, core.hooksPath set" 'git -C "$pa" ls-files -s .githooks/pre-commit | grep -q "^100755" && [ "$(git -C "$pa" config core.hooksPath)" = .githooks ]'
+check "project: no skill copied in" '[ ! -e "$pa/.claude" ] && [ ! -e "$pa/.agents" ]'
+
+echo "edited by the project" > "$pa/AGENTS.md"; echo "tampered" > "$pa/.githooks/parse.awk"
+proj --to "$pa" --preset full --platform azure
+check "second run: owned replaced, edited seeded file skipped" 'hasre "^replace: .githooks/parse.awk (owned)" && hasre "^skip: AGENTS.md (exists)" && [ "$(cat "$pa/AGENTS.md")" = "edited by the project" ] && cmp -s "$sdir/parse.awk" "$pa/.githooks/parse.awk"'
+check "second run: no seeded copy, no owned copy" '! hasre "^copy:"'
+
+pb="$tmp/projB"; mkdir -p "$pb"
+proj --to "$pb" --preset lite --platform github
+check "project: github has no azure tool, lite has no PLAN" '[ "$(cat "$tmp/rc")" = 0 ] && [ ! -e "$pb/tools/New-AzurePr.ps1" ] && [ ! -e "$pb/docs/PLAN.md" ] && [ -f "$pb/AGENTS.md" ] && ! grep -qi azure "$pb/docs/agents/platform.md"'
+check "project: CLAUDE.md is no longer seeded" '[ ! -e "$pb/CLAUDE.md" ] && ! hasre "CLAUDE.md"'
+check "project: not a git repo gets a note, no hooksPath" 'hasre "^note: not a git repo"'
+
+pc="$tmp/projC"; mkdir -p "$pc"; echo "old" > "$pc/CLAUDE.md"
+proj --to "$pc" --preset lite --platform github
+check "CLAUDE.md without AGENTS.md: both skipped for refit" 'hasre "^skip: AGENTS.md (CLAUDE.md exists" && [ ! -e "$pc/AGENTS.md" ] && [ "$(cat "$pc/CLAUDE.md")" = old ]'
+
+pd="$tmp/projD"; mkdir -p "$pd/.githooks"; echo mine > "$pd/.githooks/pre-commit"
+proj --to "$pd" --preset lite --platform github
+check "foreign repo (not primed): its own file at an owned path is a conflict, not written" 'hasre "^conflict: .githooks/pre-commit" && hasre "^plan: .*1 conflict" && [ "$(cat "$pd/.githooks/pre-commit")" = mine ] && ! grep -q "^.githooks/pre-commit " "$pd/$pm"'
+pdp="$tmp/projDP"; mkdir -p "$pdp/.githooks" "$pdp/docs/agents"; echo mine > "$pdp/.githooks/pre-commit"; echo "- preset: lite" > "$pdp/docs/agents/workflow-settings.md"
+proj --to "$pdp" --preset lite --platform github
+check "primed project (pre-v2, no manifest): its owned file is replaced" 'hasre "^replace: .githooks/pre-commit" && cmp -s "$tb/templates/.githooks/pre-commit" "$pdp/.githooks/pre-commit"'
+pde="$tmp/projDE"; mkdir -p "$pde/.githooks"; cp "$tb/templates/.githooks/pre-commit" "$pde/.githooks/pre-commit"
+proj --to "$pde" --preset lite --platform github
+check "foreign repo with a file equal to the toolbox version: replaced, no conflict" 'hasre "^replace: .githooks/pre-commit" && ! hasre "^conflict:"'
+proj --to "$pd" --preset lite --platform azure
+check "platform change: old owned file removed from manifest rows only when row gone" 'grep -qi azure "$pd/docs/agents/platform.md" && [ -f "$pd/tools/New-AzurePr.ps1" ]'
+proj --to "$pd" --preset lite --platform github
+check "platform back: azure-only owned file removed" 'hasre "^remove: tools/New-AzurePr.ps1" && [ ! -e "$pd/tools/New-AzurePr.ps1" ]'
+capture sh "$script" --toolbox "$tb" --target project --to "$tmp/nope" --preset lite --platform github
+check "missing project folder is an error" 'rc 1'
+capture sh "$script" --toolbox "$tb" --target project --to "$pd" --preset bogus --platform github
+check "bad preset is a usage error" 'rc 2'
+
+# 14. --base: a primed project updated against the toolbox as it was (three-way merges of seeded files).
+pe="$tmp/projE"; mkdir -p "$pe"; git_ -C "$pe" init -q .
+proj --to "$pe" --preset full --platform github --base "$base1"   # nothing changed since base1: a plain install
+check "--base with no change: nothing merged or retired" '[ "$(cat "$tmp/rc")" = 0 ] && ! hasre "^merge-clean:\|^conflict:\|^retired:" && [ ! -e "$pe/workspace" ]'
+pg="$tmp/projG"; mkdir -p "$pg"; git_ -C "$pg" init -q .   # primed at the pre-files.txt commit, STATUS and HANDOFF are in it
+proj --to "$pg" --preset full --platform github
+mkdir -p "$pg/docs"; echo status > "$pg/docs/STATUS.md"; echo handoff > "$pg/docs/HANDOFF.md"
+printf 'mine\n' > "$tmp/mine"; cat "$pe/docs/agents/briefs.md" >> "$tmp/mine"; cp "$tmp/mine" "$pe/docs/agents/briefs.md"   # project line on top
+printf 'ours\n' > "$pe/docs/agents/domain.md"
+cp "$pe/docs/agents/briefs.md" "$tmp/briefs.before"; cp "$pe/docs/agents/domain.md" "$tmp/domain.before"; cp "$pe/AGENTS.md" "$tmp/agents.before"
+git_ -C "$tb" checkout -q main
+printf 'new last line\n' >> "$tb/templates/docs/agents/briefs.md"
+printf 'theirs\n' > "$tb/templates/docs/agents/domain.md"
+printf '# v2\n' >> "$tb/templates/.githooks/pre-commit"
+grep -v 'triage-labels' "$tb/templates/files.txt" > "$tmp/files.new" && cp "$tmp/files.new" "$tb/templates/files.txt"
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "templates change" && git_ -C "$tb" push -q origin main 2>/dev/null
+git_ -C "$tb" checkout -q elsewhere
+upd="workspace/refit/update"
+proj --to "$pe" --preset full --platform github --base "$base1" --dry-run
+check "--base dry run: plan shows merge-clean, conflict and retired, nothing written" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^merge-clean: docs/agents/briefs.md" && hasre "^conflict: docs/agents/domain.md" && hasre "^retired: docs/agents/triage-labels.md" && [ ! -e "$pe/workspace" ] && cmp -s "$pe/docs/agents/domain.md" "$tmp/domain.before"'
+proj --to "$pe" --preset full --platform github --base "$base1"
+check "--base exits 0, one merge-clean, one conflict, one retired" '[ "$(cat "$tmp/rc")" = 0 ] && [ "$(grep -c "^merge-clean:" "$tmp/out")" = 1 ] && [ "$(grep -c "^conflict:" "$tmp/out")" = 1 ] && [ "$(grep -c "^retired:" "$tmp/out")" = 1 ]'
+check "--base: clean merge keeps the project line and takes the toolbox change" 'grep -q "^mine$" "$pe/$upd/docs/agents/briefs.md" && grep -q "^new last line$" "$pe/$upd/docs/agents/briefs.md"'
+check "--base: conflict file carries markers" 'grep -q "^<<<<<<<" "$pe/$upd/docs/agents/domain.md"'
+check "--base: seeded files in the project are never written" 'cmp -s "$pe/docs/agents/briefs.md" "$tmp/briefs.before" && cmp -s "$pe/docs/agents/domain.md" "$tmp/domain.before" && cmp -s "$pe/AGENTS.md" "$tmp/agents.before" && [ ! -e "$pe/$upd/docs/agents/triage-labels.md" ]'
+check "--base: owned file replaced" 'hasre "^replace: .githooks/pre-commit" && tail -n 1 "$pe/.githooks/pre-commit" | grep -q "^# v2$"'
+check "--base: unchanged seeded templates are not merged" '[ ! -e "$pe/$upd/AGENTS.md" ] && [ ! -e "$pe/$upd/docs/LOG.md" ]'
+proj --to "$pg" --preset full --platform github --base "$oldbase"
+check "--base before files.txt: fixed table gives retired STATUS and HANDOFF" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^retired: docs/STATUS.md" && hasre "^retired: docs/HANDOFF.md" && hasre "^retired: CLAUDE.md" && hasre "^merge-clean: docs/agents/briefs.md" && [ "$(cat "$pg/docs/STATUS.md")" = status ]'
+ph="$tmp/projH"; mkdir -p "$ph"
+proj --to "$ph" --preset lite --platform github --base "$oldbase"
+check "--base before files.txt, lite preset: no STATUS or HANDOFF rows" '[ "$(cat "$tmp/rc")" = 0 ] && ! hasre "^retired: docs/STATUS.md\|^retired: docs/HANDOFF.md"'
+pi="$tmp/projI"; mkdir -p "$pi"
+proj --to "$pi" --preset lite --platform github --base nonsense
+check "--base with an unknown version: warns, falls back to the old table, nothing merged" 'rc 0 && grep -q "^warning: --base nonsense is not a toolbox version" "$tmp/err" && [ ! -e "$pi/workspace" ]'
+proj --to "$pg" --preset full --platform github --base nonsense
+check "--base unknown, full preset: the old table still reports retired STATUS" 'rc 0 && hasre "^retired: docs/STATUS.md" && ! hasre "^merge-clean:\|^conflict:"'
+proj --to "$pi" --preset lite --platform github --base "$(git -C "$tb" rev-parse --short elsewhere)"
+check "--base not an ancestor of origin/main: warns, uses the merge base" 'rc 0 && grep -q "^warning: --base .* is not an ancestor of origin/main; using the merge base" "$tmp/err"'
+
+# --base with a CRLF project file: the merge is clean against the LF templates and the result stays CRLF.
+pcr="$tmp/projCR"; mkdir -p "$pcr/docs/agents"; git_ -C "$pcr" init -q .
+{ printf 'mine\n'; git -C "$tb" show "$base1:templates/docs/agents/briefs.md"; } | sed 's/$/\r/' > "$pcr/docs/agents/briefs.md"
+proj --to "$pcr" --preset lite --platform github --base "$base1"
+check "--base CRLF ours: clean merge, the template change arrives, line ending kept" 'rc 0 && hasre "^merge-clean: docs/agents/briefs.md" && ! hasre "^conflict:" && m="$pcr/$upd/docs/agents/briefs.md" && tr -d "\r" < "$m" | grep -q "^new last line$" && [ "$(tr -d "\r" < "$m" | grep -c "^mine$")" = 1 ] && [ "$(tr -cd "\r" < "$m" | wc -c | tr -d " ")" = "$(wc -l < "$m" | tr -d " ")" ]'
+
+# Migration 0003 adds the template'"'"'s agents line; the --base merge then keeps exactly one.
+git_ -C "$tb" checkout -q main
+git_ -C "$tb" pull -q origin main 2>/dev/null || true
+sed '/^- agents:/d' "$tb/templates/docs/agents/workflow-settings.md" > "$tmp/ws.old"; cp "$tmp/ws.old" "$tb/templates/docs/agents/workflow-settings.md"
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "templates without agents" && git_ -C "$tb" push -q origin main 2>/dev/null
+base2=$(git -C "$tb" rev-parse --short HEAD)
+git_ -C "$tb" revert --no-edit HEAD >/dev/null && git_ -C "$tb" push -q origin main 2>/dev/null
+git_ -C "$tb" checkout -q elsewhere
+agents_line=$(git -C "$tb" show origin/main:templates/docs/agents/workflow-settings.md | grep '^- agents:')
+pj="$tmp/projJ"; mkdir -p "$pj/docs/agents"; git_ -C "$pj" init -q .
+git -C "$tb" show "$base2:templates/docs/agents/workflow-settings.md" | awk -v l="$agents_line" '{ print } /^- platform:/ { print l }' > "$pj/docs/agents/workflow-settings.md"
+proj --to "$pj" --preset lite --platform github --base "$base2"
+check "--base after migration 0003's edit: settings merge clean, exactly one agents line" 'rc 0 && hasre "^merge-clean: docs/agents/workflow-settings.md" && [ "$(grep -c "^- agents:" "$pj/$upd/docs/agents/workflow-settings.md")" = 1 ]'
+
+# A manifest line naming a folder never removes it.
+pq="$tmp/projQ"; mkdir -p "$pq/keepme" "$pq/docs/agents"; echo precious > "$pq/keepme/f.txt"; echo "- preset: lite" > "$pq/docs/agents/workflow-settings.md"
+printf 'keepme owned abc123\nnotes.txt owned abc123\n' > "$pq/$pm"; echo mine > "$pq/notes.txt"
+proj --to "$pq" --preset lite --platform github
+check "manifest naming a folder or a non-owned file: skipped, nothing removed" 'rc 0 && hasre "^skip: keepme (not an owned file" && hasre "^skip: notes.txt (not an owned file" && [ "$(cat "$pq/keepme/f.txt")" = precious ] && [ "$(cat "$pq/notes.txt")" = mine ] && ! grep -q "^keepme\|^notes.txt" "$pq/$pm"'
 
 # 12. Usage errors.
 capture sh "$script" --target nowhere

@@ -106,6 +106,21 @@ policy_guarded_branch() {
     pg_b=$(policy_get "$1" main_branch)
     : "${pg_b:=main}"
   fi
+  # A setup branch pushed to a remote that has no main branch yet (history, none resolvable here,
+  # origin answers): a remote with no heads at all guards the main_branch setting, else main; a
+  # remote with heads but none of the main_branch setting guards it only when the setting is
+  # explicit (no default, so no setting stays refused). A remote that has that head (only not
+  # resolvable here), no origin, or one that does not answer, is still refused.
+  if [ -z "$pg_b" ] && git -C "$1" remote get-url origin > /dev/null 2>&1; then
+    pg_c=$(policy_get "$1" main_branch)
+    if pg_r=$(git -C "$1" ls-remote --heads origin 2> /dev/null); then
+      if [ -z "$pg_r" ]; then
+        pg_b=${pg_c:-main}
+      elif [ -n "$pg_c" ] && ! printf '%s\n' "$pg_r" | grep -q "[[:space:]]refs/heads/$pg_c\$"; then
+        pg_b=$pg_c
+      fi
+    fi
+  fi
   [ -n "$pg_b" ] || return 1
   printf '%s\n' "$pg_b"
 }
