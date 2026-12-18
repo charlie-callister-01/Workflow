@@ -160,6 +160,21 @@ capture loop
 check "loop: both result lines, first failed, second ok" 'grep -q "^log: does-not-exist failed " "$tmp/out" && has "log: g ok main"'
 check "loop: second repo has the line on origin" 'remote_file g main | grep -qxF -- "$want"'
 
+# 6b. A line added to another repo's open PR branch survives that repo's own same-day saves (own entry there already, or not yet).
+sf="$here/../session-facts/session-facts.sh"
+printf '# Session note: feature/x\n\nNext: go on.\n' > "$tmp/note.md"
+save() { ( cd "$1" && git config user.name test && git config user.email test@example.invalid && capture sh "$sf" "$1" save --note "$tmp/note.md" --log "$2" ); }
+mkrepo p noopt log; mkrepo q noopt log
+git -C "$tmp/p" checkout -q -- README.md; git -C "$tmp/q" checkout -q -- README.md
+save "$tmp/p" "own work one"; git -C "$tmp/p" push -q origin feature/x 2> /dev/null
+FAKE_PRS='12\tT\tfeature/x\n' run "$tmp/p" "$words" 12; git -C "$tmp/p" reset -q --keep feature/x
+save "$tmp/p" "own work two"
+check "foreign line then the repo's own same-day save: both lines in docs/LOG.md" 'grep -qxF -- "$want" "$tmp/p/docs/LOG.md" && grep -qxF "## $today: own work two" "$tmp/p/docs/LOG.md"'
+check "a second own save replaced only its own entry" '! grep -qxF "## $today: own work one" "$tmp/p/docs/LOG.md" && [ "$(grep -c -- "^## $today" "$tmp/p/docs/LOG.md")" = 2 ]'
+FAKE_PRS='12\tT\tfeature/x\n' run "$tmp/q" "$words" 12; git -C "$tmp/q" reset -q --keep feature/x
+save "$tmp/q" "own work one"; save "$tmp/q" "own work two"
+check "no own entry yet: foreign line kept, own entry added then replaced" 'grep -qxF -- "$want" "$tmp/q/docs/LOG.md" && grep -qxF "## $today: own work two" "$tmp/q/docs/LOG.md" && ! grep -qxF "## $today: own work one" "$tmp/q/docs/LOG.md"'
+
 # 7. Usage.
 run
 check "no arguments: usage, exit 2" 'rc 2'

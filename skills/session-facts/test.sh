@@ -234,6 +234,14 @@ log_file "## 2026-12-02 (3): counted" "## 2026-11-30: first session" > "$w/docs/
 run "$w" save --note "$tmp/note.md" --log "recounted"
 check "a line dated 'today (n):' is amended too" 'rc 0 && [ "$(entries "$w")" = "$(printf "## 2026-12-02: recounted\n## 2026-11-30: first session")" ]'
 
+# 7e2. Another repo's line (added by end-session's log-lines) is never the branch's own entry: kept, and the own entry is replaced around it.
+foreign="## 2026-12-02: shipped (from a tool session, tool PR #5)"
+mkfix w5; w=$tmp/w5
+log_file "$foreign" "## 2026-11-30: first session" > "$w/docs/LOG.md"; git_ -C "$w" commit -qam "docs(log): session line from another repo"
+run "$w" save --note "$tmp/note.md" --log "own v1"
+run "$w" save --note "$tmp/note.md" --log "own v2"
+check "foreign same-day line kept; own entry added, then replaced alone" 'rc 0 && [ "$(entries "$w")" = "$(printf "## 2026-12-02: own v2\n%s\n## 2026-11-30: first session" "$foreign")" ]'
+
 # 7f. After a rebase onto a main that gained another session's line (merge=union keeps both).
 mkfix w4 'docs/LOG.md merge=union'; w=$tmp/w4
 run "$w" save --note "$tmp/note.md" --log "ours v1"

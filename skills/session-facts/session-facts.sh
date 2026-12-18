@@ -184,7 +184,7 @@ read_facts() {
 }
 
 # The LOG rule. Rewrites the LOG file in the working tree with "## <today>: <words>":
-# the first entry that is not on origin/<main_branch> is the branch's own; when it is dated
+# the first entry that is not on origin/<main_branch> and is not another repo's line (its words end "(from a <project> session, <project> PR #n)", added by end-session's log-lines) is the branch's own; when it is dated
 # today (the line starts "## <today>:" or "## <today> (") that line is replaced, otherwise
 # the new line goes in at the top, below the header, one blank line between entries. A line
 # already on main is never touched. No LOG file: one is created with a minimal header.
@@ -198,7 +198,7 @@ apply_log_rule() { # apply_log_rule <today> <words>
     BEGIN { new = ENVIRON["SF_NEW"] }
     NR == FNR { sub(/\r$/, ""); onmain[$0] = 1; next }
     { lines[++n] = $0; l = $0; sub(/\r$/, "", l)
-      if (l ~ /^## /) { if (!first) first = n; if (!tgt && !(l in onmain)) tgt = n } }
+      if (l ~ /^## /) { if (!first) first = n; if (!tgt && !(l in onmain) && l !~ / \(from a [^()]* session, [^()]* PR #[0-9]+\)$/) tgt = n } }
     END {
       if (tgt) { t = lines[tgt]; sub(/\r$/, "", t)
         if (index(t, today ":") == 1 || index(t, today " (") == 1) amend = 1 }
