@@ -14,7 +14,7 @@ Instructions live in `AGENTS.md`; `CLAUDE.md` is the single line `@AGENTS.md` (d
    - `git status -sb`, `git remote -v`, default branch (`git symbolic-ref refs/remotes/origin/HEAD`, else `main`). Stop if the tree is dirty.
    - Stack and commands: `*.sln*`/`*.csproj` -> `dotnet test` / `dotnet format`; `package.json` scripts -> `npm test` / lint; `pyproject.toml` -> `pytest` / `ruff`; etc. Source folders for `code_pattern`.
    - CI: `azure-pipelines.yml` or `.github/workflows/`. Platform guess: Azure remote or pipeline -> `azure`; else `github`.
-   - Existing workflow: `CLAUDE.md`/`AGENTS.md`, `.claude/skills/*`, `docs/agents/*`, `.scratch/`, PR scripts. Note what exists.
+   - Existing workflow: `CLAUDE.md`/`AGENTS.md`, `.claude/skills/*`, `docs/agents/*`, `.scratch/` or `workspace/`, PR scripts. Note what exists.
 2. **Ask in one round**, each with the detected or recommended answer filled in so "yes" accepts all: preset (`full` / `fast-lane` / `lite`, see `W\presets\`), platform (`github` / `azure`), owner name, the agents the project expects (default `claude`), vault folder (blank = off), Azure org/project/repo (azure only), test and format commands, `code_pattern`. Wait for the answers.
 3. **Branch:** `git checkout -b chore/workflow-setup`.
 4. **Copy:** `powershell -File "W\tools\Install-Workflow.ps1" -Project . -Preset <p> -Platform <pl>`. Owned files (`.githooks/`, `platform.md`, tools) are replaced, seeded files copied only when missing; no skill is copied in. Keep its `skip:` list and `workflow_version:` line.

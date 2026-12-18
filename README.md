@@ -44,7 +44,7 @@ A project's work flows like this. How much of it you use depends on the **preset
 ```
 /start-session            where are we? (branch, open PRs, next step from the session note)
   /grill-with-docs        think: questions until we agree; glossary + ADRs
-  /to-spec, /to-tickets   plan: one spec, small tickets in .scratch/
+  /to-spec, /to-tickets   plan: one spec, small tickets in workspace/
   /implement              build: ticket by ticket, test first
   /code-review            check: standards + spec
   /open-pr                PR: body, explainer for code, platform PR command

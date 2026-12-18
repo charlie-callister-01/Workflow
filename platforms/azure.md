@@ -23,7 +23,7 @@ How a repo avoids spending pipeline minutes on notes (the private free tier is 1
 - Pushes in a row: `trigger: batch: true` lets one run cover the pushes made while a build is in progress.
 
 ## Boards (current: one-way mirror, by hand)
-- Markdown in `.scratch/` is the truth; Boards mirrors phases (Epics) and specs (Issues) by hand when a phase is sliced. Tickets stay off Boards.
+- Markdown in `workspace/` is the truth; Boards mirrors phases (Epics) and specs (Issues) by hand when a phase is sliced. Tickets stay off Boards.
 - `/end-session` reminds you to mirror a new or finished spec or phase.
 - Never change Boards items, wiki pages or settings that this workflow did not create.
 

@@ -27,7 +27,7 @@ Delete a line to use the default shown in `CUSTOMISING.md`.
 - ideas_file: workspace/ideas.md
 - plan_file: docs/PLAN.md
 - phase_file: docs/phases/P-NN.md
-- spec_folder: .scratch/pNN-<slug>/
+- spec_folder: workspace/pNN-<slug>/
 - refactor_backlog: docs/REFACTOR.md
 - explainer_dir: docs/explainers/
 
