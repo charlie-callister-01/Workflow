@@ -8,6 +8,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-17
 
+- P4-a ticket 11: the session-facts save rule adds no LOG line when that exact line is already on `main` (log-lines wrote it there), so the union merge no longer leaves it twice; end-session fixture case added.
 - P4-a ticket 01: `policy.sh` and the pre-commit hook read the full ref from `git symbolic-ref` and strip `refs/heads/` or `refs/remotes/origin/` themselves, so a local branch named `origin/main` or a tag named `main` no longer switches the main guard off; fixture cases added.
 
 ## 2026-12-16

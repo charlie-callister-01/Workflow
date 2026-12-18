@@ -202,12 +202,13 @@ apply_log_rule() { # apply_log_rule <today> <words>
     END {
       if (tgt) { t = lines[tgt]; sub(/\r$/, "", t)
         if (index(t, today ":") == 1 || index(t, today " (") == 1) amend = 1 }
+      dup = (new in onmain)  # exact copy already on main (log-lines wrote it there): adding it would land twice after the union merge
       for (i = 1; i <= n; i++) {
-        if (amend && i == tgt) { print new; continue }
-        if (!amend && first && i == first) { print new; print "" }
+        if (amend && i == tgt) { if (dup) { if (lines[i + 1] == "") i++ } else print new; continue }
+        if (!amend && !dup && first && i == first) { print new; print "" }
         print lines[i]
       }
-      if (!amend && !first) { print ""; print new }
+      if (!amend && !dup && !first) { print ""; print new }
     }' "$mainlog" "$repo/$log_path" > "$tmpdir/log.new" || die "could not rewrite $log_path"
   cat "$tmpdir/log.new" > "$repo/$log_path"
 }
