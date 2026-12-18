@@ -358,6 +358,7 @@ Bounded thermo-nuclear review over the P2 diff (`ef2e8f6..f4caad5`, sh scripts a
 - **Where:** `skills/end-session/log-lines.sh` line 62.
 - **Problem:** After the PR merges, `main`'s LOG can hold the same line twice. log-lines writes the line to `main`, a same-day save amends the same text into the branch's LOG, and the union merge driver for `docs/LOG.md` keeps both.
 - **Fix:** skip the `main` insertion when the PR branch already carries the line, or drop exact duplicates when saving.
+- **Status:** done, PR #188 (P4-a ticket 11; the save rule adds nothing when its exact line is already on main; reproduced in the new end-session fixture case 6c, which failed before the fix).
 - **Evidence:** Reproduced at the git level by a finder.
 - **Size:** S
 

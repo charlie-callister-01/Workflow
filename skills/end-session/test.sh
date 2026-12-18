@@ -175,6 +175,22 @@ FAKE_PRS='12\tT\tfeature/x\n' run "$tmp/q" "$words" 12; git -C "$tmp/q" reset -q
 save "$tmp/q" "own work one"; save "$tmp/q" "own work two"
 check "no own entry yet: foreign line kept, own entry added then replaced" 'grep -qxF -- "$want" "$tmp/q/docs/LOG.md" && grep -qxF "## $today: own work two" "$tmp/q/docs/LOG.md" && ! grep -qxF "## $today: own work one" "$tmp/q/docs/LOG.md"'
 
+# 6c. The same line on main (log-lines) and on the PR branch (a same-day save of the same text): after the merge, with the
+# union driver set in the repo's .gitattributes, docs/LOG.md holds it once; a line that differs slightly is kept as well.
+mkrepo u optin log
+git -C "$tmp/u" checkout -q -- README.md
+cp "$here/../../.gitattributes" "$tmp/u/.gitattributes"
+git -C "$tmp/u" checkout -q main; git -C "$tmp/u" add .gitattributes; git -C "$tmp/u" commit -qm attrs; git -C "$tmp/u" push -q origin main 2> /dev/null
+git -C "$tmp/u" checkout -q feature/x; git -C "$tmp/u" merge -q main 2> /dev/null; git -C "$tmp/u" push -q origin feature/x 2> /dev/null
+FAKE_PRS= run "$tmp/u" "$words"
+FAKE_PRS= run "$tmp/u" "Other thing (from a tool session, tool PR #6)"
+fline="## $today: Branch note (from a tool session, tool PR #7)"   # another repo's line already on the PR branch, below where a save puts its own
+{ printf '%s\n\n' "$fline"; cat "$tmp/u/docs/LOG.md"; } > "$tmp/u-log"; cp "$tmp/u-log" "$tmp/u/docs/LOG.md"; git -C "$tmp/u" commit -qam "foreign line on branch"
+save "$tmp/u" "$words"; git -C "$tmp/u" push -q origin feature/x 2> /dev/null
+git -C "$tmp/u" checkout -q main; git -C "$tmp/u" pull -q origin main 2> /dev/null; git -C "$tmp/u" merge -q --no-edit feature/x > /dev/null 2>&1
+check "same line on main and on the PR branch: docs/LOG.md holds it once after the union merge" '[ "$(grep -cxF -- "$want" "$tmp/u/docs/LOG.md")" = 1 ]'
+check "the other line on main is kept" 'grep -qxF -- "## $today: Other thing (from a tool session, tool PR #6)" "$tmp/u/docs/LOG.md"'
+
 # 7. Usage.
 run
 check "no arguments: usage, exit 2" 'rc 2'
