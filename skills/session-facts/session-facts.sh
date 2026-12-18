@@ -204,7 +204,7 @@ apply_log_rule() { # apply_log_rule <today> <words>
         if (index(t, today ":") == 1 || index(t, today " (") == 1) amend = 1 }
       dup = (new in onmain)  # exact copy already on main (log-lines wrote it there): adding it would land twice after the union merge
       for (i = 1; i <= n; i++) {
-        if (amend && i == tgt) { if (dup) { if (lines[i + 1] == "") i++ } else print new; continue }
+        if (amend && i == tgt) { if (dup) { if (lines[i + 1] ~ /^\r?$/) i++ } else print new; continue }
         if (!amend && !dup && first && i == first) { print new; print "" }
         print lines[i]
       }
