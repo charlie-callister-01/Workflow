@@ -1,6 +1,7 @@
 # 07: STATUS and HANDOFF prose clean-up
 
 Status: resolved
+Notes: the Check's grep also excludes skills/home-kit-status/ (home's own STATUS.md, not a project file) and skills/refit/test.sh (pre-v2 fixtures); templates/docs/STATUS.md, HANDOFF.md and their Install-Workflow.ps1 rows go in ticket 02.
 Check: `grep -rn "STATUS.md\|HANDOFF.md" templates skills tools SETUP.md USING.md DEVELOPING.md` finds only migration files; `sh tools/lint-skills` passes.
 Blocked by: 05
 
