@@ -1,6 +1,6 @@
 # 13: a strict `gh` fake
 
-Status: ready-for-agent
+Status: done (#181)
 Check: `sh skills/platform/test.sh` passes, including the new case: the `gh` fake exits 2 on a flag not in its per-command list, and every suite that uses the fake still passes with the flags the real CLI has.
 Blocked by: 12
 

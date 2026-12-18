@@ -1,6 +1,6 @@
 # 04: an `include` on the terms file's last line is read when it has no final newline
 
-Status: ready-for-agent
+Status: done (#177)
 Check: `sh tools/githooks-test.sh` passes, including the new case: a terms file ending in `include other-terms.txt` with no trailing newline, and a pushed commit adding a term from `other-terms.txt`, is refused.
 Blocked by: None (can start immediately)
 

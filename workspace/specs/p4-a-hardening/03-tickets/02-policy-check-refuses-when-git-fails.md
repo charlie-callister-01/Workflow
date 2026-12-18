@@ -1,6 +1,6 @@
 # 02: policy `check` refuses a commit when git fails
 
-Status: ready-for-agent
+Status: done (#178)
 Check: `sh skills/settings/test.sh` passes, including the new case `policy.sh . check HEAD <bad sha>` exits non-zero with git's error shown.
 Blocked by: None (can start immediately)
 

@@ -1,6 +1,6 @@
 # 10: a cross-repo LOG line on an open PR branch survives that repo's next save
 
-Status: ready-for-agent
+Status: done (#184)
 Check: `sh skills/end-session/test.sh` passes, including the new case: log-lines adds a line to another repo's open PR branch, that repo's own same-day save runs, and both lines are in `docs/LOG.md`.
 Blocked by: 07
 

@@ -1,6 +1,6 @@
 # 05: the private-terms check handles renames and `color.ui=always`
 
-Status: ready-for-agent
+Status: done (#183)
 Check: `sh tools/githooks-test.sh` passes, including the new cases: a file renamed away from a private-named path is pushed; the same push with `color.ui=always` set still refuses a private term.
 Blocked by: 04
 
