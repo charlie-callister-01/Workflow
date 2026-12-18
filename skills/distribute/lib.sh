@@ -4,7 +4,8 @@
 #   extract <repo> <ref> <dir> <path>...   git archive the paths of a ref into <dir>, skipping paths the ref lacks
 #   manifest_plan                          build $work/plan from $work/candidates, $work/refused and the manifest
 #   manifest_apply                         apply $work/plan to $skills_dir and rewrite the manifest
-# The caller supplies die, and these variables: work, target, skills_dir, manifest, beta.
+# The caller supplies die, and these variables: work, target, skills_dir, manifest, beta. The project
+# target also supplies $work/owned-names (every destination an owned row names, any condition).
 # manifest_apply calls two hooks the caller defines: `installed_ref <source>` prints the ref to record,
 # and `after_copy <folder> <source>` does the target's own work on a freshly copied folder.
 
@@ -35,8 +36,14 @@ manifest_plan() {
       # Installed by the old Install-GlobalSkills.ps1, before the manifest existed.
       printf 'replace\t%s\t%s, adopted\n' "$folder" "$source" >> "$work/plan"
     elif [ "$target" = project ] && [ -e "$skills_dir/$folder" ]; then
-      # An owned file is the toolbox's: replaced even when no manifest lists it yet.
-      printf 'replace\t%s\t%s, not in manifest\n' "$folder" "$source" >> "$work/plan"
+      # An owned file is the toolbox's, replaced even when no manifest lists it yet, but only in a
+      # primed project (it has the settings file) or when it already equals the toolbox's version: in a
+      # foreign repo the same path may be the project's own file.
+      if [ -f "$skills_dir/docs/agents/workflow-settings.md" ] || cmp -s "$dir" "$skills_dir/$folder"; then
+        printf 'replace\t%s\t%s, not in manifest\n' "$folder" "$source" >> "$work/plan"
+      else
+        printf 'conflict\t%s\texists, not installed by the toolbox; left alone, merge it by hand\n' "$folder" >> "$work/plan"
+      fi
     elif [ -e "$skills_dir/$folder" ]; then
       printf 'skip\t%s\tnot installed by distribute; left alone\n' "$folder" >> "$work/plan"
     else
@@ -49,6 +56,9 @@ manifest_plan() {
     awk -F'\t' -v f="$folder" '$1 == f { found = 1 } END { exit !found }' "$work/candidates" && continue
     if [ -n "$beta" ]; then
       printf 'keep\t%s\t--beta never removes\n' "$folder" >> "$work/plan"
+    elif [ "$target" = project ] && { [ -L "$skills_dir/$folder" ] || { [ -e "$skills_dir/$folder" ] && [ ! -f "$skills_dir/$folder" ]; } || ! grep -qxF "$folder" "$work/owned-names"; }; then
+      # The manifest is the project's committed file: only a regular file an owned row names is removed.
+      printf 'skip\t%s\tnot an owned file; left alone\n' "$folder" >> "$work/plan"
     else
       printf 'remove\t%s\tsource gone\n' "$folder" >> "$work/plan"
     fi

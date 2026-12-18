@@ -86,9 +86,16 @@ plan_merge() {
   [ -n "$bsrc" ] && [ -f "$work/base/$bsrc" ] || return 1
   ! cmp -s "$work/base/$bsrc" "$work/src/$1" || return 1
   mkdir -p "$(dirname "$work/merged/$2")"
-  cp "$to/$2" "$work/merged/$2"
-  conflicts=0; git merge-file "$work/merged/$2" "$work/base/$bsrc" "$work/src/$1" || conflicts=$?
+  # All three inputs go in with LF endings (a CRLF working tree against LF templates would conflict on
+  # every line); the result gets the project file's own line ending back.
+  tr -d '\r' < "$to/$2" > "$work/merged/$2"
+  tr -d '\r' < "$work/base/$bsrc" > "$work/merge-base.lf"
+  tr -d '\r' < "$work/src/$1" > "$work/merge-theirs.lf"
+  conflicts=0; git merge-file "$work/merged/$2" "$work/merge-base.lf" "$work/merge-theirs.lf" || conflicts=$?
   [ "$conflicts" -lt 128 ] || die "git merge-file failed on $2"
+  if [ -n "$(tr -cd '\r' < "$to/$2" | head -c 1)" ]; then
+    sed 's/$/\r/' "$work/merged/$2" > "$work/merge-out.crlf" && cp "$work/merge-out.crlf" "$work/merged/$2"
+  fi
   if [ "$conflicts" -eq 0 ]; then
     printf 'merge-clean\t%s\twritten to workspace/refit/update/%s\n' "$2" "$2" >> "$work/plan"
   else
@@ -152,9 +159,25 @@ main() {
   git -C "$toolbox" fetch --quiet origin || die "git fetch failed in $toolbox"
   ref=origin/main
   sha=$(git -C "$toolbox" rev-parse --short "$ref")
+  bsha=""
   if [ -n "$base" ]; then
-    bsha=$(git -C "$toolbox" rev-parse --verify --quiet "$base^{commit}") || die "--base $base: not a toolbox version (no such commit in $toolbox)"
-    git -C "$toolbox" merge-base --is-ancestor "$bsha" "$ref" || die "--base $base: not an ancestor of origin/main"
+    # A base that is no ancestor of origin/main falls back to the merge base; an unknown one to the fixed
+    # old table (no base templates, so nothing is merged, only retired rows are reported). Both warn.
+    if bsha=$(git -C "$toolbox" rev-parse --verify --quiet "$base^{commit}"); then
+      if ! git -C "$toolbox" merge-base --is-ancestor "$bsha" "$ref"; then
+        mb=$(git -C "$toolbox" merge-base "$bsha" "$ref" 2>/dev/null || true)
+        if [ -n "$mb" ]; then
+          echo "warning: --base $base is not an ancestor of origin/main; using the merge base $(git -C "$toolbox" rev-parse --short "$mb")" >&2
+          bsha=$mb
+        else
+          echo "warning: --base $base shares no history with origin/main; using the fixed old file table (nothing is merged)" >&2
+          bsha=""
+        fi
+      fi
+    else
+      echo "warning: --base $base is not a toolbox version (no such commit in $toolbox); using the fixed old file table (nothing is merged)" >&2
+      bsha=""
+    fi
   fi
   git -C "$toolbox" show "$ref:skills/distribute/lib.sh" > "$work/lib.sh" 2>/dev/null ||
     die "skills/distribute/lib.sh is missing from the toolbox ref $ref"
@@ -170,11 +193,11 @@ main() {
   # --base: the same list at the base version (the fixed table before files.txt existed), and its sources.
   : > "$work/base-seeded.tsv"
   if [ -n "$base" ]; then
-    extract "$toolbox" "$bsha" "$work/base" templates/files.txt
+    [ -z "$bsha" ] || extract "$toolbox" "$bsha" "$work/base" templates/files.txt
     if [ -f "$work/base/templates/files.txt" ]; then cp "$work/base/templates/files.txt" "$work/base-files.txt"; else old_files_txt > "$work/base-files.txt"; fi
     read_rows "$work/base-files.txt" "$work/base-owned.tsv" "$work/base-seeded.tsv"
     # shellcheck disable=SC2046
-    extract "$toolbox" "$bsha" "$work/base" $(cut -f1 "$work/base-seeded.tsv")
+    [ -z "$bsha" ] || extract "$toolbox" "$bsha" "$work/base" $(cut -f1 "$work/base-seeded.tsv")
   fi
   # shellcheck disable=SC2046
   extract "$toolbox" "$ref" "$work/src" $(cut -f1 "$work/owned.tsv" "$work/seeded.tsv")
@@ -187,6 +210,11 @@ main() {
   while IFS="$(printf '\t')" read -r src dest; do
     printf '%s\towned\t%s\n' "$dest" "$work/src/$src" >> "$work/candidates"
   done < "$work/owned.tsv"
+  # Every destination an owned row names, whatever its condition, now or at the base or in the old table:
+  # the only files a manifest line may ask to remove.
+  { awk '$1 == "owned" { print $3 }' "$work/src/templates/files.txt"
+    [ ! -f "$work/base-files.txt" ] || awk '$1 == "owned" { print $3 }' "$work/base-files.txt"
+    old_files_txt | awk '$1 == "owned" { print $3 }'; } > "$work/owned-names"
   manifest_plan
 
   # Seeded files: copied only when missing. CLAUDE.md without AGENTS.md is refit's to move, so skip both.
@@ -210,7 +238,7 @@ main() {
   awk -F'\t' -v b="$base" '
     { printf "%s: %s (%s)\n", $1, $2, $3; n[$1]++ }
     END {
-      printf "plan: %d copy, %d replace, %d remove, %d skip\n", n["copy"], n["replace"], n["remove"], n["skip"]
+      printf "plan: %d copy, %d replace, %d remove, %d skip%s\n", n["copy"], n["replace"], n["remove"], n["skip"], (n["conflict"] > 0 && b == "" ? sprintf(", %d conflict (not written)", n["conflict"]) : "")
       if (b != "") printf "update since %s: %d merge-clean, %d conflict, %d retired (merged files go to workspace/refit/update/)\n", b, n["merge-clean"], n["conflict"], n["retired"]
     }
   ' "$work/plan"
