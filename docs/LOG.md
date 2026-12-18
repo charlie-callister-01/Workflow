@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-18: P4-b spec and nine tickets merged (#191). Next: tickets 01, 03 and 09 in parallel.
+
 ## 2026-12-18: P4-b spec revised after a plan review (one templates/files.txt list, owned and seeded project files, merges in distribute --target project, migrations pending by Check, .scratch, merge=union and private_terms_file migrations added) and re-cut into nine tickets (lib.sh prefactor first, first-push fix as 09); the first cut's seven unstarted tickets replaced. Next: PR, then tickets 01, 03, 09 in parallel.
 
 ## 2026-12-18: P4-a Hardening finished (PR #189): the last three tickets merged, #186 (ticket 08, branch-commit reports a refused push), #187 (ticket 03, first commit in a brand-new repo) and #188 (ticket 11, no duplicate LOG line on main), each built by a Sonnet implementer in a worktree and reviewed in the main chat; all 13 tickets in (#176 to #188) and the spec, tickets and roadmap row marked done. Follow-up for P4-b: a brand-new repo cannot push its first branch until main exists (home inbox). Next: P4-b Refit and migrations.
