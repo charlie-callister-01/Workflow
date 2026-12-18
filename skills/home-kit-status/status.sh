@@ -4,19 +4,25 @@
 # at home's root (gitignored). Fast by default: no network (no fetch, no gh PR lookups). Open PRs then come
 # from the cache .status-prs (gitignored, written by --fetch), shown as `N (age)`, or `-` when there is none.
 # --fetch fetches every repo, looks PRs up with gh and refreshes the cache (slow: a minute or two).
-# Usage: sh status.sh --home <home> [--fetch]   (--home first: the home repo, its AGENTS.md registry, docs, STATUS.md; the default makes no network call)
+# Usage: sh status.sh --home <home> [--fetch] [--strict] [--out <file>]   (--home first: the home repo, its AGENTS.md registry, docs, STATUS.md; the default makes no network call)
+# --out <file>: write the table there instead of home's STATUS.md (its folder is made).
+# --strict: after the table, print `status: due (clone <short>)` for each registered repo with no clone (not a failure),
+#   and exit 3 when a clone could not be read, or (with --fetch) a fetch or PR lookup failed, one `status: <repo>: ...` line each on stderr.
+#   A lookup that failed because the repo has no docs/agents/workflow-settings.md also prints `status: due (add workflow settings to <short>)`.
+#   A clone with no commits yet is not a failure (a `-` row). The table is printed and written first either way.
+#   Without --strict these print `-` or `?` and exit 0, as before.
 # Next step: the session note's `Next:` line for the clone's current branch, else the LOG line's `Next:` text.
 # Live sessions: worktrees and branches (local or origin/) that hold workspace/sessions/<branch>.md.
 # Reads LOG and notes by path (session-facts' own fallback): session-facts would run a PR query per repo.
 # Cheap by design: per repo 3 git calls + one cat-file --batch-check + two awks; ideas via one `idea --count` (always IDEA_NO_SYNC=1: counting never syncs).
-# Never writes to any repo; the only files written are home's STATUS.md and .status-prs (--fetch only). A missing clone gets `-` cells;
-# a failed PR lookup or idea count gives `?`, never an abort.
+# Never writes to any repo; the only files written are home's STATUS.md (or --out) and .status-prs (--fetch only). A missing clone gets `-` cells;
+# a failed PR lookup or idea count gives `?`, never an abort (--strict only changes the exit code; a failed idea count never fails it).
 # Env (tests): STATUS_REGISTRY_FILE (a registry list output), STATUS_REPO_FACTS (a repo-facts stand-in),
 # STATUS_IDEA_CMD (a script printing `inbox: <short> <n> · ...`), STATUS_OUT (output file instead of STATUS.md),
 # STATUS_PR_CACHE (cache file instead of home/.status-prs; lines `<repo name><TAB><prs><TAB><epoch>`).
 # Registry paths are relative to home's AGENTS.md; a worktree beside the main clone resolves them the
 # same way. Sibling kit folders (repos-registry, repo-facts) are found beside this folder, never from the home.
-# Exit: 0 done, 1 bad use, 2 registry failure.
+# Exit: 0 done, 1 bad use, 2 registry failure or the table could not be written, 3 --strict: a repo read, fetch or PR lookup failed.
 set -u
 export MSYS_NO_PATHCONV=1 GIT_TERMINAL_PROMPT=0
 winpwd() { pwd -W 2>/dev/null || pwd; }
@@ -29,16 +35,24 @@ tmpd=$(mktemp -d) && tmpd=$(cd "$tmpd" && winpwd) || exit 2
 trap 'rm -rf "$tmpd"' EXIT
 trap 'exit 130' INT TERM
 
-fetch=
-for a in "$@"; do
-  case $a in --fetch) fetch=1 ;; *) echo "status: unknown argument $a" >&2; echo "usage: status.sh --home <home> [--fetch]" >&2; exit 1 ;; esac
+usage="usage: status.sh --home <home> [--fetch] [--strict] [--out <file>]"
+fetch= strict= outarg=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --fetch) fetch=1 ;;
+    --strict) strict=1 ;;
+    --out) [ -n "${2:-}" ] || { echo "status: --out needs a file" >&2; echo "$usage" >&2; exit 1; }; outarg=$2; shift ;;
+    *) echo "status: unknown argument $1" >&2; echo "$usage" >&2; exit 1 ;;
+  esac
+  shift
 done
 
 skills=$kitskills
 facts=${STATUS_REPO_FACTS:-$skills/repo-facts/repo-facts.sh}
-out=${STATUS_OUT:-$home/STATUS.md}
+out=${outarg:-${STATUS_OUT:-$home/STATUS.md}}
 cache=${STATUS_PR_CACHE:-$home/.status-prs}
 newcache=$tmpd/newcache; : > "$newcache"; now=$(date +%s)
+duef=$tmpd/due; : > "$duef"; failf=$tmpd/fail; : > "$failf"   # --strict: due lines and failures (the repo loop is a subshell)
 
 reg=$tmpd/reg
 if [ -n "${STATUS_REGISTRY_FILE:-}" ]; then
@@ -155,15 +169,20 @@ awk_p='
 sed 's/\r$//' "$reg" | while IFS="$(printf '\t')" read -r name path url kind what short; do
   [ -n "$name" ] || continue
   label=$name
-  [ -z "${short:-}" ] || [ "$short" = - ] || label="$name ($short)"
+  ds=$name   # the name due lines use: the short name, else the name
+  [ -z "${short:-}" ] || [ "$short" = - ] || { label="$name ($short)"; ds=$short; }
   gpath=$(cygpath -m "$path" 2> /dev/null) || gpath=$path
   if ! git -C "$gpath" rev-parse --show-toplevel --abbrev-ref HEAD > "$tmpd/tb" 2> /dev/null; then
-    printf '%s\t-\t-\t-\t-\t-\n' "$label" >> "$rows"; continue
+    printf '%s\t-\t-\t-\t-\t-\n' "$label" >> "$rows"
+    # a repo with no commits yet (unborn HEAD) fails the probe but is readable: not a failure
+    if [ ! -e "$gpath" ]; then echo "status: due (clone $ds)" >> "$duef"
+    elif ! git -C "$gpath" rev-parse --git-dir > /dev/null 2>&1; then echo "status: $name: cannot read the repo at $path" >> "$failf"; fi
+    continue
   fi
   { IFS= read -r top; IFS= read -r branch; } < "$tmpd/tb"
   top=$(printf '%s' "$top" | tr -d '\r'); [ "$branch" != HEAD ] || branch=
   branch=$(printf '%s' "$branch" | tr -d '\r')
-  [ -z "$fetch" ] || git -C "$gpath" fetch --quiet > /dev/null 2>&1 || true
+  [ -z "$fetch" ] || git -C "$gpath" fetch --quiet > /dev/null 2>&1 || echo "status: $name: fetch failed" >> "$failf"
 
   # open PRs: only --fetch asks gh (and refreshes the cache); the default run reads the cache in awk P
   prs=
@@ -174,6 +193,9 @@ sed 's/\r$//' "$reg" | while IFS="$(printf '\t')" read -r name path url kind wha
       v=$(printf '%s\n' "$p" | sed -n 's/^prs: *\([0-9][0-9]*\).*/\1/p' | head -n 1)
       if [ -n "$v" ]; then prs=$v; printf '%s\t%s\t%s\n' "$name" "$v" "$now" >> "$newcache"; fi
     fi
+    # a failed lookup is a --strict failure; a repo without workflow settings cannot be looked up, and a due line says so
+    [ "$prs" != '?' ] || echo "status: $name: PR lookup failed" >> "$failf"
+    [ "$prs" != '?' ] || [ -f "$gpath/docs/agents/workflow-settings.md" ] || echo "status: due (add workflow settings to $ds)" >> "$duef"
     # a failed lookup keeps the repo's old cache entry for the next default run
     [ "$prs" != '?' ] || [ -z "$old" ] || printf '%s\t%s\n' "$name" "$old" >> "$newcache"
   fi
@@ -197,5 +219,10 @@ awk -F'\t' '
   NR == 1 { line = "|"; sep = "|"; for (i = 1; i <= NF; i++) { line = line " " $i " |"; sep = sep " --- |" } print line; print sep; next }
   { line = "|"; for (i = 1; i <= NF; i++) line = line " " $i " |"; print line }' "$rows" > "$tmpd/table"
 cat "$tmpd/table"
-cp "$tmpd/table" "$out" 2> /dev/null || { echo "status: cannot write $out" >&2; exit 2; }
+{ mkdir -p "$(dirname "$out")" && cp "$tmpd/table" "$out"; } 2> /dev/null || { echo "status: cannot write $out" >&2; exit 2; }
 [ -z "$fetch" ] || cp "$newcache" "$cache" 2> /dev/null || echo "status: cannot write $cache" >&2
+[ -n "$strict" ] || exit 0
+cat "$duef"
+[ -s "$failf" ] || exit 0
+cat "$failf" >&2
+exit 3

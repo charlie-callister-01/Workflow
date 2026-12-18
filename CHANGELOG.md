@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-18
 
+- home-kit-status: `--strict` exits 3 when a clone cannot be read or (with `--fetch`) a fetch or PR lookup fails, and prints `status: due (clone <short>)` for a registered repo with no clone (and `status: due (add workflow settings to <short>)` when a lookup failed for want of a settings file, still a failure); `--out <file>` writes the table somewhere other than root `STATUS.md`. For an unattended run that commits a status page; without the options nothing changes. Fixture cases and mutations added.
 - Hooks: the remote-without-main fallback (a setup branch on a remote with heads but no main) guards `main_branch` only when the setting is explicit; a remote with no heads still guards `main_branch`, else `main`. Why: `branch-commit` must refuse a repo with no main branch and no settings.
 
 - P4-b review fixes: the policy hooks keep guarding `main` while a setup branch sits on a remote with no main; `distribute --target project` no longer overwrites a foreign repo's own owned-path files or removes folders a manifest names, merges CRLF files cleanly and falls back (with a warning) for a `--base` that is unknown or no ancestor; migration Checks tolerate CRLF, 0004 covers `docs/STATUS.md`, 0005 covers `.scratch` in settings, 0003 matches the template's `agents:` line; the `CLAUDE.md` shim is no longer seeded; `spec_folder` and prose say `workspace/`. Why: code review of the P4-b branch.

@@ -19,7 +19,8 @@ row() { grep -F "| $1 " "$tmp/out" | head -n 1; }   # the table row of a repo la
 tab=$(printf '\t')
 
 mkrepo() { # <dir> <branch>
-  mkdir -p "$1/docs"; git init -q -b main "$1"; git -C "$1" config core.autocrlf false
+  mkdir -p "$1/docs/agents"; git init -q -b main "$1"; git -C "$1" config core.autocrlf false
+  printf '# Workflow settings\n' > "$1/docs/agents/workflow-settings.md"
   git -C "$1" checkout -q -b "$2" 2> /dev/null || true
 }
 alpha=$tmp/Alpha beta=$tmp/Beta
@@ -45,11 +46,22 @@ git init -q --bare -b main "$tmp/beta.git"; git -C "$beta" remote add origin "$t
 git -C "$beta" fetch -q origin 2> /dev/null
 git clone -q "$tmp/beta.git" "$tmp/betaother" 2> /dev/null; git -C "$tmp/betaother" commit -q --allow-empty -m newer; git -C "$tmp/betaother" push -q origin main 2> /dev/null
 beta_origin=$(git -C "$beta" rev-parse refs/remotes/origin/main)
-# fake PR lister: Alpha has 2 PRs, anything else fails
+# registries for --strict: Plain is a folder but not a repo; Delta's origin does not exist; reg-ok fails nowhere
+mkdir -p "$tmp/plain"; delta=$tmp/Delta; mkrepo "$delta" main
+printf '# Log\n' > "$delta/docs/LOG.md"; git -C "$delta" add -A; git -C "$delta" commit -qm init; git -C "$delta" remote add origin "$tmp/no-such-origin.git"
+printf 'Alpha\t%s\tu\tpersonal\tfirst\ta\nPlain\t%s/plain\tu\tpersonal\tnot a repo\t-\n' "$alpha" "$tmp" > "$tmp/reg-plain"
+printf 'Alpha\t%s\tu\tpersonal\tfirst\ta\nDelta\t%s\tu\tpersonal\tbad origin\td\n' "$alpha" "$delta" > "$tmp/reg-delta"
+empty=$tmp/Empty; git init -q -b main "$empty"   # registered and cloned, no commits yet (unborn HEAD)
+printf 'Alpha\t%s\tu\tpersonal\tfirst\ta\nGone\t%s/nope\tu\tpersonal\tmissing\tg\nEmpty\t%s\tu\tpersonal\tno commits\tm\n' "$alpha" "$tmp" "$empty" > "$tmp/reg-ok"
+# Echo has no workflow settings file: the real repo-facts answers `prs: ? (no ...)` with exit 0
+echo_=$tmp/Echo; mkrepo "$echo_" main; rm "$echo_/docs/agents/workflow-settings.md"
+printf '# Log\n' > "$echo_/docs/LOG.md"; git -C "$echo_" add -A; git -C "$echo_" commit -qm init
+printf 'Alpha\t%s\tu\tpersonal\tfirst\ta\nEcho\t%s\tu\tpersonal\tno settings\te\n' "$alpha" "$echo_" > "$tmp/reg-echo"
+# fake PR lister: Alpha and Delta have 2 PRs, anything else fails
 cat > "$tmp/facts" <<'F'
 #!/bin/sh
 echo called >> "$FACTS_LOG"
-case $1 in *Alpha) echo "prs: 2"; echo "pr: #1 t (b)" ;; *) echo "prs: ? (gh failed)"; exit 1 ;; esac
+case $1 in *Alpha|*Delta) echo "prs: 2"; echo "pr: #1 t (b)" ;; *Echo) echo "prs: ? (no docs/agents/workflow-settings.md)" ;; *) echo "prs: ? (gh failed)"; exit 1 ;; esac
 F
 printf '#!/bin/sh\necho "inbox: a 3 · b 1 · ? 1"\n' > "$tmp/ideas-ok"
 printf '#!/bin/sh\nexit 2\n' > "$tmp/ideas-fail"
@@ -58,7 +70,7 @@ run() { # <script> <idea stand-in> [args]
   S=$1; I=$2; shift 2
   mkdir -p "$tmp/home/docs" "$tmp/kit/home-kit-status"; cp "$S" "$tmp/kit/home-kit-status/status.sh"
   rm -f "$tmp/home/STATUS.md" "$tmp/gh-calls" "$tmp/facts-calls"; [ -n "${KEEP_CACHE:-}" ] || rm -f "$tmp/cache"
-  PATH="$tmp/bin:$PATH" STATUS_PR_CACHE="$tmp/cache" STATUS_REGISTRY_FILE="$tmp/registry" STATUS_REPO_FACTS="$tmp/facts" STATUS_IDEA_CMD="$I" \
+  PATH="$tmp/bin:$PATH" STATUS_PR_CACHE="$tmp/cache" STATUS_REGISTRY_FILE="${REG:-$tmp/registry}" STATUS_REPO_FACTS="$tmp/facts" STATUS_IDEA_CMD="$I" \
     sh "$tmp/kit/home-kit-status/status.sh" --home "$tmp/home" "$@" > "$tmp/out" 2> "$tmp/err"; echo $? > "$tmp/rc"
 }
 
@@ -104,6 +116,35 @@ suite() {
   check "--fetch replaces a stale cache entry" "row Alpha | grep -Fq '| 2 |' && grep -q '^Alpha	2	' '$tmp/cache'"
   run "$1" "$tmp/ideas-ok" --bogus
   check "unknown argument: exit 1" "rc 1"
+  rm -rf "$tmp/home/status"
+  run "$1" "$tmp/ideas-ok" --out "$tmp/home/status/status.md"
+  check "--out: the table goes to that path (its folder made), not to STATUS.md" "rc 0 && cmp -s '$tmp/out' '$tmp/home/status/status.md' && [ ! -e '$tmp/home/STATUS.md' ]"
+  run "$1" "$tmp/ideas-ok" --out
+  check "--out without a path: exit 1" "rc 1"
+
+  # --strict (no --fetch): nothing fails; the missing clone is a due line after the table, never in the page
+  run "$1" "$tmp/ideas-ok" --strict
+  check "--strict: missing clone is not a failure: exit 0, '-' row, 'status: due (clone g)' after the table" "rc 0 && [ \"\$(row Gone)\" = '| Gone (g) | - | - | - | - | - |' ] && [ \"\$(tail -n 1 '$tmp/out')\" = 'status: due (clone g)' ]"
+  check "--strict: the page holds only the table" "! grep -q 'status: due' '$tmp/home/STATUS.md' && [ \"\$(grep -c '^|' '$tmp/home/STATUS.md')\" = 5 ]"
+  run "$1" "$tmp/ideas-ok"
+  check "without --strict: no due line" "rc 0 && ! grep -q '^status: due' '$tmp/out'"
+  # --strict failures: exit 3 after the table is printed and written, one stderr line per failure
+  REG=$tmp/reg-plain run "$1" "$tmp/ideas-ok" --strict
+  check "--strict: a clone that cannot be read: exit 3, named on stderr, page still written" "rc 3 && grep -q '^status: Plain: cannot read' '$tmp/err' && row Plain | grep -Fq '| Plain | - |' && cmp -s '$tmp/out' '$tmp/home/STATUS.md'"
+  REG=$tmp/reg-plain run "$1" "$tmp/ideas-ok"
+  check "without --strict: an unreadable clone still exits 0" "rc 0 && [ ! -s '$tmp/err' ]"
+  REG=$tmp/reg-delta run "$1" "$tmp/ideas-ok" --fetch --strict
+  check "--strict --fetch: a failed fetch: exit 3, only that repo named" "rc 3 && grep -q '^status: Delta: fetch failed' '$tmp/err' && ! grep -q Alpha '$tmp/err'"
+  run "$1" "$tmp/ideas-ok" --fetch --strict
+  check "--strict --fetch: a failed PR lookup: exit 3, named on stderr" "rc 3 && grep -q '^status: Beta: PR lookup failed' '$tmp/err' && ! grep -q Alpha '$tmp/err'"
+  check "--strict --fetch: a repo with its settings file is never a settings due line" "! grep -q 'due (add workflow settings' '$tmp/out'"
+  REG=$tmp/reg-echo run "$1" "$tmp/ideas-ok" --fetch --strict
+  check "--strict --fetch: no settings file: PR lookup failed (exit 3) and 'status: due (add workflow settings to e)'" "rc 3 && grep -q '^status: Echo: PR lookup failed' '$tmp/err' && [ \"\$(tail -n 1 '$tmp/out')\" = 'status: due (add workflow settings to e)' ]"
+  REG=$tmp/reg-ok run "$1" "$tmp/ideas-ok" --fetch --strict
+  check "--strict --fetch: a repo with no commits yet is not a failure: '-' row" "row Empty | grep -Fq '| Empty (m) | - |'"
+  check "--strict --fetch: everything read, fetched and looked up: exit 0" "rc 0 && [ ! -s '$tmp/err' ] && [ \"\$(tail -n 1 '$tmp/out')\" = 'status: due (clone g)' ]"
+  REG=$tmp/no-registry run "$1" "$tmp/ideas-ok" --strict
+  check "--strict: an unreadable registry: exit 2" "rc 2"
 
   # --fetch never syncs home: a real home (main checked out, behind origin) counted through the real idea kit
   hh=$tmp/hh; hor=$tmp/hh-origin.git; hot=$tmp/hh-other
@@ -140,7 +181,15 @@ mutate "note Next: ignored (LOG text always)" 's/if (next_ == "") next_ = lognex
 mutate "failed PR lookup counted as 0" "s/prs='?'/prs=0/"
 mutate "default run looks PRs up" 's/^  if . -n "$fetch" .; then$/  if true; then/'
 mutate "--fetch lets idea sync home" 's/IDEA_NO_SYNC=1/IDEA_NO_SYNC=/'
-mutate "missing clone row dropped" 's/printf .%s\\t-\\t-\\t-\\t-\\t-\\n. "\$label" >> "\$rows"; continue/continue/'
+mutate "--out ignored" 's/outarg=\$2; shift/shift/'
+mutate "--strict failures exit 0" 's/^exit 3$/exit 0/'
+mutate "unreadable clone taken for a missing one" 's/if \[ ! -e "\$gpath" \]; then/if true; then/'
+mutate "empty repo counted as unreadable" 's/elif ! git -C "\$gpath" rev-parse --git-dir > \/dev\/null 2>&1; then/else/'
+mutate "failed fetch ignored again" 's/|| echo "status: \$name: fetch failed" >> "\$failf"/|| true/'
+mutate "failed PR lookup not a strict failure" "s/|| echo \"status: \\\$name: PR lookup failed\"/|| true/"
+mutate "settings due line for every failed lookup" 's| \[ -f "\$gpath/docs/agents/workflow-settings.md" \] \|\||:; |'
+mutate "due lines dropped" 's/^cat "\$duef"$/:/'
+mutate "missing clone row dropped" 's/printf .%s\\t-\\t-\\t-\\t-\\t-\\n. "\$label" >> "\$rows"$/:/'
 
 [ "$fails" -eq 0 ] && echo "all ok" || echo "$fails FAILED"
 [ "$fails" -eq 0 ]
