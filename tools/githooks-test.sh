@@ -140,6 +140,35 @@ slip fg3
 push fg3 trunk
 check "guarded branch, nothing found: pre-push refuses" 'rc 1 && errhas "no main branch found"'
 
+# A brand-new repo (no commits yet): the guard falls back to the main_branch setting, else main,
+# so the first commit on another branch passes and a first commit on that name is still guarded.
+mkdir "$tmp/n1"
+git_ init -q "$tmp/n1"; git_ -C "$tmp/n1" checkout -q -b feature/x 2> /dev/null
+git_ -C "$tmp/n1" config core.hooksPath "$HOOKS"
+put n1 f.txt
+commit n1
+check "new repo, no commits: first commit on feature/x passes" 'rc 0'
+mkdir "$tmp/n2"
+git_ init -q "$tmp/n2"; git_ -C "$tmp/n2" checkout -q -b main 2> /dev/null
+git_ -C "$tmp/n2" config core.hooksPath "$HOOKS"
+put n2 f.txt
+commit n2
+check "new repo, no commits: first commit on main is still refused" 'rc 1 && errhas "refusing to commit to main"'
+mkdir "$tmp/n3"
+git_ init -q "$tmp/n3"; git_ -C "$tmp/n3" checkout -q -b trunk 2> /dev/null
+git_ -C "$tmp/n3" config core.hooksPath "$HOOKS"
+mkdir -p "$tmp/n3/docs/agents"; echo "- main_branch: trunk" > "$tmp/n3/docs/agents/workflow-settings.md"
+git_ -C "$tmp/n3" add -A
+commit n3
+check "new repo, no commits: the main_branch setting is the guarded name" 'rc 1 && errhas "refusing to commit to trunk"'
+git_ init -q --bare "$tmp/n4.git"
+git_ clone -q "$tmp/n4.git" "$tmp/n4" 2> /dev/null
+git_ -C "$tmp/n4" checkout -q -b chore/workflow-setup 2> /dev/null
+git_ -C "$tmp/n4" config core.hooksPath "$HOOKS"
+put n4 f.txt
+commit n4
+check "empty remote cloned and branched before the first commit: first commit passes" 'rc 0'
+
 mkdir "$tmp/g"
 git_ init -q "$tmp/g"; git_ -C "$tmp/g" checkout -q -b main 2> /dev/null
 git_ -C "$tmp/g" config core.hooksPath "$HOOKS"
