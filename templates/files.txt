@@ -1,0 +1,34 @@
+# templates/files.txt: every file the toolbox puts into a project, one row each. Read at any toolbox ref by
+# `distribute --target project` (skills/distribute/project.sh); no installer keeps its own list.
+#
+# Columns, separated by spaces (no spaces inside a path):
+#   <kind> <source> <destination> [condition]
+#   kind         owned   the toolbox's file: replaced on every install, never edited in the project
+#                seeded  the project's file after the first copy: copied only when missing
+#   source       path in the toolbox, relative to its root
+#   destination  path in the project, relative to its root
+#   condition    optional: preset=<p> or platform=<p>; the row applies only when it matches. Nothing else.
+# Blank lines and lines starting with # are ignored.
+
+owned templates/.githooks/pre-commit .githooks/pre-commit
+owned templates/.githooks/pre-push .githooks/pre-push
+owned templates/.githooks/policy.sh .githooks/policy.sh
+owned templates/.githooks/parse.awk .githooks/parse.awk
+owned templates/.githooks/defaults.md .githooks/defaults.md
+owned platforms/github.md docs/agents/platform.md platform=github
+owned platforms/azure.md docs/agents/platform.md platform=azure
+owned tools/New-AzurePr.ps1 tools/New-AzurePr.ps1 platform=azure
+owned tools/Export-StandaloneHtml.ps1 tools/Export-StandaloneHtml.ps1
+
+seeded templates/AGENTS.md AGENTS.md
+seeded templates/CLAUDE.md CLAUDE.md
+seeded templates/docs/agents/briefs.md docs/agents/briefs.md
+seeded templates/docs/agents/domain.md docs/agents/domain.md
+seeded templates/docs/agents/issue-tracker.md docs/agents/issue-tracker.md
+seeded templates/docs/agents/triage-labels.md docs/agents/triage-labels.md
+seeded templates/docs/agents/workflow-settings.md docs/agents/workflow-settings.md
+seeded templates/docs/LOG.md docs/LOG.md
+seeded templates/.gitattributes .gitattributes
+seeded templates/docs/PLAN.md docs/PLAN.md preset=full
+seeded templates/docs/phases/P-NN.md docs/phases/P-01.md preset=full
+seeded templates/docs/adr/0000-template.md docs/adr/0000-template.md preset=full

@@ -43,7 +43,7 @@ skill "$tb/skills/alpha" alpha core
 skill "$tb/skills/bravo" bravo optional
 skill "$tb/skills/glob" glob global
 mkdir -p "$tb/skills/shared"; echo "#!/bin/sh" > "$tb/skills/shared/shared.sh"; echo "# shared" > "$tb/skills/shared/README.md"
-mkdir -p "$tb/skills/distribute"; cp "$script" "$(dirname "$script")/lib.sh" "$tb/skills/distribute/"
+mkdir -p "$tb/skills/distribute"; cp "$script" "$(dirname "$script")/lib.sh" "$(dirname "$script")/project.sh" "$tb/skills/distribute/"
 sdir="$(dirname "$script")/../settings"   # home runs read policy.sh from the extracted toolbox, so the fixture carries it
 mkdir -p "$tb/skills/settings"; cp "$sdir/policy.sh" "$sdir/parse.awk" "$sdir/defaults.md" "$tb/skills/settings/"
 skill "$tb/beta/skills/alpha" alpha core "Beta body."
@@ -223,6 +223,59 @@ homet="$tmp/homet"; mkdir -p "$homet"
 printf '# Home\n\n## Checks\n- skills.agent_callable: locka\n\n## Other\n' > "$homet/AGENTS.md"
 capture sh "$tcopy" --toolbox "$tb" --pocock "$pk" --target home --to "$homet"
 check "temp copy of the script: unlock still runs" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^unlock: locka$" && ! grep -q "^disable-model-invocation" "$homet/.agents/skills/locka/SKILL.md" && grep -qxF "$owner_line" "$homet/.agents/skills/locka/SKILL.md" && grep -q "^disable-model-invocation: true$" "$homet/.agents/skills/lockb/SKILL.md"'
+
+# 13. Project target: templates/files.txt drives owned (replaced) and seeded (copied once) files.
+root="$(cd "$(dirname "$script")/../.." && pwd)"
+mkdir -p "$tb/templates" "$tb/platforms" "$tb/tools"
+cp -R "$root/templates/." "$tb/templates/"; cp -R "$root/platforms/." "$tb/platforms/"
+cp "$root/tools/New-AzurePr.ps1" "$root/tools/Export-StandaloneHtml.ps1" "$tb/tools/"
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "project templates" && git_ -C "$tb" push -q origin main 2>/dev/null
+git_ -C "$tb" checkout -q -b elsewhere   # the toolbox clone sits on another branch, with a commit origin/main lacks
+echo x > "$tb/NOT-ON-MAIN"; git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "local only"
+omain=$(git -C "$tb" rev-parse --short origin/main)
+proj() { capture sh "$script" --toolbox "$tb" --target project "$@"; }
+pm="docs/agents/.distribute-manifest"
+
+pa="$tmp/projA"; mkdir -p "$pa"; git_ -C "$pa" init -q .
+proj --to "$pa" --preset full --platform azure --dry-run
+check "project dry run: copy lines from files.txt, nothing written" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^copy: .githooks/pre-commit (owned)" && hasre "^copy: AGENTS.md (seeded)" && [ ! -e "$pa/AGENTS.md" ] && [ ! -e "$pa/.githooks" ]'
+check "project: last line is workflow_version = origin/main sha, not the toolbox HEAD" '[ "$(tail -n 1 "$tmp/out")" = "workflow_version: $omain" ] && [ "$omain" != "$(git -C "$tb" rev-parse --short HEAD)" ]'
+check "project: no STATUS or HANDOFF rows" '! grep -qi "status\|handoff" "$tmp/out"'
+proj --to "$pa" --preset full --platform azure
+check "project apply exits 0" '[ "$(cat "$tmp/rc")" = 0 ] || { cat "$tmp/err"; false; }'
+check "project: owned and seeded files written" '[ -f "$pa/.githooks/pre-push" ] && [ -f "$pa/AGENTS.md" ] && [ -f "$pa/docs/LOG.md" ] && [ -f "$pa/.gitattributes" ] && [ -f "$pa/docs/agents/workflow-settings.md" ]'
+check "project: azure row only on azure" '[ -f "$pa/tools/New-AzurePr.ps1" ] && grep -qi "azure" "$pa/docs/agents/platform.md" && ! [ -e "$pa/platforms" ]'
+check "project: preset=full rows on full" '[ -f "$pa/docs/PLAN.md" ] && [ -f "$pa/docs/phases/P-01.md" ] && [ -f "$pa/docs/adr/0000-template.md" ]'
+check "project: .githooks policy module byte-identical to skills/settings" 'cmp -s "$sdir/policy.sh" "$pa/.githooks/policy.sh" && cmp -s "$sdir/parse.awk" "$pa/.githooks/parse.awk" && cmp -s "$sdir/defaults.md" "$pa/.githooks/defaults.md"'
+check "project: manifest lists owned files only" 'grep -q "^.githooks/pre-commit owned $omain$" "$pa/$pm" && ! grep -q "AGENTS.md" "$pa/$pm"'
+check "project: hooks staged executable, core.hooksPath set" 'git -C "$pa" ls-files -s .githooks/pre-commit | grep -q "^100755" && [ "$(git -C "$pa" config core.hooksPath)" = .githooks ]'
+check "project: no skill copied in" '[ ! -e "$pa/.claude" ] && [ ! -e "$pa/.agents" ]'
+
+echo "edited by the project" > "$pa/AGENTS.md"; echo "tampered" > "$pa/.githooks/parse.awk"
+proj --to "$pa" --preset full --platform azure
+check "second run: owned replaced, edited seeded file skipped" 'hasre "^replace: .githooks/parse.awk (owned)" && hasre "^skip: AGENTS.md (exists)" && [ "$(cat "$pa/AGENTS.md")" = "edited by the project" ] && cmp -s "$sdir/parse.awk" "$pa/.githooks/parse.awk"'
+check "second run: no seeded copy, no owned copy" '! hasre "^copy:"'
+
+pb="$tmp/projB"; mkdir -p "$pb"
+proj --to "$pb" --preset lite --platform github
+check "project: github has no azure tool, lite has no PLAN" '[ "$(cat "$tmp/rc")" = 0 ] && [ ! -e "$pb/tools/New-AzurePr.ps1" ] && [ ! -e "$pb/docs/PLAN.md" ] && [ -f "$pb/AGENTS.md" ] && ! grep -qi azure "$pb/docs/agents/platform.md"'
+check "project: not a git repo gets a note, no hooksPath" 'hasre "^note: not a git repo"'
+
+pc="$tmp/projC"; mkdir -p "$pc"; echo "old" > "$pc/CLAUDE.md"
+proj --to "$pc" --preset lite --platform github
+check "CLAUDE.md without AGENTS.md: both skipped for refit" 'hasre "^skip: AGENTS.md (CLAUDE.md exists" && [ ! -e "$pc/AGENTS.md" ] && [ "$(cat "$pc/CLAUDE.md")" = old ]'
+
+pd="$tmp/projD"; mkdir -p "$pd/.githooks"; echo mine > "$pd/.githooks/pre-commit"
+proj --to "$pd" --preset lite --platform github
+check "owned file already there without a manifest is replaced" 'hasre "^replace: .githooks/pre-commit" && cmp -s "$tb/templates/.githooks/pre-commit" "$pd/.githooks/pre-commit"'
+proj --to "$pd" --preset lite --platform azure
+check "platform change: old owned file removed from manifest rows only when row gone" 'grep -qi azure "$pd/docs/agents/platform.md" && [ -f "$pd/tools/New-AzurePr.ps1" ]'
+proj --to "$pd" --preset lite --platform github
+check "platform back: azure-only owned file removed" 'hasre "^remove: tools/New-AzurePr.ps1" && [ ! -e "$pd/tools/New-AzurePr.ps1" ]'
+capture sh "$script" --toolbox "$tb" --target project --to "$tmp/nope" --preset lite --platform github
+check "missing project folder is an error" 'rc 1'
+capture sh "$script" --toolbox "$tb" --target project --to "$pd" --preset bogus --platform github
+check "bad preset is a usage error" 'rc 2'
 
 # 12. Usage errors.
 capture sh "$script" --target nowhere
