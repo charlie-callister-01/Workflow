@@ -11,6 +11,7 @@
 #   --beta <branch>    also install that branch's changed skills as <skill>-beta; never removes
 #   --preset <p>       project only: full | fast-lane | lite (default full)
 #   --platform <p>     project only: github | azure (default github)
+#   --base <version>   project only: update a primed project; seeded files the toolbox changed since <version> are three-way merged into workspace/refit/update/
 #   --dry-run          print the copy plan and change nothing
 # `--target project --to <project>` hands off to project.sh (read from origin/main); see README.md.
 # Exit codes: 0 done; 1 refused (a skill failed lint) or failed (stderr says why); 2 usage error.
@@ -19,7 +20,7 @@
 set -eu
 
 usage() {
-  echo "usage: sh distribute.sh --target home|global|project [--to <dir>] [--toolbox <path>] [--pocock <path>] [--beta <branch>] [--preset <p> --platform <p>] [--dry-run]" >&2
+  echo "usage: sh distribute.sh --target home|global|project [--to <dir>] [--toolbox <path>] [--pocock <path>] [--beta <branch>] [--preset <p> --platform <p>] [--base <version>] [--dry-run]" >&2
   exit 2
 }
 
@@ -189,7 +190,7 @@ lint_tree() {
 }
 
 main() {
-  target=""; to=""; toolbox=""; pocock=""; beta=""; dry=0; preset=full; platform=github
+  target=""; to=""; toolbox=""; pocock=""; beta=""; dry=0; preset=full; platform=github; base=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --target) [ "$#" -ge 2 ] || usage; target=$2; shift 2 ;;
@@ -199,11 +200,13 @@ main() {
       --beta) [ "$#" -ge 2 ] || usage; beta=$2; shift 2 ;;
       --preset) [ "$#" -ge 2 ] || usage; preset=$2; shift 2 ;;
       --platform) [ "$#" -ge 2 ] || usage; platform=$2; shift 2 ;;
+      --base) [ "$#" -ge 2 ] || usage; base=$2; shift 2 ;;
       --dry-run) dry=1; shift ;;
       *) usage ;;
     esac
   done
   case "$target" in home|global|project) ;; *) usage ;; esac
+  [ -z "$base" ] || [ "$target" = project ] || die "--base is for --target project"
 
   if [ -z "$toolbox" ]; then
     here=$(cd "$(dirname "$0")" && pwd)
@@ -222,7 +225,7 @@ main() {
     git -C "$toolbox" show "origin/main:skills/distribute/project.sh" > "$ptmp" 2>/dev/null ||
       { rm -f "$ptmp"; die "skills/distribute/project.sh is missing from origin/main"; }
     prc=0
-    set --; [ "$dry" -eq 0 ] || set -- --dry-run
+    set --; [ "$dry" -eq 0 ] || set -- --dry-run; [ -z "$base" ] || set -- "$@" --base "$base"
     sh "$ptmp" --toolbox "$toolbox" --to "$to" --preset "$preset" --platform "$platform" "$@" || prc=$?
     rm -f "$ptmp"
     return "$prc"

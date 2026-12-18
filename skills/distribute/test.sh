@@ -229,7 +229,12 @@ root="$(cd "$(dirname "$script")/../.." && pwd)"
 mkdir -p "$tb/templates" "$tb/platforms" "$tb/tools"
 cp -R "$root/templates/." "$tb/templates/"; cp -R "$root/platforms/." "$tb/platforms/"
 cp "$root/tools/New-AzurePr.ps1" "$root/tools/Export-StandaloneHtml.ps1" "$tb/tools/"
+mv "$tb/templates/files.txt" "$tmp/files.txt.keep"   # a commit from before files.txt existed (--base uses the fixed table there)
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "templates before files.txt" && git_ -C "$tb" push -q origin main 2>/dev/null
+oldbase=$(git -C "$tb" rev-parse --short HEAD)
+mv "$tmp/files.txt.keep" "$tb/templates/files.txt"
 git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "project templates" && git_ -C "$tb" push -q origin main 2>/dev/null
+base1=$(git -C "$tb" rev-parse --short HEAD)
 git_ -C "$tb" checkout -q -b elsewhere   # the toolbox clone sits on another branch, with a commit origin/main lacks
 echo x > "$tb/NOT-ON-MAIN"; git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "local only"
 omain=$(git -C "$tb" rev-parse --short origin/main)
@@ -276,6 +281,44 @@ capture sh "$script" --toolbox "$tb" --target project --to "$tmp/nope" --preset 
 check "missing project folder is an error" 'rc 1'
 capture sh "$script" --toolbox "$tb" --target project --to "$pd" --preset bogus --platform github
 check "bad preset is a usage error" 'rc 2'
+
+# 14. --base: a primed project updated against the toolbox as it was (three-way merges of seeded files).
+pe="$tmp/projE"; mkdir -p "$pe"; git_ -C "$pe" init -q .
+proj --to "$pe" --preset full --platform github --base "$base1"   # nothing changed since base1: a plain install
+check "--base with no change: nothing merged or retired" '[ "$(cat "$tmp/rc")" = 0 ] && ! hasre "^merge-clean:\|^conflict:\|^retired:" && [ ! -e "$pe/workspace" ]'
+pg="$tmp/projG"; mkdir -p "$pg"; git_ -C "$pg" init -q .   # primed at the pre-files.txt commit, STATUS and HANDOFF are in it
+proj --to "$pg" --preset full --platform github
+mkdir -p "$pg/docs"; echo status > "$pg/docs/STATUS.md"; echo handoff > "$pg/docs/HANDOFF.md"
+printf 'mine\n' > "$tmp/mine"; cat "$pe/docs/agents/briefs.md" >> "$tmp/mine"; cp "$tmp/mine" "$pe/docs/agents/briefs.md"   # project line on top
+printf 'ours\n' > "$pe/docs/agents/domain.md"
+cp "$pe/docs/agents/briefs.md" "$tmp/briefs.before"; cp "$pe/docs/agents/domain.md" "$tmp/domain.before"; cp "$pe/AGENTS.md" "$tmp/agents.before"
+git_ -C "$tb" checkout -q main
+printf 'new last line\n' >> "$tb/templates/docs/agents/briefs.md"
+printf 'theirs\n' > "$tb/templates/docs/agents/domain.md"
+printf '# v2\n' >> "$tb/templates/.githooks/pre-commit"
+grep -v 'triage-labels' "$tb/templates/files.txt" > "$tmp/files.new" && cp "$tmp/files.new" "$tb/templates/files.txt"
+git_ -C "$tb" add -A && git_ -C "$tb" commit -qm "templates change" && git_ -C "$tb" push -q origin main 2>/dev/null
+git_ -C "$tb" checkout -q elsewhere
+upd="workspace/refit/update"
+proj --to "$pe" --preset full --platform github --base "$base1" --dry-run
+check "--base dry run: plan shows merge-clean, conflict and retired, nothing written" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^merge-clean: docs/agents/briefs.md" && hasre "^conflict: docs/agents/domain.md" && hasre "^retired: docs/agents/triage-labels.md" && [ ! -e "$pe/workspace" ] && cmp -s "$pe/docs/agents/domain.md" "$tmp/domain.before"'
+proj --to "$pe" --preset full --platform github --base "$base1"
+check "--base exits 0, one merge-clean, one conflict, one retired" '[ "$(cat "$tmp/rc")" = 0 ] && [ "$(grep -c "^merge-clean:" "$tmp/out")" = 1 ] && [ "$(grep -c "^conflict:" "$tmp/out")" = 1 ] && [ "$(grep -c "^retired:" "$tmp/out")" = 1 ]'
+check "--base: clean merge keeps the project line and takes the toolbox change" 'grep -q "^mine$" "$pe/$upd/docs/agents/briefs.md" && grep -q "^new last line$" "$pe/$upd/docs/agents/briefs.md"'
+check "--base: conflict file carries markers" 'grep -q "^<<<<<<<" "$pe/$upd/docs/agents/domain.md"'
+check "--base: seeded files in the project are never written" 'cmp -s "$pe/docs/agents/briefs.md" "$tmp/briefs.before" && cmp -s "$pe/docs/agents/domain.md" "$tmp/domain.before" && cmp -s "$pe/AGENTS.md" "$tmp/agents.before" && [ ! -e "$pe/$upd/docs/agents/triage-labels.md" ]'
+check "--base: owned file replaced" 'hasre "^replace: .githooks/pre-commit" && tail -n 1 "$pe/.githooks/pre-commit" | grep -q "^# v2$"'
+check "--base: unchanged seeded templates are not merged" '[ ! -e "$pe/$upd/AGENTS.md" ] && [ ! -e "$pe/$upd/docs/LOG.md" ]'
+proj --to "$pg" --preset full --platform github --base "$oldbase"
+check "--base before files.txt: fixed table gives retired STATUS and HANDOFF" '[ "$(cat "$tmp/rc")" = 0 ] && hasre "^retired: docs/STATUS.md" && hasre "^retired: docs/HANDOFF.md" && hasre "^merge-clean: docs/agents/briefs.md" && [ "$(cat "$pg/docs/STATUS.md")" = status ]'
+ph="$tmp/projH"; mkdir -p "$ph"
+proj --to "$ph" --preset lite --platform github --base "$oldbase"
+check "--base before files.txt, lite preset: no STATUS or HANDOFF rows" '[ "$(cat "$tmp/rc")" = 0 ] && ! hasre "^retired: docs/STATUS.md\|^retired: docs/HANDOFF.md"'
+pi="$tmp/projI"; mkdir -p "$pi"
+proj --to "$pi" --preset lite --platform github --base nonsense
+check "--base with an unknown version: exit 1, nothing written" 'rc 1 && grep -q "not a toolbox version" "$tmp/err" && [ ! -e "$pi/AGENTS.md" ] && [ ! -e "$pi/workspace" ]'
+proj --to "$pi" --preset lite --platform github --base "$(git -C "$tb" rev-parse --short elsewhere)"
+check "--base not an ancestor of origin/main: exit 1, nothing written" 'rc 1 && grep -q "not an ancestor of origin/main" "$tmp/err" && [ ! -e "$pi/AGENTS.md" ] && [ ! -e "$pi/workspace" ]'
 
 # 12. Usage errors.
 capture sh "$script" --target nowhere
