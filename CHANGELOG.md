@@ -4,6 +4,8 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-18
 
+- P4-b ticket 01: `distribute`'s extract and manifest plan/apply code moves into `skills/distribute/lib.sh`, which `distribute.sh` fetches from the same toolbox ref (never from beside itself, as for `policy.sh`); no behaviour change. Why: the project target (ticket 02) shares it. The fixture toolbox now carries `lib.sh`.
+
 - P4-a ticket 11: the session-facts save rule adds no LOG line when that exact line is already on `main` (log-lines wrote it there), so the union merge no longer leaves it twice; end-session fixture case added.
 - P4-a ticket 03: in a brand-new repo (no commits, no refs) `policy_guarded_branch` guards the `main_branch` setting, else `main`, instead of refusing, so `/setup-workflow`'s first commit on `chore/workflow-setup` passes; a repo with history and no main branch is still refused; fixture cases added.
 

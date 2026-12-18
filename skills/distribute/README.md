@@ -4,6 +4,8 @@ A shared script folder, not a skill: it has no `SKILL.md`, and callers run it ([
 
 Callers stay thin: home's `scripts/copy-skills` (`--target home`) and [`tools/Install-GlobalSkills.ps1`](../../tools/Install-GlobalSkills.ps1) (`--target global`). `Install-Workflow.ps1` and refit join in P4 with a `project` policy.
 
+`lib.sh` holds the code every target shares (extracting paths of a ref, the manifest plan and apply); `distribute.sh` reads it from the same toolbox ref as itself, never from beside itself.
+
 It needs POSIX `sh`, `git`, `tar`, `awk` and `sed`, all of which come with Git for Windows.
 
 ## Usage

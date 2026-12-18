@@ -43,7 +43,7 @@ skill "$tb/skills/alpha" alpha core
 skill "$tb/skills/bravo" bravo optional
 skill "$tb/skills/glob" glob global
 mkdir -p "$tb/skills/shared"; echo "#!/bin/sh" > "$tb/skills/shared/shared.sh"; echo "# shared" > "$tb/skills/shared/README.md"
-mkdir -p "$tb/skills/distribute"; cp "$script" "$tb/skills/distribute/"
+mkdir -p "$tb/skills/distribute"; cp "$script" "$(dirname "$script")/lib.sh" "$tb/skills/distribute/"
 sdir="$(dirname "$script")/../settings"   # home runs read policy.sh from the extracted toolbox, so the fixture carries it
 mkdir -p "$tb/skills/settings"; cp "$sdir/policy.sh" "$sdir/parse.awk" "$sdir/defaults.md" "$tb/skills/settings/"
 skill "$tb/beta/skills/alpha" alpha core "Beta body."
