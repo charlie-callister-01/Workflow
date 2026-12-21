@@ -335,6 +335,18 @@ pcr="$tmp/projCR"; mkdir -p "$pcr/docs/agents"; git_ -C "$pcr" init -q .
 proj --to "$pcr" --preset lite --platform github --base "$base1"
 check "--base CRLF ours: clean merge, the template change arrives, line ending kept" 'rc 0 && hasre "^merge-clean: docs/agents/briefs.md" && ! hasre "^conflict:" && m="$pcr/$upd/docs/agents/briefs.md" && tr -d "\r" < "$m" | grep -q "^new last line$" && [ "$(tr -d "\r" < "$m" | grep -c "^mine$")" = 1 ] && [ "$(tr -cd "\r" < "$m" | wc -c | tr -d " ")" = "$(wc -l < "$m" | tr -d " ")" ]'
 
+# A real conflict in a CRLF project file: the dry run prints the hunk and writes nothing; the real run keeps CRLF.
+pcc="$tmp/projCC"; mkdir -p "$pcc/docs/agents"; git_ -C "$pcc" init -q .
+{ git -C "$tb" show "$base1:templates/docs/agents/briefs.md"; printf 'project last line\n'; } | sed 's/$/\r/' > "$pcc/docs/agents/briefs.md"
+cp "$pcc/docs/agents/briefs.md" "$tmp/cc.before"
+proj --to "$pcc" --preset lite --platform github --base "$base1" --dry-run
+check "--base dry run, CRLF conflict: hunk printed under its line, project untouched, nothing written" 'rc 0 && hasre "^conflict: docs/agents/briefs.md" && hasre "^  <<<<<<< project" && hasre "^  project last line$" && hasre "^  new last line$" && hasre "^  >>>>>>> toolbox" && ! grep -q "$(printf "\r")" "$tmp/out" && [ ! -e "$pcc/workspace" ] && cmp -s "$pcc/docs/agents/briefs.md" "$tmp/cc.before"'
+proj --to "$pe" --preset full --platform github --base "$base1" --dry-run
+check "--base dry run, LF conflict: hunk printed" 'rc 0 && hasre "^  ours$" && hasre "^  theirs$"'
+proj --to "$pcc" --preset lite --platform github --base "$base1"
+check "--base CRLF conflict, real run: lands in workspace/refit/update with markers and CRLF kept" 'rc 0 && m="$pcc/$upd/docs/agents/briefs.md" && grep -q "^<<<<<<< project" "$m" && [ "$(tr -cd "\r" < "$m" | wc -c | tr -d " ")" = "$(wc -l < "$m" | tr -d " ")" ] && cmp -s "$pcc/docs/agents/briefs.md" "$tmp/cc.before"'
+check "--base LF conflict file stays LF" '[ -z "$(tr -cd "\r" < "$pe/$upd/docs/agents/domain.md")" ]'
+
 # Migration 0003 adds the template'"'"'s agents line; the --base merge then keeps exactly one.
 git_ -C "$tb" checkout -q main
 git_ -C "$tb" pull -q origin main 2>/dev/null || true
