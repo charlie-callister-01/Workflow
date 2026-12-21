@@ -10,12 +10,14 @@
 
 ### 1. Alignment intent: stricter recommendations, still options (owner)
 - The update path assumes the project keeps its own layout. The owner picked the toolbox version on every conflict and asked for the plan to be restructured. Splitting the build plan into phases and moving 18 specs was improvised, because no migration or skill step covers it. The agent's recommendations leaned "keep the project's way" and were overridden nearly every time.
-- Change: ask one question up front: "align fully with the toolbox, or keep project conventions?" On "align", the toolbox layout becomes the default recommendation for every choice. The owner still chooses.
+- Change: the update path opens with a review before anything is asked or changed (owner, 2026-12-21). A review subagent compares the project with the toolbox: layout, plan and specs, `AGENTS.md` and rules, settings, CI, owned files and migrations. It writes one row per difference (`workspace/refit/analysis.md`). The owner then gets a short explainer of what the differences would actually be. Then comes the grill, in rounds, where the owner picks what to keep, row by row, and the answers go into the decisions table (theme 4). The owner chooses with the real differences in front of them, not in the abstract.
+- Change: inside that grill, one question sets the default: "align fully with the toolbox, or keep project conventions?" On "align", the toolbox way becomes the recommended answer for every row. The owner still chooses per row and can keep anything.
+- This makes the update path's first part look like the merge path's (analyse, brief, grill), and theme 2's comparison becomes part of the same review.
 - Change: add a layout-adoption migration (plan file to `PLAN.md` plus phases; specs folder to `workspace/pNN-<slug>/`). A project not on the phase layout then shows it as pending.
 - Change: always show the project's `AGENTS.md` against the current template, even when the merge base says nothing changed. The template's flow had moved on (Normal change, Check bullet, end of phase, `/open-pr`), but "exists" meant it was skipped unseen.
 
 ### 2. Compare the project's rules with the toolbox's, then grill (owner)
-- A comparison phase: the project's coding practices and rules (`AGENTS.md`, coding standards, CI, PR rules) side by side with the toolbox's, one row per difference. The owner grills through it, as the merge path already does with `analysis.md`, the brief and `/grill-with-docs`.
+- Part of theme 1's opening review. A comparison of the project's coding practices and rules (`AGENTS.md`, coding standards, CI, PR rules) side by side with the toolbox's, one row per difference. The owner grills through it, as the merge path already does with `analysis.md`, the brief and `/grill-with-docs`.
 - Run it in U2 as rounds: a short explainer first, then questions in batches. This format (home's grill rule) made the 15 decisions quick; single questions are slower.
 
 ### 3. Alignment audit after the refit (owner, retro 2)
@@ -60,8 +62,8 @@
 ## What I might change
 
 A follow-up slice before the next refit (P4-b2 "Refit alignment", or new P4-b tickets 10 and up):
-1. Intent question, plus toolbox-first recommendations.
-2. Rules comparison and grill in rounds.
+1. An opening review (differences, explainer, grill on what to keep), with the "align fully?" default inside it.
+2. The rules comparison, as part of that review.
 3. Alignment-audit subagent and grill.
 4. `decisions.md`.
 5. Version-last rule.
