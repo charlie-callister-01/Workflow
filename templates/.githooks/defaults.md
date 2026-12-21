@@ -64,4 +64,4 @@ Read by the refit's audit and migrations, not by the settings script's other cal
 
 Settings that no longer exist. Form: `- key: <unset>  # [retired] reason` (`replaced by ...` or `gone: ...`). `settings.sh <repo> retired` lists the ones a project still has, with the reason; `get` on one is an error naming the reason. A retirement is one line here; a migration reads this list to remove the keys.
 
-- workflow_track: <unset>  # [retired] replaced by pr.track
+- workflow_track: <unset>  # [retired] gone: template trials no longer use a track

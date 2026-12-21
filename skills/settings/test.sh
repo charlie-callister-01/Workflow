@@ -441,11 +441,11 @@ check "multi: a missing value fails the whole call" 'rc 2 && [ ! -s "$tmp/out" ]
 
 # --- Retired settings and the layout key
 tset "platform: github" "workflow_track: beta"
-expect "retired: a project with workflow_track gets one line naming key and reason" "workflow_track: replaced by pr.track" "$tmp/t" retired
+expect "retired: a project with workflow_track gets one line naming key and reason" "workflow_track: gone: template trials no longer use a track" "$tmp/t" retired
 tset "platform: github"
 expect "retired: empty output once the key is removed" "" "$tmp/t" retired
 printf '# a\n## Checks\n- workflow_track: <unset>\n' > "$tmp/t/AGENTS.md"
-expect "retired: a key in Checks counts, whatever its value" "workflow_track: replaced by pr.track" "$tmp/t" retired
+expect "retired: a key in Checks counts, whatever its value" "workflow_track: gone: template trials no longer use a track" "$tmp/t" retired
 printf '# a\n## Checks\n- workflow_track: beta\n' > "$tmp/t/AGENTS.md"
 run "$tmp/t" in-force
 check "in-force: a retired key a project still sets is not listed" 'rc 0 && ! grep -q "workflow_track" "$tmp/out"'
@@ -453,10 +453,10 @@ rm "$tmp/t/AGENTS.md"
 expect_rc "retired: exit 0 when none are present" 0 "$tmp/t" retired
 expect_rc "retired: an extra word is a usage error" 2 "$tmp/t" retired workflow_track
 run "$tmp/t" get workflow_track
-check "retired: get refuses with the reason" 'rc 2 && [ ! -s "$tmp/out" ] && grep -qxF "retired setting: workflow_track no longer exists (replaced by pr.track)" "$tmp/err"'
+check "retired: get refuses with the reason" 'rc 2 && [ ! -s "$tmp/out" ] && grep -qxF "retired setting: workflow_track no longer exists (gone: template trials no longer use a track)" "$tmp/err"'
 tset "workflow_track: beta"
 run "$tmp/t" get workflow_track
-check "retired: get refuses even when the project sets it" 'rc 2 && grep -qF "replaced by pr.track" "$tmp/err"'
+check "retired: get refuses even when the project sets it" 'rc 2 && grep -qF "gone: template trials no longer use a track" "$tmp/err"'
 run "$tmp/t" get platform workflow_track
 check "retired: a multi-key get fails as a whole" 'rc 2 && [ ! -s "$tmp/out" ]'
 tset "platform: github"

@@ -39,11 +39,11 @@ The toolbox as it was imported from the first project (tag `v1.0`, described in 
 The toolbox the roadmap describes; being planned, and reaching `skills/` and `templates/` one change at a time (first: `AGENTS.md` as the instruction file, decision 0006).
 
 **Track**:
-Which copy of the toolbox's templates a project runs: **production** (everything on `main` outside `beta/`) or **beta** (production with `beta/templates/` laid on top), recorded as `workflow_track`. Skills have no track: beta skills install next to the production ones.
+The beta *templates* track (production, or beta with `beta/templates/` laid on top, recorded as `workflow_track`) is retired: template trials no longer use a track, and skill trials install side by side as `<skill>-beta` with `distribute --beta <branch>`.
 _Avoid_: channel, test branch
 
 **Trial**:
-One module switched on in one project and evaluated before promotion (from P5; before that, modules go live under a bundle record), with its own trial file holding a pass condition, the results and a verdict (keep, tune, drop). A change to a skill is carried by a beta copy installed side by side as `<skill>-beta`; a change to templates puts the project on the beta track.
+One module switched on in one project and evaluated before promotion (from P5; before that, modules go live under a bundle record), with its own trial file holding a pass condition, the results and a verdict (keep, tune, drop). A change to a skill is carried by a beta copy installed side by side as `<skill>-beta`.
 _Avoid_: experiment (that is a spike)
 
 **Pass condition**:
