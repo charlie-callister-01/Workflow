@@ -16,7 +16,7 @@ An `error:` line or refusal stops the run. Each step's commit also rewrites the 
 4. **Migrations.** `sh W/skills/refit/refit.sh pending --toolbox W <path>`; for each, oldest first: read `W/migrations/NNNN-*.md`, ask its questions now, carry out its Steps, `refit.sh check <NNNN> --toolbox W <path>` until it exits 0, commit alone (`migration <NNNN> <slug>`). *Why: old names go before templates merge over them.*
 5. **Owned files and templates.** `sh W/skills/distribute/distribute.sh --toolbox W --target project --to <path> --preset <p> --platform <p> [--base <workflow_version>] --dry-run`; `--base` only when `workflow_version` exists, and a `warning:` line from it is told to the owner, not a stop. Ask each `conflict:` with its hunks. Run again without `--dry-run`, apply each `merge-clean:` file from `workspace/refit/update/<file>` by hand, resolve each `conflict:` as answered, then delete `workspace/refit/update/` (never committed) and commit once. *Why: `merge_one` previews show real conflicts before anything is written.*
 6. **`/align-audit`.** Its one `alignment fixes` commit is the only change; none if nothing differs. *Why: the refit is judged against the same list that opened it.*
-7. **`workflow_version`.** Set it to the sha distribute printed; the last commit changes only that line. If it is not `refit.md`'s "to", the toolbox moved: stop and rerun from step 3. *Why: the project records exactly what it was checked against.*
+7. **`workflow_version`.** Set it to the sha distribute printed; the last commit changes only that line (and the note's `Next:`). If it is not `refit.md`'s "to" (a short sha is that sha's start), the toolbox moved: stop and rerun from step 3. *Why: the project records exactly what it was checked against.*
 8. **Finish.** Print the branch's `git log --oneline` and `refit.sh pending` (empty), then offer `/open-pr`, given `refit.md`, the migration commits and `pending` before and after. No push without a yes. After the merge, in the same session, a fast-lane `chore/refit-archive` PR moves `workspace/refit/` to `workspace/archive/refit/<date>/` with `git mv`.
 
 ## Verification
@@ -29,5 +29,5 @@ Fix failures before reporting done.
 | Note | `Next:` rewritten in each stage's commit |
 | Migrations | one commit each, oldest first; `refit.sh pending` prints nothing |
 | Files | one commit; no conflict markers; `workspace/refit/update/` gone |
-| Version | last commit changes only `workflow_version`; equals `refit.md`'s "to" |
+| Version | last commit changes only `workflow_version` and `Next:`; equals `refit.md`'s "to" |
 | Push | none made without a yes |
