@@ -236,6 +236,11 @@ check "a big file moved into code_pattern (with an edit) counts in full" 'has "t
 tbranch; tcommit src/small.sh 100; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
 tbranch; mkdir -p "$trk/docs"; git_ -C "$trk" mv src/small.sh docs/small.sh; echo extra >> "$trk/docs/small.sh"; git_ -C "$trk" add -A; git_ -C "$trk" commit -qm move; run "$trk" track
 check "a code file moved out of code_pattern (with an edit) is still a code track, counted in full" 'has "track: code-fast" && twhy "code, 201 lines < 300"'
+tbranch; mkdir -p "$trk/docs"; git_ -C "$trk" mv src/small.sh docs/small.sh; git_ -C "$trk" commit -qm move; run "$trk" track
+check "a pure rename out of code_pattern is still code, counted in full (not docs only)" 'has "track: code-fast" && twhy "code, 200 lines < 300" && ! has "docs only"'
+tbranch; tcommit scripts/pure.sh 400; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
+tbranch; git_ -C "$trk" mv scripts/pure.sh src/pure.sh; git_ -C "$trk" commit -qm move; run "$trk" track
+check "a pure rename into code_pattern is counted in full (not docs only)" 'has "track: detail" && twhy "code, 800 lines >= 300" && ! has "docs only"'
 tbranch; tcommit src/rw.sh 400; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
 tbranch; mkdir -p "$trk/src/moved"; git_ -C "$trk" mv src/rw.sh src/moved/rw.sh
 awk 'BEGIN { for (i = 1; i <= 400; i++) print (i <= 300 ? "new " i : "line " i) }' > "$trk/rw.tmp"; mv "$trk/rw.tmp" "$trk/src/moved/rw.sh"
@@ -314,6 +319,10 @@ tbranch; awk 'BEGIN { for (i = 1; i <= 400; i++) print "other " i }' > "$trk/src
 check "no manifest: nothing is excluded, an owned-looking file counts" 'has "track: detail" && twhy "code, 800 lines >= 300"'
 tbranch; tcommit workspace/p01-x/spec.md 20; run "$trk" track
 check "a spec-only change under workspace/p01-x/ lands on notes (default notes_paths)" 'has "track: notes" && twhy "docs only, workspace/p01-x/spec.md is under workspace/"'
+# the manifest is read from the merge base: a branch cannot exclude its own change by adding a row
+tbranch; tcommit src/app.sh 400; mkdir -p "$trk/docs/agents"; printf 'src/app.sh owned x\n' > "$trk/docs/agents/.distribute-manifest"
+git_ -C "$trk" add -f -A; git_ -C "$trk" commit -qm "own it"; run "$trk" track
+check "a manifest row the branch adds for a file it rewrites does not exclude it" 'has "track: detail" && twhy "code, 401 lines >= 300"'
 git_ -C "$trk" update-ref refs/remotes/origin/main "$orig_main"
 settings "$trk" "$code_pat_line" "$notes_paths_line"; git_ -C "$trk" update-ref -d refs/remotes/origin/main; run "$trk" track
 check "no origin/main: track ? with why" 'rc 0 && has "track: ?" && twhy "no origin/main"'
