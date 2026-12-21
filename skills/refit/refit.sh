@@ -40,6 +40,12 @@ done
 project=$(cd "$project" && pwd)
 git -C "$toolbox" rev-parse --verify -q origin/main >/dev/null || die "no origin/main in $toolbox"
 
+# Every Check gets the shared scripts' locations (the folders next to this one), so a Check can search
+# live docs and read settings without knowing where the toolbox is.
+here=$(cd "$(dirname "$0")" && pwd)
+DOC_CHECK="$here/../doc-check/doc-check.sh"
+SETTINGS_SH="$here/../settings/settings.sh"
+
 # names: the migration file names on origin/main, in NNNN order, without the 0000 template.
 names() {
   git -C "$toolbox" ls-tree --name-only origin/main:migrations/ 2>/dev/null |
@@ -54,7 +60,7 @@ run_check() {
   c=${line#Check:}; c=${c# }
   case "$c" in \`*\`) c=${c#\`}; c=${c%\`} ;; esac
   [ -n "$c" ] || { why="empty Check: line"; return 2; }
-  (cd "$project" && sh -c "$c" >/dev/null 2>&1); r=$?
+  (cd "$project" && DOC_CHECK="$DOC_CHECK" SETTINGS_SH="$SETTINGS_SH" sh -c "$c" >/dev/null 2>&1); r=$?
   case $r in 0) return 0 ;; 1) return 1 ;; *) why="check exited $r"; return 2 ;; esac
 }
 

@@ -66,7 +66,7 @@ check "missing project exits 2" 'rc 2'
 run bogus
 check "usage error exits 2" 'rc 2 && errhas usage'
 
-# The real v2 migrations (0001-0007) against a pre-v2 and an already-v2 fixture project.
+# The real migrations (0001-0009) against a pre-v2 and an already-v2 fixture project.
 real="$(cd "$(dirname "$0")/../../migrations" && pwd)"
 vbo="$tmp/v2.git"; vtb="$tmp/v2-toolbox"
 git_ init -q --bare "$vbo"; git_ clone -q "$vbo" "$vtb" 2>/dev/null
@@ -92,13 +92,14 @@ printf '%s\n' '*.png binary' > "$pre/.gitattributes"
 git_ init -q "$pre"; git_ -C "$pre" add -A; git_ -C "$pre" commit -qm pre
 
 run pending --toolbox "$vtb" "$pre"
-check "pre-v2 project: pending lists all seven, in order" 'rc 0 && [ "$(cat "$tmp/out")" = "pending: 0001-drop-toolbox-skill-copies
+check "pre-v2 project: pending lists the eight that apply, in order" 'rc 0 && [ "$(cat "$tmp/out")" = "pending: 0001-drop-toolbox-skill-copies
 pending: 0002-drop-claude-md-shim
 pending: 0003-agents-setting
 pending: 0004-drop-status-and-handoff
 pending: 0005-scratch-to-workspace
 pending: 0006-log-merge-union
-pending: 0007-private-terms-file" ]'
+pending: 0007-private-terms-file
+pending: 0008-phase-layout" ]'
 
 # Apply the steps the way an agent would (each migration's Steps), then re-check.
 git_ -C "$pre" rm -rq .claude/skills/ship .claude/skills/open-pr .claude/skills/stamped
@@ -111,7 +112,9 @@ mkdir -p "$pre/workspace/archive"; git_ -C "$pre" mv .scratch/plan.md workspace/
 git_ -C "$pre" mv .scratch/archive/old.md workspace/archive/old.md; rm -rf "$pre/.scratch"
 printf '%s\n' 'docs/LOG.md merge=union' >> "$pre/.gitattributes"
 printf '%s\n' '- private_terms_file: ../home/private-terms.txt' >> "$pre/docs/agents/workflow-settings.md"
-for n in 0001 0002 0003 0004 0005 0006 0007; do
+mkdir -p "$pre/docs/phases"; echo '# Plan' > "$pre/docs/PLAN.md"; echo '# P-01' > "$pre/docs/phases/P-01.md"
+git_ -C "$pre" add -A
+for n in 0001 0002 0003 0004 0005 0006 0007 0008 0009; do
   run check $n --toolbox "$vtb" "$pre"
   check "pre-v2 project: check $n passes after the steps" 'rc 0'
 done
@@ -120,7 +123,7 @@ check "pre-v2 project: pending is empty once applied" 'rc 0 && noout'
 check "pre-v2 project: the project-only skill stayed" 'test -f "$pre/.claude/skills/mine/SKILL.md"'
 
 # Each Check fails on the pre-v2 shape on its own (a migration is not "applied" by accident).
-for n in 0001 0002 0003 0004 0005 0006 0007; do
+for n in 0001 0002 0003 0004 0005 0006 0007 0008; do
   git_ -C "$pre" checkout -q HEAD -- . 2>/dev/null; git_ -C "$pre" reset -q --hard HEAD; git_ -C "$pre" clean -qfd
   run check $n --toolbox "$vtb" "$pre"
   check "pre-v2 project: check $n fails before the steps" 'rc 1'
@@ -131,11 +134,14 @@ v2="$tmp/v2-project"; mkdir -p "$v2/docs/agents" "$v2/.claude/skills/mine" "$v2/
 printf '%s\n' '---' 'name: mine' 'description: project only' '---' > "$v2/.claude/skills/mine/SKILL.md"
 printf '%s\n' '## Who and how' '' '- agents: claude' '- private_terms_check: off' > "$v2/docs/agents/workflow-settings.md"
 printf '%s\n' 'docs/LOG.md merge=union' > "$v2/.gitattributes"
+mkdir -p "$v2/docs/phases"; echo '# Plan' > "$v2/docs/PLAN.md"; echo '# P-01' > "$v2/docs/phases/P-01.md"
+git_ init -q "$v2"; git_ -C "$v2" add -A
 run pending --toolbox "$vtb" "$v2"
 check "already-v2 project: pending lists none" 'rc 0 && noout'
 
 # Old installs kept STATUS and HANDOFF in docs/: 0004 sees them and its Check fails until they are gone.
 dd="$tmp/docs-status"; mkdir -p "$dd/docs"; echo s > "$dd/docs/STATUS.md"
+git_ init -q "$dd"
 run check 0004 --toolbox "$vtb" "$dd"
 check "0004: docs/STATUS.md alone fails the Check" 'rc 1'
 echo h > "$dd/docs/HANDOFF.md"; rm "$dd/docs/STATUS.md"
@@ -146,7 +152,7 @@ run check 0004 --toolbox "$vtb" "$dd"
 check "0004: neither file in docs/ or root passes" 'rc 0'
 
 # Settings still naming .scratch fail 0005 even when the folder and .gitignore are clean.
-sc="$tmp/scratch-setting"; mkdir -p "$sc/docs/agents"
+sc="$tmp/scratch-setting"; mkdir -p "$sc/docs/agents"; git_ init -q "$sc"
 printf '%s\n' '- spec_folder: .scratch/pNN-<slug>/' > "$sc/docs/agents/workflow-settings.md"
 run check 0005 --toolbox "$vtb" "$sc"
 check "0005: spec_folder still on .scratch fails the Check" 'rc 1'
@@ -161,7 +167,7 @@ run check 0003 --toolbox "$vtb" "$ag"
 check "0003: two agents lines fail the Check" 'rc 1'
 
 # CRLF files: the Checks read through tr -d '\r'.
-cr="$tmp/crlf"; mkdir -p "$cr/docs/agents"
+cr="$tmp/crlf"; mkdir -p "$cr/docs/agents"; git_ init -q "$cr"
 printf 'docs/LOG.md merge=union\r\n' > "$cr/.gitattributes"
 printf '## Who and how\r\n\r\n- private_terms_check: on\r\n' > "$cr/docs/agents/workflow-settings.md"
 run check 0006 --toolbox "$vtb" "$cr"
@@ -176,5 +182,71 @@ run check 0004 --toolbox "$vtb" "$cr"
 check "CRLF: 0004 fails on a CRLF status_file line" 'rc 1'
 run check 0005 --toolbox "$vtb" "$cr"
 check "CRLF: 0005 fails on a CRLF .scratch setting" 'rc 1'
+
+# 0004 and 0005 also fail while a live doc names the old files; LOG and archive mentions are history.
+nm="$tmp/names"; mkdir -p "$nm/docs/agents" "$nm/workspace/archive"; git_ init -q "$nm"
+printf '%s\n' '- spec_folder: workspace/pNN-<slug>/' > "$nm/docs/agents/workflow-settings.md"
+printf '%s\n' '## 2026-01-01: moved STATUS.md and HANDOFF.md, .scratch/ too' > "$nm/docs/LOG.md"
+printf '%s\n' 'old STATUS.md and HANDOFF.md and .scratch/ notes' > "$nm/workspace/archive/old.md"
+git_ -C "$nm" add -A
+run check 0004 --toolbox "$vtb" "$nm"
+check "0004: LOG and archive mentions of STATUS are ignored" 'rc 0'
+run check 0005 --toolbox "$vtb" "$nm"
+check "0005: LOG and archive mentions of .scratch are ignored" 'rc 0'
+printf '%s\n' 'Read STATUS.md first, then HANDOFF.md.' > "$nm/README.md"
+printf '%s\n' 'Plans live in .scratch/.' > "$nm/docs/guide.md"
+git_ -C "$nm" add -A
+run check 0004 --toolbox "$vtb" "$nm"
+check "0004: a live doc naming STATUS.md fails the Check" 'rc 1'
+run check 0005 --toolbox "$vtb" "$nm"
+check "0005: a live doc naming .scratch fails the Check" 'rc 1'
+printf '%s\n' 'Read the session note first.' > "$nm/README.md"
+printf '%s\n' 'Plans live in workspace/.' > "$nm/docs/guide.md"
+git_ -C "$nm" add -A
+run check 0004 --toolbox "$vtb" "$nm"
+check "0004: passes once the docs are reworded" 'rc 0'
+run check 0005 --toolbox "$vtb" "$nm"
+check "0005: passes once the docs are reworded" 'rc 0'
+
+# 0008: pending without the phase layout, passes with it, and passes with layout: own.
+ph="$tmp/phases"; mkdir -p "$ph/docs/agents"; git_ init -q "$ph"
+printf '%s\n' '- agents: claude' > "$ph/docs/agents/workflow-settings.md"
+git_ -C "$ph" add -A
+run check 0008 --toolbox "$vtb" "$ph"
+check "0008: a project without the phase layout is pending" 'rc 1'
+printf '%s\n' '- layout: own' >> "$ph/docs/agents/workflow-settings.md"
+run check 0008 --toolbox "$vtb" "$ph"
+check "0008: layout: own passes" 'rc 0'
+printf '%s\n' '- agents: claude' > "$ph/docs/agents/workflow-settings.md"
+mkdir -p "$ph/docs/phases"; echo '# Plan' > "$ph/docs/PLAN.md"
+run check 0008 --toolbox "$vtb" "$ph"
+check "0008: a plan file without phase files is pending" 'rc 1'
+echo '# P-01' > "$ph/docs/phases/P-01.md"
+run check 0008 --toolbox "$vtb" "$ph"
+check "0008: plan file and phase files pass" 'rc 0'
+printf '%s\n' '- layout: nonsense' >> "$ph/docs/agents/workflow-settings.md"
+rm -r "$ph/docs/phases"
+run check 0008 --toolbox "$vtb" "$ph"
+check "0008: a bad layout value is no pass" 'rc 1'
+
+# 0009: pending while a retired setting is present (by key only), passes once removed.
+rt="$tmp/retired"; mkdir -p "$rt/docs/agents"; git_ init -q "$rt"
+printf '%s\n' '- agents: claude' '- workflow_track: fast' > "$rt/docs/agents/workflow-settings.md"
+run check 0009 --toolbox "$vtb" "$rt"
+check "0009: workflow_track set is pending" 'rc 1'
+printf '%s\n' '- agents: claude' > "$rt/docs/agents/workflow-settings.md"
+run check 0009 --toolbox "$vtb" "$rt"
+check "0009: passes once the retired setting is removed" 'rc 0'
+nogit="$tmp/not-a-repo"; mkdir -p "$nogit"
+run check 0009 --toolbox "$vtb" "$nogit"
+check "0009: not a git repo is an error, never done" 'rc 2'
+
+# Checks reach doc-check and settings through the variables refit.sh exports.
+vb="$tmp/vars.git"; vt="$tmp/vars-toolbox"
+git_ init -q --bare "$vb"; git_ clone -q "$vb" "$vt" 2>/dev/null; mkdir -p "$vt/migrations"
+mig "$vt/migrations/0001-vars.md" "0001: vars" 'Check: `test -f "$DOC_CHECK" && test -f "$SETTINGS_SH" && sh "$DOC_CHECK" names zzzz-not-there`'
+git_ -C "$vt" add -A; git_ -C "$vt" commit -qm v; git_ -C "$vt" push -q origin main 2>/dev/null
+run check 0001 --toolbox "$vt" "$nm"
+check "Checks get DOC_CHECK and SETTINGS_SH (and run from the project root)" 'rc 0'
 
 finish
