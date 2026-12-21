@@ -1,6 +1,6 @@
 # 03: Settings: a `[retired]` kind, `settings.sh retired`, the `layout` key
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh skills/settings/test.sh` passes with new cases: a fixture project with `workflow_track` gets one line from `settings.sh <repo> retired` naming the key and its reason, and an empty output once removed; `settings.sh <repo> get workflow_track` refuses with the reason; `layout` accepts `phases` and `own` and refuses anything else; existing callers' suites (`repo-facts`, `sync-main`, the hooks) still pass.
 Blocked by: None (can start immediately)
 

@@ -1,6 +1,6 @@
 # 04: `repo-facts` code count leaves out owned files and pure renames
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh skills/repo-facts/test.sh` passes with new cases: a fixture branch that only renames files and replaces files listed in the project's distribute manifest gets `track: notes` or `fast`, never `detail`, and no explainer line; the same branch plus one real code change still gets `detail`; a spec-only change under `workspace/p01-x/` lands on the notes track; the hooks' policy defaults match the new `notes_paths` (`sh tools/githooks-test.sh` passes).
 Blocked by: None (can start immediately)
 
