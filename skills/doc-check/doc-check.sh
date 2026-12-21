@@ -67,6 +67,7 @@ case "$cmd" in
         fence { next }
         {
           s = $0
+          gsub(/`[^`]*`/, "", s)   # link syntax inside an inline code span is text, not a link
           while (match(s, /\]\([^)]*\)/)) {
             t = substr(s, RSTART + 2, RLENGTH - 3)
             s = substr(s, RSTART + RLENGTH)

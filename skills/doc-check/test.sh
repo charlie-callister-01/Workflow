@@ -11,7 +11,7 @@ noout() { [ ! -s "$tmp/out" ]; }
 r="$tmp/repo"
 mkdir -p "$r/docs/archive" "$r/notes/archive" "$r/sub" "$r/docs/agents"
 git_ init -q "$r"
-printf '# Index\n\n[ok](docs/real.md) and [missing](docs/gone.md) and [anchor](docs/real.md#top)\n[web](https://example.invalid/x.md) [self](#here)\nOld .scratch note here.\n```\n[fenced](nope.md)\n```\n' > "$r/README.md"
+printf '# Index\n\n[ok](docs/real.md) and [missing](docs/gone.md) and [anchor](docs/real.md#top)\n[web](https://example.invalid/x.md) [self](#here)\nSyntax in a code span: `[span](nope2.md)` is text.\nOld .scratch note here.\n```\n[fenced](nope.md)\n```\n' > "$r/README.md"
 printf '# Real\n\n[up](../README.md) [dir](../sub) [abs](/README.md)\n' > "$r/docs/real.md"
 printf '# Log\n\n[gone](lost.md) mentions STATUS.md\n' > "$r/docs/LOG.md"
 printf '# Old\n\n[gone](lost.md) .scratch\n' > "$r/docs/archive/old.md"
