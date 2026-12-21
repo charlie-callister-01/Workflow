@@ -53,3 +53,15 @@ Read by `ci-watch` and `/open-pr` (the CI loop after a PR is opened).
 - ship.mode: auto  # [auto|show|ask] auto: show for the fast and notes tracks, ask for code-fast and detail; show or ask forces one for every PR
 - ship.automerge.docs: off  # [on|off] on: a Show PR auto-merges (squash) after its CI: line reads pass
 - ship.helper: standard  # [light|standard] the model tier of the subagent that runs /open-pr's PR mechanics (the tier-to-model mapping is per agent)
+
+## Layout
+
+Read by the refit's audit and migrations, not by the settings script's other callers.
+
+- layout: phases  # [phases|own] phases: the project keeps its planning in the toolbox's phase layout (`workspace/pNN-<slug>/`); own: the owner keeps their own layout and the layout migration does not apply
+
+## Retired
+
+Settings that no longer exist. Form: `- key: <unset>  # [retired] reason` (`replaced by ...` or `gone: ...`). `settings.sh <repo> retired` lists the ones a project still has, with the reason; `get` on one is an error naming the reason. A retirement is one line here; a migration reads this list to remove the keys.
+
+- workflow_track: <unset>  # [retired] replaced by pr.track

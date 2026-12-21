@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-21
 
+- settings: a `[retired]` kind in `defaults.md` (a key that no longer exists, with a reason), `settings.sh <repo> retired` lists the ones a project still has, `get` on one refuses with the reason; `workflow_track` is retired (replaced by `pr.track`); new `layout` key `[phases|own]`, default `phases`. Why: one canonical list a migration and the audit can read, and a place to record a kept layout (P4-c ticket 03).
 - home-kit-status: a repo's last LOG line and next step come from its newest branch, by commit date, of those holding a session note (from its worktree when checked out, an unsaved note included; else from the newer of its local and `origin/` ref), else from `main_branch`; a new `branch` column names it. Why: the table showed whatever branch the clone happened to be on, not where the work is. Fixture cases and mutations added.
 
 ## 2026-12-18
