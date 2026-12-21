@@ -1,6 +1,6 @@
 # 05: `/align-audit`: open differences against the refit record
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh tools/lint-skills` passes with `align-audit` in its budget list (500); `powershell -File tools/Install-GlobalSkills.ps1 -DryRun` (or its plan output) lists `align-audit`, and the skill reaches `doc-check` and `settings` in the toolbox clone through `workflow-repo.txt`; `sh skills/settings/test.sh` passes with an `align.keep` case; a run of `/align-audit` on Fitness-App writes `workspace/refit/refit.md` with the documented table, and every row is either a real leftover or a checklist line fixed in this PR (the PR lists them).
 Blocked by: 02, 03
 
