@@ -12,12 +12,12 @@ An `error:` line or refusal stops the run. Each step's commit also rewrites the 
 
 1. **Session project.** As `start-session` step 0 does (`repos-registry list --only <name>`; no argument and no registry: the current folder); every command after is `git -C <path>`. Show `W/CHANGELOG.md` lines since `workflow_version` (none set: all) and the commit count. *Why: the owner sees the size of the jump first.*
 2. **Branch** `chore/workflow-refit`. *Why: nothing waits uncommitted on `main`.*
-3. **`/align-audit --no-fix`.** It audits, explains and grills ("align fully?") into `refit.md`. Commit `refit.md` and the session note together; the note's `Next:` names step 4. *Why: every decision is on record before anything changes.*
-4. **Migrations.** `sh W/skills/refit/refit.sh pending --toolbox W <path>`; for each, oldest first: read `W/migrations/NNNN-*.md`, ask its questions now, carry out its Steps, `refit.sh check <NNNN> --toolbox W <path>` until it exits 0, commit alone (`migration <NNNN> <slug>`). *Why: old names go before templates merge over them.*
-5. **Owned files and templates.** `sh W/skills/distribute/distribute.sh --toolbox W --target project --to <path> --preset <p> --platform <p> [--base <workflow_version>] --dry-run`; `--base` only when `workflow_version` exists, and a `warning:` line from it is told to the owner, not a stop. Ask each `conflict:` with its hunks. Run again without `--dry-run`, apply each `merge-clean:` file from `workspace/refit/update/<file>` by hand, resolve each `conflict:` as answered, then delete `workspace/refit/update/` (never committed) and commit once. *Why: `merge_one` previews show real conflicts before anything is written.*
-6. **`/align-audit`.** Its one `alignment fixes` commit is the only change; none if nothing differs. *Why: the refit is judged against the same list that opened it.*
-7. **`workflow_version`.** Set it to the sha distribute printed; the last commit changes only that line (and the note's `Next:`). If it is not `refit.md`'s "to" (a short sha is that sha's start), the toolbox moved: stop and rerun from step 3. *Why: the project records exactly what it was checked against.*
-8. **Finish.** Print the branch's `git log --oneline` and `refit.sh pending` (empty), then offer `/open-pr`, given `refit.md`, the migration commits and `pending` before and after. No push without a yes. After the merge, in the same session, a fast-lane `chore/refit-archive` PR moves `workspace/refit/` to `workspace/archive/refit/<date>/` with `git mv`.
+3. **`/align-audit --no-fix`** with `cd <path>` (it works on the current folder). It audits and grills ("align fully?") into `refit.md`. No settings file: also ask the preset and platform, record them in `refit.md`'s header. Commit `refit.md` and the note together. *Why: every decision is on record before anything changes.*
+4. **Migrations.** `sh W/skills/refit/refit.sh pending --toolbox W <path>`; for each, oldest first: read `W/migrations/NNNN-*.md`, ask its questions now, carry out its Steps, `refit.sh check <NNNN> --toolbox W <path>` until it exits 0, commit alone (`migration <NNNN> <slug>`). One whose steps say to wait (0008, no settings file) stays pending: commit only its `refit.md` row and `Next:`. *Why: old names go before templates merge over them.*
+5. **Owned files and templates.** `sh W/skills/distribute/distribute.sh --toolbox W --target project --to <path> --preset <p> --platform <p> [--base <workflow_version>] --dry-run`; preset and platform from the settings file, else `refit.md`'s header; `--base` only when `workflow_version` exists; a `warning:` line is told to the owner, not a stop. Ask each `conflict:` with its hunks. Run again without `--dry-run`, apply each `merge-clean:` file from `workspace/refit/update/<file>` by hand, resolve each `conflict:` as answered, delete `workspace/refit/update/` (never committed), commit once. *Why: `merge_one` previews show real conflicts before anything is written.*
+6. **Waiting migrations, `/align-audit`.** Run `refit.sh pending` again; finish each waiting migration (its own commit, Check exits 0). Then `/align-audit` with `cd <path>`: its `alignment fixes` commit (none if nothing differs), then one small commit of `refit.md`'s commit cells and `Next: refit step 7`. *Why: the refit is judged against the list that opened it.*
+7. **`workflow_version`.** Set it to the sha distribute printed; the last commit changes only that line (and `Next:`). If it is not `refit.md`'s "to" (a short sha is that sha's start), the toolbox moved: stop and rerun from step 3. *Why: the project records exactly what it was checked against.*
+8. **Finish.** Print the branch's `git log --oneline` and `refit.sh pending` (empty), then offer `/open-pr`, given `refit.md`, the migration commits and `pending` before and after. No push without a yes. After the merge, in the same session, a fast-lane `chore/refit-archive` PR `git mv`s `workspace/refit/` to `workspace/archive/refit/<date>/`.
 
 ## Verification
 
@@ -27,7 +27,8 @@ Fix failures before reporting done.
 |---|---|
 | Branch | `chore/workflow-refit`; first commit holds `refit.md` and the note |
 | Note | `Next:` rewritten in each stage's commit |
-| Migrations | one commit each, oldest first; `refit.sh pending` prints nothing |
+| Migrations | one commit each, oldest first (a waiting one after step 5); `refit.sh pending` prints nothing |
 | Files | one commit; no conflict markers; `workspace/refit/update/` gone |
+| Audit | `alignment fixes` commit (if any), then one `refit.md` cells and `Next:` commit |
 | Version | last commit changes only `workflow_version` and `Next:`; equals `refit.md`'s "to" |
 | Push | none made without a yes |
