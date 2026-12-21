@@ -58,7 +58,7 @@ Read by `ci-watch` and `/open-pr` (the CI loop after a PR is opened).
 
 Read by the refit's audit and migrations, not by the settings script's other callers.
 
-- layout: phases  # [phases|own] phases: the project keeps its planning in the toolbox's phase layout (`workspace/pNN-<slug>/`); own: the owner keeps their own layout and the layout migration does not apply
+- layout: phases  # [phases|own] phases: the project keeps its planning in the toolbox's phase layout (the plan in `plan_file` and phase files under `phase_file`, with specs in `workspace/pNN-<slug>/`); own: the owner keeps their own layout and the layout migration does not apply
 
 ## Retired
 
