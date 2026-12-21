@@ -15,8 +15,8 @@
 #   A branch checked out in a worktree is read there (an unsaved note counts), else from the newer of its local and origin/ ref.
 # Next step: that branch's session note `Next:` line, else its LOG line's `Next:` text.
 # Live sessions: worktrees and branches (local or origin/) that hold workspace/sessions/<branch>.md.
-# Reads LOG and notes by path (session-facts' own fallback): session-facts would run a PR query per repo.
-# Cheap by design: per repo 3 git calls + one cat-file --batch-check + two awks; ideas via one `idea --count` (always IDEA_NO_SYNC=1: counting never syncs).
+# Reads LOG and notes itself, by path or (a branch not checked out) with `git cat-file -p <ref>:<path>`: session-facts would run a PR query per repo.
+# Cheap by design: per repo 3 git calls + one cat-file --batch-check + two awks (+ up to two cat-file -p when the branch read is not checked out); ideas via one `idea --count` (always IDEA_NO_SYNC=1: counting never syncs).
 # Never writes to any repo; the only files written are home's STATUS.md (or --out) and .status-prs (--fetch only). A missing clone gets `-` cells;
 # a failed PR lookup or idea count gives `?`, never an abort (--strict only changes the exit code; a failed idea count never fails it).
 # Env (tests): STATUS_REGISTRY_FILE (a registry list output), STATUS_REPO_FACTS (a repo-facts stand-in),
