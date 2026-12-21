@@ -191,6 +191,7 @@ case "$cmd" in
       true; } | awk -F "$tab" '!seen[$2]++ { print $2 }' )
     set -f   # keys hold no glob characters, but never let a word expand
     for k in $keys; do
+      [ -z "$(retired_reason "$k")" ] || continue   # a retired key is refused by get, so it is not in force
       r=$(policy_resolve "$k")
       [ -z "$r" ] || emit "$r" "$k:"
     done

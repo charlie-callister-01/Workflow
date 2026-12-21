@@ -446,6 +446,9 @@ tset "platform: github"
 expect "retired: empty output once the key is removed" "" "$tmp/t" retired
 printf '# a\n## Checks\n- workflow_track: <unset>\n' > "$tmp/t/AGENTS.md"
 expect "retired: a key in Checks counts, whatever its value" "workflow_track: replaced by pr.track" "$tmp/t" retired
+printf '# a\n## Checks\n- workflow_track: beta\n' > "$tmp/t/AGENTS.md"
+run "$tmp/t" in-force
+check "in-force: a retired key a project still sets is not listed" 'rc 0 && ! grep -q "workflow_track" "$tmp/out"'
 rm "$tmp/t/AGENTS.md"
 expect_rc "retired: exit 0 when none are present" 0 "$tmp/t" retired
 expect_rc "retired: an extra word is a usage error" 2 "$tmp/t" retired workflow_track
