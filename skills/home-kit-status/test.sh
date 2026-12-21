@@ -28,10 +28,23 @@ mkrepo "$alpha" feature/a
 printf '# Log\n\n## 2026-12-01: Did the alpha thing. Next: LOG next A\n\n## 2026-11-01: old\n' > "$alpha/docs/LOG.md"
 mkdir -p "$alpha/workspace/sessions"
 printf '# Note\n\nNext: note next A\nCheck: x\n' > "$alpha/workspace/sessions/feature-a.md"
-git -C "$alpha" add -A; git -C "$alpha" commit -qm init
+at() { GIT_COMMITTER_DATE="$1T12:00:00Z" GIT_AUTHOR_DATE="$1T12:00:00Z"; export GIT_COMMITTER_DATE GIT_AUTHOR_DATE; }
+# three note branches, by commit date: feature/a (checked out, oldest), feature/d (middle), feature/c (newest):
+# the newest is neither the checked-out branch nor first or last by name, and it is not checked out anywhere
+at 2026-12-01; git -C "$alpha" add -A; git -C "$alpha" commit -qm init
 git -C "$alpha" checkout -q -b feature/c
-printf 'Next: c\n' > "$alpha/workspace/sessions/feature-c.md"; git -C "$alpha" add -A; git -C "$alpha" commit -qm c
+printf 'Next: note next C\n' > "$alpha/workspace/sessions/feature-c.md"
+printf '# Log\n\n## 2026-12-05: Did the c thing. Next: LOG next C\n\n## 2026-12-01: Did the alpha thing. Next: LOG next A\n' > "$alpha/docs/LOG.md"
+at 2026-12-05; git -C "$alpha" add -A; git -C "$alpha" commit -qm c
+git -C "$alpha" checkout -q -b feature/d feature/a
+printf 'Next: note next D\n' > "$alpha/workspace/sessions/feature-d.md"; at 2026-12-03; git -C "$alpha" add -A; git -C "$alpha" commit -qm d
+unset GIT_COMMITTER_DATE GIT_AUTHOR_DATE
 git -C "$alpha" checkout -q feature/a
+# Fox: no branch holds a note, and the clone is on a feature branch whose LOG differs from main's: the row reads main
+fox=$tmp/Fox; mkrepo "$fox" main
+printf '# Log\n\n## 2026-12-02: Main line. Next: main next\n' > "$fox/docs/LOG.md"; git -C "$fox" add -A; git -C "$fox" commit -qm init
+git -C "$fox" checkout -q -b feature/f
+printf '# Log\n\n## 2026-12-04: Feature line. Next: feature next\n' > "$fox/docs/LOG.md"; git -C "$fox" commit -qam f
 mkrepo "$beta" main
 printf '# Log\n\n## 2026-11-30 (2): Beta work with a | pipe. Next: LOG next B\n' > "$beta/docs/LOG.md"
 git -C "$beta" add -A; git -C "$beta" commit -qm init
@@ -57,6 +70,11 @@ printf 'Alpha\t%s\tu\tpersonal\tfirst\ta\nGone\t%s/nope\tu\tpersonal\tmissing\tg
 echo_=$tmp/Echo; mkrepo "$echo_" main; rm "$echo_/docs/agents/workflow-settings.md"
 printf '# Log\n' > "$echo_/docs/LOG.md"; git -C "$echo_" add -A; git -C "$echo_" commit -qm init
 printf 'Alpha\t%s\tu\tpersonal\tfirst\ta\nEcho\t%s\tu\tpersonal\tno settings\te\n' "$alpha" "$echo_" > "$tmp/reg-echo"
+# Golf: the only note is unsaved, on disk in the checked-out branch's worktree: it is read from there
+golf=$tmp/Golf; mkrepo "$golf" feature/g
+printf '# Log\n\n## 2026-12-06: Golf line. Next: golf LOG next\n' > "$golf/docs/LOG.md"; git -C "$golf" add -A; git -C "$golf" commit -qm init
+mkdir -p "$golf/workspace/sessions"; printf 'Next: golf disk next\n' > "$golf/workspace/sessions/feature-g.md"
+printf 'Fox\t%s\tu\tpersonal\tno notes\tf\nGolf\t%s\tu\tpersonal\tunsaved note\tgo\n' "$fox" "$golf" > "$tmp/reg-fox"
 # fake PR lister: Alpha and Delta have 2 PRs, anything else fails
 cat > "$tmp/facts" <<'F'
 #!/bin/sh
@@ -77,29 +95,31 @@ run() { # <script> <idea stand-in> [args]
 suite() {
   run "$1" "$tmp/ideas-ok"
   check "default: no network (gh and the PR lister never called, origin not fetched)" "rc 0 && [ ! -e '$tmp/gh-calls' ] && [ ! -e '$tmp/facts-calls' ] && [ \"\$(git -C '$beta' rev-parse refs/remotes/origin/main)\" = \"$beta_origin\" ]"
-  check "default, no cache: PR cell is - and the rest of the row is still filled" "row Alpha | grep -Fq '| - | note next A | 3 |' && row Beta | grep -Fq '| LOG next B |'"
+  check "default, no cache: PR cell is - and the rest of the row is still filled" "row Alpha | grep -Fq '| - | note next C | 3 |' && row Beta | grep -Fq '| LOG next B |'"
   check "default writes no cache" "[ ! -e '$tmp/cache' ]"
   run "$1" "$tmp/ideas-ok" --fetch
   check "--fetch: asks the PR lister, fetches origin, writes the cache" "rc 0 && [ -s '$tmp/facts-calls' ] && [ \"\$(git -C '$beta' rev-parse refs/remotes/origin/main)\" != \"$beta_origin\" ] && grep -q '^Alpha	2	[0-9]' '$tmp/cache' && ! grep -q '^Beta' '$tmp/cache'"
   git -C "$beta" update-ref refs/remotes/origin/main "$beta_origin"
   run "$1" "$tmp/ideas-ok" --fetch
-  check "exit 0, header and separator" "rc 0 && head -n 1 '$tmp/out' | grep -Fxq '| repo | last LOG line | open PRs | next step | ideas | live sessions |' && sed -n 2p '$tmp/out' | grep -q '^| --- |'"
+  check "exit 0, header and separator" "rc 0 && head -n 1 '$tmp/out' | grep -Fxq '| repo | branch | last LOG line | open PRs | next step | ideas | live sessions |' && sed -n 2p '$tmp/out' | grep -q '^| --- |'"
   check "one row per registry repo, in order" "[ \"\$(sed -n '3,\$p' '$tmp/out' | cut -d' ' -f2 | tr '\n' ,)\" = 'Alpha,Beta,Gone,' ]"
-  check "Alpha: date and gist from its LOG line, without the Next: text" "row Alpha | grep -Fq '| 2026-12-01 Did the alpha thing. |'"
+  check "Alpha: date and gist from its newest note branch's LOG line, without the Next: text" "row Alpha | grep -Fq '| 2026-12-05 Did the c thing. |'"
+  check "Alpha: the newest note branch by commit date is named (not the checked-out one, not first or last by name)" "row Alpha | grep -Fq '| Alpha (a) | feature/c | '"
   check "Alpha: open PRs from the lister" "row Alpha | grep -Fq '| 2 |'"
-  check "Alpha: next step is the current branch's session note Next:" "row Alpha | grep -Fq '| note next A |' && ! row Alpha | grep -q 'LOG next A'"
+  check "Alpha: next step is the newest note branch's session note Next:, read from its ref" "row Alpha | grep -Fq '| note next C |' && ! row Alpha | grep -q 'LOG next'"
   check "Alpha: ideas from the count (by short name)" "row Alpha | grep -Fq '| 3 |'"
-  check "Alpha: live sessions are branches with a note, checked-out one marked wt" "row Alpha | grep -Fq '| 2: feature/a (wt), feature/c |'"
+  check "Alpha: live sessions are branches with a note, checked-out one marked wt" "row Alpha | grep -Fq '| 3: feature/a (wt), feature/c, feature/d |'"
   check "Beta: next step falls back to the LOG line's Next: text" "row Beta | grep -Fq '| LOG next B |'"
+  check "Beta: no note branch: the branch cell is main" "row Beta | grep -Fq '| Beta (b) | main | 2026-11-30 '"
   check "Beta: date with a counter, pipe in the text does not break the table" "row Beta | grep -Fq '| 2026-11-30 Beta work with a   pipe. |'"
   check "Beta: failing PR lister prints ? and the table goes on" "row Beta | grep -Fq '| ? |' && row Gone | grep -q '^| Gone (g) | -'"
   check "Beta: no session notes: live sessions -, ideas 1" "row Beta | grep -Fq '| 1 | - |'"
-  check "missing clone: a - in every column" "[ \"\$(row Gone)\" = '| Gone (g) | - | - | - | - | - |' ]"
+  check "missing clone: a - in every column" "[ \"\$(row Gone)\" = '| Gone (g) | - | - | - | - | - | - |' ]"
   check "STATUS.md written, identical to the printed table" "cmp -s '$tmp/out' '$tmp/home/STATUS.md'"
   check "no repo touched (status, HEAD) and no file added" "[ \"\$(git -C '$alpha' status --porcelain; git -C '$alpha' rev-parse HEAD)\" = \"$before_a\" ] && [ \"\$(git -C '$beta' status --porcelain; git -C '$beta' rev-parse HEAD)\" = \"$before_b\" ]"
 
   run "$1" "$tmp/ideas-fail"
-  check "failing idea count: ? in the ideas cell, table still printed" "rc 0 && row Alpha | grep -Fq '| ? | 2: feature/a' && row Beta | grep -Fq '| ? | - |'"
+  check "failing idea count: ? in the ideas cell, table still printed" "rc 0 && row Alpha | grep -Fq '| ? | 3: feature/a' && row Beta | grep -Fq '| ? | - |'"
   run "$1" "$tmp/ideas-ok" --fetch
   check "--fetch accepted (a fetch failure is ignored)" "rc 0 && row Alpha | grep -Fq '| 2 |'"
   # cache: shown with its age by the default run, no lookups
@@ -114,6 +134,9 @@ suite() {
   check "cache age in days" "row Alpha | grep -Fq '| 5 (3d old) |'"
   KEEP_CACHE=1 run "$1" "$tmp/ideas-ok" --fetch
   check "--fetch replaces a stale cache entry" "row Alpha | grep -Fq '| 2 |' && grep -q '^Alpha	2	' '$tmp/cache'"
+  REG=$tmp/reg-fox run "$1" "$tmp/ideas-ok"
+  check "no note branch, clone on another branch: LOG line and next step come from main, named main" "rc 0 && row Fox | grep -Fq '| Fox (f) | main | 2026-12-02 Main line. |' && row Fox | grep -Fq '| main next |' && ! row Fox | grep -q 'eature'"
+  check "a note only on disk in a worktree: read from the worktree, branch named" "row Golf | grep -Fq '| Golf (go) | feature/g | 2026-12-06 Golf line. |' && row Golf | grep -Fq '| golf disk next |'"
   run "$1" "$tmp/ideas-ok" --bogus
   check "unknown argument: exit 1" "rc 1"
   rm -rf "$tmp/home/status"
@@ -124,7 +147,7 @@ suite() {
 
   # --strict (no --fetch): nothing fails; the missing clone is a due line after the table, never in the page
   run "$1" "$tmp/ideas-ok" --strict
-  check "--strict: missing clone is not a failure: exit 0, '-' row, 'status: due (clone g)' after the table" "rc 0 && [ \"\$(row Gone)\" = '| Gone (g) | - | - | - | - | - |' ] && [ \"\$(tail -n 1 '$tmp/out')\" = 'status: due (clone g)' ]"
+  check "--strict: missing clone is not a failure: exit 0, '-' row, 'status: due (clone g)' after the table" "rc 0 && [ \"\$(row Gone)\" = '| Gone (g) | - | - | - | - | - | - |' ] && [ \"\$(tail -n 1 '$tmp/out')\" = 'status: due (clone g)' ]"
   check "--strict: the page holds only the table" "! grep -q 'status: due' '$tmp/home/STATUS.md' && [ \"\$(grep -c '^|' '$tmp/home/STATUS.md')\" = 5 ]"
   run "$1" "$tmp/ideas-ok"
   check "without --strict: no due line" "rc 0 && ! grep -q '^status: due' '$tmp/out'"
@@ -189,7 +212,13 @@ mutate "failed fetch ignored again" 's/|| echo "status: \$name: fetch failed" >>
 mutate "failed PR lookup not a strict failure" "s/|| echo \"status: \\\$name: PR lookup failed\"/|| true/"
 mutate "settings due line for every failed lookup" 's| \[ -f "\$gpath/docs/agents/workflow-settings.md" \] \|\||:; |'
 mutate "due lines dropped" 's/^cat "\$duef"$/:/'
-mutate "missing clone row dropped" 's/printf .%s\\t-\\t-\\t-\\t-\\t-\\n. "\$label" >> "\$rows"$/:/'
+mutate "missing clone row dropped" 's/printf .%s\\t-\\t-\\t-\\t-\\t-\\t-\\n. "\$label" >> "\$rows"$/:/'
+mutate "first note branch by name, not the newest" 's/if (d > nd) { nd = d; newest = b }/if (newest == "") newest = b/'
+mutate "oldest note branch picked" 's/if (d > nd) { nd = d; newest = b }/if (nd < 0 || d < nd) { nd = d; newest = b }/'
+mutate "branch read from the clone's working tree, not its ref" 's/if (ref != "") { cmd = /if (0) { cmd = /'
+mutate "no note branch: the clone's branch, not main" 's/else if (("refs\/heads\/" mainb) in rdate) ref = "refs\/heads\/" mainb/else if (0) ref = ""/'
+mutate "worktree note ignored (read from the ref)" 's/if (srcb in wt) base = wt\[srcb\]/if (0) base = g/'
+mutate "branch not named" 's/cell(srcb), date/"-", date/'
 
 [ "$fails" -eq 0 ] && echo "all ok" || echo "$fails FAILED"
 [ "$fails" -eq 0 ]

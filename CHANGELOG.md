@@ -2,6 +2,10 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-21
+
+- home-kit-status: a repo's last LOG line and next step come from its newest branch, by commit date, of those holding a session note (from its worktree when checked out, an unsaved note included; else from the newer of its local and `origin/` ref), else from `main_branch`; a new `branch` column names it. Why: the table showed whatever branch the clone happened to be on, not where the work is. Fixture cases and mutations added.
+
 ## 2026-12-18
 
 - home-kit-status: `--strict` exits 3 when a clone cannot be read or (with `--fetch`) a fetch or PR lookup fails, and prints `status: due (clone <short>)` for a registered repo with no clone (and `status: due (add workflow settings to <short>)` when a lookup failed for want of a settings file, still a failure); `--out <file>` writes the table somewhere other than root `STATUS.md`. For an unattended run that commits a status page; without the options nothing changes. Fixture cases and mutations added.
