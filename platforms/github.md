@@ -6,7 +6,7 @@ Copy this file into the project as `docs/agents/platform.md`.
 
 ## Settings for `workflow-settings.md`
 
-- pr_command: `gh pr create --base <base> --title "<title>" --body-file <file>` (see `tools/gh-pr.md`; `<base>` = the default branch, `main_branch` when filled by hand)
+- pr_command: `gh pr create --base <base> --title "<title>" --body-file <file>` (see the toolbox's [gh-pr.md](https://github.com/charlie-callister-01/Workflow/blob/main/tools/gh-pr.md); `<base>` = the default branch, `main_branch` when filled by hand)
 - pr_list_command: `gh pr list --state open --json number,title,headRefName --jq '.[] | [.number,.title,.headRefName] | @tsv'`
 - CI: `.github/workflows/*.yml`; `.github/` is in the default `code_pattern`.
 - Merge type: squash for docs-only, merge commit for code. GitHub sets the merge method when the PR is merged, not when it is opened: choose it in the merge button (or `gh pr merge --squash|--merge`).
@@ -14,7 +14,7 @@ Copy this file into the project as `docs/agents/platform.md`.
 
 ## CI on docs-only changes
 
-How a repo avoids spending Actions minutes on notes (private repos pay for minutes; public repos on standard runners don't). Documentation only: apply it to a repo's workflows when that repo is next worked on, as its own change. Source: [PR practices research](../workspace/research/2026-12-02-pr-practices.md#3-not-wasting-ci-on-docs-only-changes).
+How a repo avoids spending Actions minutes on notes (private repos pay for minutes; public repos on standard runners don't). Documentation only: apply it to a repo's workflows when that repo is next worked on, as its own change. Source: the toolbox's PR practices research, section 3 ("not wasting CI on docs-only changes").
 
 - **Required check: always run, skip by job.** Never put `paths` / `paths-ignore` (or `[skip ci]`) on a workflow whose check is required: a skipped workflow leaves the required check **Pending** and the PR can't merge. Instead the workflow always triggers; a cheap first job lists the changed files against the base branch and outputs `code=true|false`; the build and test jobs `needs:` it with `if: needs.changes.outputs.code == 'true'`. A job skipped by `if:` reports Success, so the check passes on a docs-only PR.
 

@@ -15,7 +15,7 @@ Copy this file into the project as `docs/agents/platform.md`.
 
 ## CI on docs-only changes
 
-How a repo avoids spending pipeline minutes on notes (the private free tier is 1 parallel job and 1,800 minutes a month). Documentation only: apply it to a repo when that repo is next worked on, as its own change. Source: [PR practices research](../workspace/research/2026-12-02-pr-practices.md#3-not-wasting-ci-on-docs-only-changes).
+How a repo avoids spending pipeline minutes on notes (the private free tier is 1 parallel job and 1,800 minutes a month). Documentation only: apply it to a repo when that repo is next worked on, as its own change. Source: the toolbox's PR practices research, section 3 ("not wasting CI on docs-only changes").
 
 - **PR validation: a path filter on the build-validation policy.** In the branch policy on `main`, set the build validation's **Path filter** to the code paths (for example `/src/*; /tests/*; /azure-pipelines.yml`). The policy then applies only when matching files change, so a docs-only PR doesn't need the build. Filter the policy, not only the trigger: this is how Azure avoids GitHub's **Pending** pitfall, where a required check skipped by a path filter blocks the merge.
 - **CI trigger: path filters.** In `azure-pipelines.yml`, `trigger: paths: exclude:` the docs folders (for example `docs/*`, `notes/*`, `workspace/*`), so a docs-only merge to `main` doesn't start a run.

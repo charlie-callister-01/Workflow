@@ -9,7 +9,7 @@ One template for every subagent the main chat spawns. Copy the brief, fill each 
 - **Shell (on Windows with Git Bash):** one foreground run per command; no sleep-polling of your own background runs; run only the affected test while iterating and the full suite once; no cosmetic fixes after green; no `python` (or any tool) unless the project's `AGENTS.md` or the machine's notes say it is installed.
 - **File content:** write it with the Write or Edit tool. Shell calls hold commands only, never a heredoc of file text.
 - **Git:** push the branch, open no PR (the main chat runs `/open-pr`), never `--no-verify`, never push `main`, never force-push.
-- **Shared plan files are not yours:** don't edit the roadmap or plan file, phase bundle records, the ideas file (`ideas_file`) or wayfinder map files (in this repo: `workspace/roadmap.md`, `notes/trials/*`, `notes/ideas.md`, map files). Put the status and the bundle-record line you would have written in your report; the main chat applies them at PR time. A bundle-record line is a phase's one-line-per-slice record.
+- **Shared plan files are not yours:** don't edit the plan file (`plan_file`), the phase files and their bundle records (`phase_file`), the ideas file (`ideas_file`) or map files. Put the status and the bundle-record line you would have written in your report; the main chat applies them at PR time. A bundle-record line is a phase's one-line-per-slice record.
 
 ## Implementer
 

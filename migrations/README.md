@@ -15,6 +15,12 @@ One file per migration: `migrations/NNNN-<slug>.md`, `NNNN` four digits. Copy [`
 
 There is no "applies from" version field: a migration is pending when its Check fails. Pending ones run in `NNNN` order, one commit each. Numbers are never reused or renumbered.
 
+## Rules for later migrations
+
+- **Tighten in place; a new number is for a new change.** A migration may be tightened after it ships (a stricter Check, a missed step). Its Check stays safe to re-run on a project that already passed it. A different change gets a new number.
+- **Old names are searched in docs.** A migration that renames or retires something calls `doc-check names` with the old names, in a step and in its Check, so no live doc keeps pointing at them. Every Check runs with `$DOC_CHECK` (the `doc-check` script) and `$SETTINGS_SH` (the settings script) set by [`refit.sh`](../skills/refit/README.md).
+- **A choice the owner may decline is a setting.** The migration's Check reads it and passes when the owner declined (as 0008 does with `layout: own`).
+
 ## Running them
 
 [`skills/refit/`](../skills/refit/README.md) lists the pending ones (`pending`) and re-runs one Check (`check`), reading the files from the toolbox's `origin/main`. `0000-template.md` is never listed.
