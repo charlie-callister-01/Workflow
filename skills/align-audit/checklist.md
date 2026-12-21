@@ -18,12 +18,12 @@ A project doc or template naming one of these instead of its setting (`plan_file
 
 ## Lines
 
-- review: area `state`: each piece of state lives in one place (plan, ideas, log, status); the same state written in two or three places is a finding.
+- review: area `state`: the same state (plan, ideas, log, status) in two places that disagree, or in a place the toolbox templates don't put it, is a finding. Copies the templates make by design (the PLAN table and a phase file's `Status:`; a phase's Specs list and its tickets' status lines) are findings only when they disagree.
 - review: area `specs`: every spec has a `Status:` line.
-- review: area `tickets`: every ticket has a `## Check`.
+- review: area `tickets`: every ticket has a `## Check` heading or a `Check:` line; report how many use each form, and only a ticket with neither is a finding.
 - run: area `settings`: `sh W/skills/settings/settings.sh . retired` prints nothing; each line is a finding.
-- review: area `agents-md`: `AGENTS.md` matches the template in structure only (the template's section headings, the `## Checks` block and the settings pointer); prose differences are not findings.
-- run: area `names`: `sh W/skills/doc-check/doc-check.sh names <term>...` for each retired name (the keys `settings.sh retired` lists and the names the `W/migrations/` files retire) prints nothing.
-- review: area `toolbox-paths`: no live doc or template names a toolbox-only path from the list above.
+- review: area `agents-md`: `AGENTS.md` matches the template in structure only (the template's H1 and section headings, and the settings pointer); prose differences are not findings, and neither is a missing `## Checks` block (the template has none).
+- run: area `names`: `sh W/skills/doc-check/doc-check.sh names <term>...` for each retired name (the keys `settings.sh retired` lists and the names the `W/migrations/` files retire) prints nothing. A hit inside a path into an `archive/` folder (a pointer to an archived file) is history, not a finding.
+- review: area `toolbox-paths`: no live doc or template names a toolbox-only path from the list above as a toolbox location (for example `tools/gh-pr.md`); a project folder of the same name (the project's own `tools/`) is not a finding.
 - run: area `links`: `sh W/skills/doc-check/doc-check.sh links` prints nothing.
 - review: area `layout`: the project follows the phase layout (the plan in `plan_file` plus phase files under `phase_file`, as migration 0008 sets up; specs in `workspace/pNN-<slug>/`), unless: layout=own
