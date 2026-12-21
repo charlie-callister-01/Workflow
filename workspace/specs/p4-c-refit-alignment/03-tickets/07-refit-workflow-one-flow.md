@@ -22,3 +22,10 @@ Each stage's commit rewrites the note's `Next:` line. Every edited file keeps it
 - [ ] `USING.md` and `DEVELOPING.md` refit prose updated to the one flow.
 - [ ] `CHANGELOG.md` one line.
 - [ ] One PR for this ticket (`feature/` branch, merge commit).
+
+## Comments
+
+### From ticket 05's grill, 2026-12-21
+
+- Step 2 calls `/align-audit --no-fix`: it runs the audit and the grill (explainer, "align fully?", decisions into `refit.md`) and stops before any fix. The audit again after migrations calls `/align-audit` without the flag, which makes the `chore(workflow): alignment fixes` commit. The explainer and grill are not written again in this skill (05 grill Q6).
+- Archiving `refit.md` to `workspace/archive/refit/<date>/` after the merge is this flow's step, not the audit's (05 grill Q15).

@@ -17,7 +17,7 @@ The `everyday` values from decision ticket 31 (Verification).
 Read by `/open-pr` and `repo-facts track` to pick the PR track.
 
 - pr.track: <unset>  # [fast|notes|code-fast|detail] unset: the track is chosen from the diff; fast, notes, code-fast or detail forces one
-- pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  # [paths] docs here make a docs-only PR the notes track (space-separated path prefixes)
+- pr.track.notes_paths: docs/adr/ workspace/  # [paths] docs here make a docs-only PR the notes track (space-separated path prefixes)
 - pr.fast_code_max_lines: 300  # [n] a code diff under this many added plus removed lines is code-fast (provisional)
 - pr.explainer: ask  # [ask|always|off] ask: /open-pr offers /pr-explainer on a detail PR when repo-facts says yes; always runs it; off never offers it
 - pr.test_paths: test.sh *-test.sh *_test.* *.test.* tests/  # [text] changed paths that count as tests only (space-separated: a name glob, or a directory ending in /); `repo-facts track` uses them for its explainer line
@@ -53,3 +53,15 @@ Read by `ci-watch` and `/open-pr` (the CI loop after a PR is opened).
 - ship.mode: auto  # [auto|show|ask] auto: show for the fast and notes tracks, ask for code-fast and detail; show or ask forces one for every PR
 - ship.automerge.docs: off  # [on|off] on: a Show PR auto-merges (squash) after its CI: line reads pass
 - ship.helper: standard  # [light|standard] the model tier of the subagent that runs /open-pr's PR mechanics (the tier-to-model mapping is per agent)
+
+## Layout
+
+Read by the refit's audit and migrations, not by the settings script's other callers.
+
+- layout: phases  # [phases|own] phases: the project keeps its planning in the toolbox's phase layout (the plan in `plan_file` and phase files under `phase_file`, with specs in `workspace/pNN-<slug>/`); own: the owner keeps their own layout and the layout migration does not apply
+
+## Retired
+
+Settings that no longer exist. Form: `- key: <unset>  # [retired] reason` (`replaced by ...` or `gone: ...`). `settings.sh <repo> retired` lists the ones a project still has, with the reason; `get` on one is an error naming the reason. A retirement is one line here; a migration reads this list to remove the keys.
+
+- workflow_track: <unset>  # [retired] gone: template trials no longer use a track

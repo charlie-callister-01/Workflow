@@ -89,7 +89,7 @@ Read by `/open-pr` and `repo-facts track`.
 | Setting | Default | In defaults.md | Used by | What it changes | Guide |
 |---|---|---|---|---|---|
 | `pr.track` | unset (chosen from the diff) | yes | open-pr, repo-facts | forces one track (the kind lists them) | [0015](docs/adr/0015-one-pr-per-session.md) |
-| `pr.track.notes_paths` | `docs/adr/ workspace/specs/ workspace/research/` | yes | open-pr, repo-facts | path prefixes where a docs-only PR is the notes track | [0015](docs/adr/0015-one-pr-per-session.md) |
+| `pr.track.notes_paths` | `docs/adr/ workspace/` | yes | open-pr, repo-facts | path prefixes where a docs-only PR is the notes track | [0015](docs/adr/0015-one-pr-per-session.md) |
 | `pr.fast_code_max_lines` | `300` (provisional) | yes | open-pr, repo-facts | a code diff under this many added plus removed lines (renames detected; see skills/repo-facts/README.md) is `code-fast` | [0015](docs/adr/0015-one-pr-per-session.md) |
 | `pr.explainer` | `ask` | yes | open-pr | `ask`: offer `/pr-explainer` on a detail PR when `repo-facts` says `explainer: yes`; `always` runs it; `off` never offers it | [P3-d spec](workspace/archive/specs/p3-d-shipping-3/spec.md) |
 | `pr.test_paths` | `test.sh *-test.sh *_test.* *.test.* tests/` | yes | repo-facts | changed paths that count as tests only (name globs, or directories ending in `/`) | [P3-d spec](workspace/archive/specs/p3-d-shipping-3/spec.md) |
@@ -108,6 +108,8 @@ Read by `ci-watch` and `/open-pr` (the CI loop after a PR is opened).
 | `ship.automerge.docs` | `off` | yes | open-pr | `on`: a Show PR auto-merges (squash) once its `CI:` line reads pass (fast and notes tracks only); with `ci.skip_docs` on, docs PRs read `CI: skipped`, so it never fires for them: merge by hand or turn `ci.skip_docs` off | [P3-d spec](workspace/archive/specs/p3-d-shipping-3/spec.md) |
 | `ship.helper` | `standard` | yes | open-pr | model tier of the subagent that runs the PR mechanics (`light` or `standard`); the agent maps tiers to models | [P3-d spec](workspace/archive/specs/p3-d-shipping-3/spec.md) |
 | `skills.agent_callable` | unset | yes | distribute | comma-separated skill names; `distribute --target home` unlocks them in the installed copy (drops `disable-model-invocation: true`, adds the owner's-ask line); `global` ignores it | [P3-j decisions](workspace/archive/specs/p3-f-j-decisions.md) |
+| `layout` | `phases` | yes | refit audit, migrations | `phases`: the project keeps the toolbox phase layout; `own`: the owner keeps their own layout and the layout migration does not apply | [P4-c spec](workspace/specs/p4-c-refit-alignment/spec.md) |
+| `workflow_track` | retired | yes | settings (`retired`) | no longer exists: template trials no longer use a track; `settings.sh <repo> retired` lists it when a project still has it, and `get` refuses it | [P4-c spec](workspace/specs/p4-c-refit-alignment/spec.md) |
 | `ci_command` | per platform (`skills/platform/`) | no | ci-watch | how a PR's checks are read; an override of the platform's `ci_checks` (prints `pass`/`fail`/`pending` rows) | [P3-c spec](workspace/archive/specs/p3-c-shipping-2/spec.md) |
 | `pr_edit_command` | per platform (`skills/platform/`) | no | open-pr | how a PR's body is replaced after CI; an override of the platform's `pr_edit`, run in the project folder; the PR number is in `$PR_NUMBER`, the body file's path in `$PR_FILE` | [P3-c spec](workspace/archive/specs/p3-c-shipping-2/spec.md) |
 

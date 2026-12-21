@@ -129,7 +129,7 @@ verify.evidence: required
 review: code-review
 review.small-change: self
 autonomy: normal
-pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/
+pr.track.notes_paths: docs/adr/ workspace/
 pr.fast_code_max_lines: 300
 pr.explainer: ask
 pr.test_paths: test.sh *-test.sh *_test.* *.test.* tests/
@@ -142,7 +142,8 @@ ship.ci_timeout: 20
 ship.ci_grace: 90
 ship.mode: auto
 ship.automerge.docs: off
-ship.helper: standard" "$tmp/c3" in-force
+ship.helper: standard
+layout: phases" "$tmp/c3" in-force
 run "$tmp/b" in-force --source
 want="verify.check_line: required  (defaults)
 verify.evidence: required  (defaults)
@@ -150,7 +151,7 @@ review: from-checks  (checks)
 review.small-change: self  (defaults)
 autonomy: from-settings  (settings)
 pr.track: notes  (settings)
-pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  (defaults)
+pr.track.notes_paths: docs/adr/ workspace/  (defaults)
 pr.fast_code_max_lines: 300  (defaults)
 pr.explainer: ask  (defaults)
 pr.test_paths: test.sh *-test.sh *_test.* *.test.* tests/  (defaults)
@@ -163,7 +164,8 @@ ship.ci_timeout: 20  (defaults)
 ship.ci_grace: 90  (defaults)
 ship.mode: auto  (defaults)
 ship.automerge.docs: off  (defaults)
-ship.helper: standard  (defaults)"
+ship.helper: standard  (defaults)
+layout: phases  (defaults)"
 check "in-force --source: each line names its source" 'rc 0 && [ "$out" = "$want" ]'
 run "$tmp/c" in-force --source
 check "in-force: extra Checks keys are listed" 'has "extra.knob: 1  (checks)"'
@@ -436,6 +438,40 @@ run "$tmp/t" get ship.ci_watch ship.ci_grace ship.ci_timeout
 check "multi: a bad key fails the whole call, naming the first bad key asked" 'rc 2 && [ ! -s "$tmp/out" ] && grep -q "bad setting: ship.ci_grace " "$tmp/err" && ! grep -q "ship.ci_timeout" "$tmp/err"'
 capture sh "$tmp/nodef/settings.sh" "$tmp/t" get platform ship.ci_watch
 check "multi: a missing value fails the whole call" 'rc 2 && [ ! -s "$tmp/out" ] && grep -q "no value for platform;" "$tmp/err"'
+
+# --- Retired settings and the layout key
+tset "platform: github" "workflow_track: beta"
+expect "retired: a project with workflow_track gets one line naming key and reason" "workflow_track: gone: template trials no longer use a track" "$tmp/t" retired
+tset "platform: github"
+expect "retired: empty output once the key is removed" "" "$tmp/t" retired
+printf '# a\n## Checks\n- workflow_track: <unset>\n' > "$tmp/t/AGENTS.md"
+expect "retired: a key in Checks counts, whatever its value" "workflow_track: gone: template trials no longer use a track" "$tmp/t" retired
+printf '# a\n## Checks\n- workflow_track: beta\n' > "$tmp/t/AGENTS.md"
+run "$tmp/t" in-force
+check "in-force: a retired key a project still sets is not listed" 'rc 0 && ! grep -q "workflow_track" "$tmp/out"'
+rm "$tmp/t/AGENTS.md"
+expect_rc "retired: exit 0 when none are present" 0 "$tmp/t" retired
+expect_rc "retired: an extra word is a usage error" 2 "$tmp/t" retired workflow_track
+run "$tmp/t" get workflow_track
+check "retired: get refuses with the reason" 'rc 2 && [ ! -s "$tmp/out" ] && grep -qxF "retired setting: workflow_track no longer exists (gone: template trials no longer use a track)" "$tmp/err"'
+tset "workflow_track: beta"
+run "$tmp/t" get workflow_track
+check "retired: get refuses even when the project sets it" 'rc 2 && grep -qF "gone: template trials no longer use a track" "$tmp/err"'
+run "$tmp/t" get platform workflow_track
+check "retired: a multi-key get fails as a whole" 'rc 2 && [ ! -s "$tmp/out" ]'
+tset "platform: github"
+expect "layout: defaults to phases" "phases" "$tmp/t" get layout
+tset "layout: own"
+expect "layout: accepts own" "own" "$tmp/t" get layout
+tset "layout: phases"
+expect "layout: accepts phases" "phases" "$tmp/t" get layout
+tset "layout: flat"; tbad "layout: refuses anything else" layout "phases or own" flat
+# an older defaults.md without the retired section lists nothing
+mkdir -p "$tmp/noret"; cp "$sdir/settings.sh" "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/noret/"
+grep -v '^- workflow_track:' "$sdir/defaults.md" > "$tmp/noret/defaults.md"
+tset "workflow_track: beta"
+capture sh "$tmp/noret/settings.sh" "$tmp/t" retired
+check "retired: a defaults.md without the key lists nothing" 'rc 0 && [ ! -s "$tmp/out" ]'
 
 # every key in defaults.md declares a kind in the first bracket of its comment
 nokind=$(grep '^- [^: ]*:' "$sdir/defaults.md" | grep -v '# \[[^]]*\]' | sed 's/^- \([^:]*\):.*/\1/' | tr '\n' ' ')

@@ -4,7 +4,9 @@
 # against the kind defaults.md declares for its key. See README.md.
 # Usage: settings.sh <repo> get <key>... [--flow <flow>] [--source]
 #        settings.sh <repo> in-force [--source]
+#        settings.sh <repo> retired
 # One key prints the bare value; several print "<key>: <value>" lines in the order asked.
+# retired prints "<key>: <reason>" for each retired key (defaults.md, kind [retired]) the project still has; get refuses one (exit 2).
 # Exit: 0 done (an unset key prints nothing), 1 not a folder or not a git repo, 2 usage error,
 # a bad value ("bad setting: ...") or no value anywhere ("no value for ...").
 
@@ -18,6 +20,7 @@ tab=$(printf '\t')
 usage() {
   echo "usage: settings.sh <repo> get <key>... [--flow <flow>] [--source]" >&2
   echo "       settings.sh <repo> in-force [--source]" >&2
+  echo "       settings.sh <repo> retired" >&2
   exit 2
 }
 die() { echo "settings: $*" >&2; exit 1; }
@@ -40,6 +43,7 @@ arg_repo=$1 cmd=$2
 shift 2
 case "$cmd" in
   get) [ "$#" -ge 1 ] || usage ;;
+  retired) [ "$#" -eq 0 ] && [ -z "$flow" ] || usage ;;
   in-force) [ "$#" -eq 0 ] && [ -z "$flow" ] || usage ;;
   *) usage ;;
 esac
@@ -65,6 +69,18 @@ kind_of() {
       kind = ""; i = index(l, "# [")
       if (i) { s = substr(l, i + 3); j = index(s, "]"); if (j) kind = substr(s, 1, j - 1) }
       print "declared" tab kind; exit
+    }' "$here/defaults.md"
+}
+
+# The reason a key is retired: the text after "# [retired]" on its defaults.md line; nothing when it is not retired.
+retired_reason() {
+  [ -f "$here/defaults.md" ] || return 0
+  awk -v k="$1" '
+    { l = $0; sub(/\r$/, "", l) }
+    index(l, "- " k ":") == 1 {
+      i = index(l, "# [retired]")
+      if (i) { r = substr(l, i + 11); sub(/^[ \t]+/, "", r); sub(/[ \t]+$/, "", r); print (r != "" ? r : "retired") }
+      exit
     }' "$here/defaults.md"
 }
 
@@ -121,6 +137,8 @@ unset_ok() { # unset_ok <key>: success when defaults.md gives the key a <...> pl
     END { exit !found }' "$here/defaults.md"
 }
 get_checked() {
+  reason=$(retired_reason "$1")
+  [ -z "$reason" ] || { echo "retired setting: $1 no longer exists ($reason)" >&2; exit 2; }
   r=$(policy_resolve "$1" "$flow")
   d=$(kind_of "$1")
   kind=${d#declared"$tab"}
@@ -157,6 +175,14 @@ case "$cmd" in
     fi
     set +f
     ;;
+  retired)
+    # Every retired key in defaults.md that the project's Checks or settings file still has (any value).
+    [ -f "$here/defaults.md" ] || exit 0
+    for k in $(awk '{ sub(/\r$/, "") } /^- [^: ]*:.*# \[retired\]/ { sub(/^- /, ""); sub(/:.*/, ""); print }' "$here/defaults.md"); do
+      printf '%s\n' "$policy_all" | awk -F "$tab" -v k="$k" '$1 != "defaults" && $2 == k { f = 1 } END { exit !f }' || continue
+      printf '%s: %s\n' "$k" "$(retired_reason "$k")"
+    done
+    ;;
   in-force)
     keys=$( {
       printf '%s\n' "$policy_all" | awk -F "$tab" '$1 == "defaults"'
@@ -165,6 +191,7 @@ case "$cmd" in
       true; } | awk -F "$tab" '!seen[$2]++ { print $2 }' )
     set -f   # keys hold no glob characters, but never let a word expand
     for k in $keys; do
+      [ -z "$(retired_reason "$k")" ] || continue   # a retired key is refused by get, so it is not in force
       r=$(policy_resolve "$k")
       [ -z "$r" ] || emit "$r" "$k:"
     done

@@ -1,6 +1,6 @@
 # 02: `doc-check`: links and old names over live docs
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh skills/doc-check/test.sh` passes: on a fixture repo, `links` reports a broken relative link in a live doc and exits 1, ignores one in the LOG and in an archive folder, and exits 0 once it is fixed; `names .scratch STATUS.md` lists the live-doc lines that mention either term with `<file>:<line>`, ignores the LOG and archive folders, and exits 0 when none are left; `sh tools/lint-skills` passes.
 Blocked by: None (can start immediately)
 

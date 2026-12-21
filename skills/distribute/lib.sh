@@ -20,6 +20,29 @@ extract() {
   done
 }
 
+# Three-way merge: merge_one <base> <ours> <theirs> <out> writes <out> and returns 0 when clean, 1 when
+# conflicted; $merge_conflicts holds the conflict count. All three inputs go in with LF endings (a CRLF
+# file against an LF template would conflict on every line); the output gets <ours>'s CRLF back.
+# Needs $work for scratch files. Inputs are never written.
+merge_one() {
+  mkdir -p "$(dirname "$4")"
+  tr -d '\r' < "$2" > "$4"
+  tr -d '\r' < "$1" > "$work/merge-base.lf"
+  tr -d '\r' < "$3" > "$work/merge-theirs.lf"
+  merge_conflicts=0
+  git merge-file -L project -L base -L toolbox "$4" "$work/merge-base.lf" "$work/merge-theirs.lf" || merge_conflicts=$?
+  [ "$merge_conflicts" -lt 128 ] || die "git merge-file failed on $2"
+  if [ -n "$(tr -cd '\r' < "$2" | head -c 1)" ]; then
+    sed 's/$/\r/' "$4" > "$work/merge-out.crlf" && cp "$work/merge-out.crlf" "$4"
+  fi
+  [ "$merge_conflicts" -eq 0 ]
+}
+
+# Print the conflict hunks (marker to marker) of a merged file, indented, without carriage returns.
+conflict_hunks() {
+  awk '/^<<<<<<< /{ p = 1 } p { sub(/\r$/, ""); print "  " $0 } /^>>>>>>> /{ p = 0 }' "$1"
+}
+
 # The copy plan: one `action<TAB>folder<TAB>detail` line per candidate or manifest entry, in $work/plan.
 manifest_plan() {
   if [ -f "$manifest" ]; then cp "$manifest" "$work/old-manifest" || die "could not read $manifest"; else : > "$work/old-manifest"; fi

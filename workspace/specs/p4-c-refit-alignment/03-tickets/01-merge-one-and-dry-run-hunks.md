@@ -1,6 +1,6 @@
 # 01: `merge_one` in the distribute library; the dry run shows conflict hunks
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh skills/distribute/test.sh` passes with new cases: a CRLF project file against an LF toolbox template merges clean, and the result keeps CRLF; the same pair with a real conflict prints its hunk on `--dry-run`, writes nothing to the project, and on a real run lands in `workspace/refit/update/` with CRLF kept; `wc -l < skills/distribute/distribute.sh` is under 500.
 Blocked by: None (can start immediately)
 

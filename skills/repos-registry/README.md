@@ -53,7 +53,7 @@ Paths are printed absolute (POSIX form, `.` and `..` collapsed, lexically when t
 
 **`list`**: `name`, `path`, `url`, `kind`, `what`, `short`. No git commands except the registry repo's remote.
 
-**`status`**: the first five `list` columns, then the eight below, then `short` as the last column:
+**`status`**: the first five `list` columns, then the seven below, then `short` as the last column:
 
 | Column | Values |
 |---|---|
@@ -62,7 +62,6 @@ Paths are printed absolute (POSIX form, `.` and `..` collapsed, lexically when t
 | `branch` | the default branch git gives; `-` when none is found |
 | `settings` | where `workflow-settings.md` was read: `origin/<branch>`, `<branch>` (local), `worktree`, or `-` (no file) |
 | `version` | the toolbox commit the repo records; `-` not primed; `?` when the toolbox clone can't resolve it |
-| `track` | `production`, or `beta` when the settings say `workflow_track: beta` |
 | `behind` | file count (below); `-` when `version` is `-`; `?` when it can't be computed |
 | `note` | `-`, or `main_branch=<x>` when the file's `main_branch` disagrees with `branch` |
 
@@ -72,10 +71,10 @@ A missing repo prints `-` in every column after `present`.
 
 - **Default branch**, without a fetch: the settings module's `guarded-branch` answer (`origin/HEAD` with `origin/` stripped; else the working tree's `main_branch` setting, only when that branch exists; else the first of `main` or `master` that exists, remote-tracking or local); if none, `branch` is `-`, the working tree is read and `settings` is `worktree`. The settings file is read with `git show` from `origin/<branch>` when that ref exists, else from the local `<branch>`. `note` is only set when the setting of the file read at that ref disagrees with the branch (origin/HEAD wins over the setting, and a setting naming a branch that does not exist loses to `main` or `master`, so it shows as the note).
 - **Version** (decision ticket [23 Update workflow](../../workspace/archive/maps/toolbox-roadmap/decisions/23-update-workflow.md), points 5 and 9): the version line under `## Seeded from` when that section exists (its format is set when seeding is built; until then a `- version: <commit>` line, parsed like a settings line, and if the section has none the v1 line is used); otherwise the v1 `workflow_version:` value, trailing comment ignored; otherwise `-`.
-- **Behind** (decision ticket 23 points 3, 4 and 7): files changed between `version` and the toolbox's local `origin/main` under `templates/` and `platforms/`, plus `beta/templates/` on the beta track: the same set `git diff --stat` shows. Files only until the toolbox has `migrations/`; from then, add the migration files added since `version`. Computed every run, stored nowhere ([decision 0020](../../docs/adr/0020-one-home-per-fact.md)).
+- **Behind** (decision ticket 23 points 3, 4 and 7): files changed between `version` and the toolbox's local `origin/main` under `templates/` and `platforms/`: the same set `git diff --stat` shows. Files only until the toolbox has `migrations/`; from then, add the migration files added since `version`. Computed every run, stored nowhere ([decision 0020](../../docs/adr/0020-one-home-per-fact.md)).
 
 Settled in the build: an empty `clone URL` or `what it is` cell prints `-`; a `workflow_repo:` value loses a trailing `(comment)` (this repo's reads `. (this repo)`); a folder inside another repo counts as `missing`.
 
 ## How to tell it's working
 
-`test.sh` in this folder: a POSIX `sh` fixture test that builds throwaway git repos and a made-up registry file in a temp folder for each case, and prints one `ok` or `FAIL` line per check on stdout, stderr and the exit code (about 3 minutes on Windows). Cases: seeded, v1 and unprimed repos; `origin/HEAD` set and missing; `main` and `master`; a `main_branch` mismatch; the beta track; an unresolvable version; a missing path; a repo with no remote; the registry's own row; `AGENTS.md`, `CLAUDE.md` and no instruction file; every table error (exit `1`, empty stdout); `--only` with a known and an unknown name, by short and in mixed case; the six-column table with `short`, `registry_short` present and absent, and every `short` error; a path with spaces. Fixtures use made-up names only. Mutation checks done: when built (P1-g), read the working tree instead of `origin/<branch>`; for the `short` column, make the name side of the clash check case-sensitive, which the `BB`/`bb` case caught. Each time: watch a case fail, restore it. Plus one real run on a home repo's `AGENTS.md`, shown in the P1-g PR conversation, never committed. Toolbox CI runs `test.sh` from P2-c Toolbox CI and lint.
+`test.sh` in this folder: a POSIX `sh` fixture test that builds throwaway git repos and a made-up registry file in a temp folder for each case, and prints one `ok` or `FAIL` line per check on stdout, stderr and the exit code (about 3 minutes on Windows). Cases: seeded, v1 and unprimed repos; `origin/HEAD` set and missing; `main` and `master`; a `main_branch` mismatch; an unresolvable version; a missing path; a repo with no remote; the registry's own row; `AGENTS.md`, `CLAUDE.md` and no instruction file; every table error (exit `1`, empty stdout); `--only` with a known and an unknown name, by short and in mixed case; the six-column table with `short`, `registry_short` present and absent, and every `short` error; a path with spaces. Fixtures use made-up names only. Mutation checks done: when built (P1-g), read the working tree instead of `origin/<branch>`; for the `short` column, make the name side of the clash check case-sensitive, which the `BB`/`bb` case caught. Each time: watch a case fail, restore it. Plus one real run on a home repo's `AGENTS.md`, shown in the P1-g PR conversation, never committed. Toolbox CI runs `test.sh` from P2-c Toolbox CI and lint.

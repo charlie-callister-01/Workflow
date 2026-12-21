@@ -172,10 +172,10 @@ fi
 tb_ok=
 if [ "$cmd" = status ] && [ -n "$tb" ] && git -C "$tb" rev-parse --git-dir >/dev/null 2>&1; then tb_ok=1; fi
 
-status_cols() { # status_cols <path>: the eight status columns, tab-separated
+status_cols() { # status_cols <path>: the seven status columns, tab-separated
   d=$1
   if ! { [ -d "$d" ] && sp=$(git -C "$d" rev-parse --show-prefix 2>/dev/null) && [ -z "$sp" ]; }; then
-    printf 'missing\t-\t-\t-\t-\t-\t-\t-\n'; return 0
+    printf 'missing\t-\t-\t-\t-\t-\t-\n'; return 0
   fi
   if [ -f "$d/AGENTS.md" ]; then instr=AGENTS.md; elif [ -f "$d/CLAUDE.md" ]; then instr=CLAUDE.md; else instr=-; fi
 
@@ -192,12 +192,11 @@ status_cols() { # status_cols <path>: the eight status columns, tab-separated
     settings=worktree; content=$(cat "$d/$sfile")
   fi
 
-  ver=- track=production note=-
+  ver=- note=-
   if [ "$settings" != - ]; then
     ver=$(printf '%s\n' "$content" | kv version "Seeded from")
     [ -n "$ver" ] || ver=$(printf '%s\n' "$content" | kv workflow_version)
     [ -n "$ver" ] || ver=-
-    [ "$(printf '%s\n' "$content" | kv workflow_track)" != beta ] || track=beta
     mb=$(printf '%s\n' "$content" | kv main_branch)
     if [ -n "$mb" ] && [ "$branch" != - ] && [ "$mb" != "$branch" ]; then note="main_branch=$mb"; fi
   fi
@@ -207,7 +206,7 @@ status_cols() { # status_cols <path>: the eight status columns, tab-separated
   elif [ -n "$tb_ok" ]; then
     if rc=$(git -C "$tb" rev-parse -q --verify "$ver^{commit}" 2>/dev/null); then
       if git -C "$tb" rev-parse -q --verify origin/main >/dev/null 2>&1; then
-        specs="templates/ platforms/"; [ "$track" != beta ] || specs="$specs beta/templates/"
+        specs="templates/ platforms/"
         # $specs is split on purpose: one pathspec per word.
         if out=$(git -C "$tb" diff --name-only "$rc" origin/main -- $specs 2>/dev/null); then
           behind=$(printf '%s\n' "$out" | awk 'NF { n++ } END { print n + 0 }')
@@ -221,7 +220,7 @@ status_cols() { # status_cols <path>: the eight status columns, tab-separated
       ver='?'
     fi
   fi
-  printf 'yes\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$instr" "$branch" "$settings" "$ver" "$track" "$behind" "$note"
+  printf 'yes\t%s\t%s\t%s\t%s\t%s\t%s\n' "$instr" "$branch" "$settings" "$ver" "$behind" "$note"
 }
 
 # --- Output --------------------------------------------------------------------------------
@@ -241,7 +240,7 @@ fi
 {
   if [ -n "$header" ]; then
     printf 'name\tpath\turl\tkind\twhat'
-    [ "$cmd" = list ] || printf '\tpresent\tinstructions\tbranch\tsettings\tversion\ttrack\tbehind\tnote'
+    [ "$cmd" = list ] || printf '\tpresent\tinstructions\tbranch\tsettings\tversion\tbehind\tnote'
     printf '\tshort\n'
   fi
   while IFS="$TAB" read -r n p u k w s; do
