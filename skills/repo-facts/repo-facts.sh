@@ -185,6 +185,19 @@ track() {
   has_ref "refs/remotes/origin/$tmain" || { say_track "?" "no origin/$tmain"; return; }
   files=$(g diff --no-renames --name-only "origin/$tmain...HEAD" 2>/dev/null) || { say_track "?" "git diff against origin/$tmain failed"; return; }
   [ -n "$files" ] || { say_track none "no changes against origin/$tmain"; return; }
+  # Left out of every count: files in the project's distribute manifest (owned, reviewed in the
+  # toolbox) and pure renames (R100, both paths). They become exclude pathspecs ($@) for the diffs below.
+  skip=$(g show "HEAD:docs/agents/.distribute-manifest" 2>/dev/null | awk '{ sub(/\r$/, "") } $2 == "owned" { print $1 }')
+  pure=$(g -c core.quotePath=false diff -M --name-status "origin/$tmain...HEAD" 2>/dev/null | awk -F '\t' '$1 == "R100" { print $2; print $3 }')
+  set -- .
+  while IFS= read -r sp; do
+    [ -z "$sp" ] || set -- "$@" ":(exclude,literal)$sp"
+  done <<EOS
+$skip
+$pure
+EOS
+  files=$(g diff --no-renames --name-only "origin/$tmain...HEAD" -- "$@" 2>/dev/null) || { say_track "?" "git diff against origin/$tmain failed"; return; }
+  [ -n "$files" ] || { say_track fast "docs only, only owned files and pure renames changed"; return; }
   pattern=$(setting code_pattern)
   codefile=
   if [ -n "$pattern" ]; then
@@ -198,9 +211,9 @@ track() {
     [ -n "$max" ] || { say_track "?" "no value for pr.fast_code_max_lines; is skills/settings/defaults.md installed?"; return 0; }
     # -M: a rename counts only its edited lines when old and new paths sit on the same side of
     # code_pattern; one that crosses it counts in full (as --no-renames would). The files= list keeps --no-renames.
-    nums=$(g diff -M --numstat "origin/$tmain...HEAD" 2>/dev/null) || { say_track "?" "git diff --numstat against origin/$tmain failed"; return; }
+    nums=$(g diff -M --numstat "origin/$tmain...HEAD" -- "$@" 2>/dev/null) || { say_track "?" "git diff --numstat against origin/$tmain failed"; return; }
     lines=$(printf '%s\n' "$nums" | awk '{ if ($1 != "-") n += $1; if ($2 != "-") n += $2 } END { print n + 0 }')
-    renames=$(g -c core.quotePath=false diff -M --name-status "origin/$tmain...HEAD" 2>/dev/null) || { say_track "?" "git diff --name-status against origin/$tmain failed"; return; }
+    renames=$(g -c core.quotePath=false diff -M --name-status "origin/$tmain...HEAD" -- "$@" 2>/dev/null) || { say_track "?" "git diff --name-status against origin/$tmain failed"; return; }
     renames=$(printf '%s\n' "$renames" | awk -F '\t' '$1 ~ /^R/ { print $2 "\t" $3 }')
     while IFS="$(printf '\t')" read -r rold rnew; do
       [ -n "$rnew" ] || continue

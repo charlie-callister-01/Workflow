@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-21
 
+- repo-facts: `track` leaves manifest-listed (owned) files and pure renames out of the code count and file list (only those changed: `fast`, no explainer); the `pr.track.notes_paths` default and the hooks' policy defaults become `docs/adr/ workspace/`. Why: P4-c ticket 04, so a refit or archive PR lands on a light track by itself. Fixture cases added.
 - doc-check: new shared script folder (`skills/doc-check/`, no `SKILL.md`): `links [<path>]` and `names <term>...` over live docs (tracked markdown minus the `log_file` LOG and `archive/` folders), one definition for migrations, the audit and CI; findings as `<file>:<line>: <detail>`, exit 0/1/2. Why: P4-c ticket 02, so a Check never fails on history. Fixture test added.
 - distribute: the three-way merge is now `merge_one` in the shared library (line endings evened out for the merge, the project file's own restored), and `--base --dry-run` prints each conflict's hunks under its `conflict:` line, so the owner sees real conflicts before anything is written (P4-c ticket 01).
 - home-kit-status: a repo's last LOG line and next step come from its newest branch, by commit date, of those holding a session note (from its worktree when checked out, an unsaved note included; else from the newer of its local and `origin/` ref), else from `main_branch`; a new `branch` column names it. Why: the table showed whatever branch the clone happened to be on, not where the work is. Fixture cases and mutations added.
