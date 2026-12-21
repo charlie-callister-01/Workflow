@@ -1,6 +1,6 @@
 # 06: Migrations tightened and added; template dead paths fixed
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh skills/refit/test.sh` passes with new fixture cases: 0004 and 0005 are pending on a project whose docs still mention STATUS or `.scratch` and pass once they don't (LOG and archive mentions ignored); 0008 is pending on a project without the phase layout, passes with the layout, and passes with `layout: own`; 0009 is pending with `workflow_track` set and passes once removed; Checks reach `doc-check` through the variable `refit.sh` exports; `sh tools/lint-skills` passes; `sh skills/doc-check/test.sh` passes.
 Blocked by: 02, 03
 
