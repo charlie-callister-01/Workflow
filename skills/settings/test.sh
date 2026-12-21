@@ -129,7 +129,7 @@ verify.evidence: required
 review: code-review
 review.small-change: self
 autonomy: normal
-pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/
+pr.track.notes_paths: docs/adr/ workspace/
 pr.fast_code_max_lines: 300
 pr.explainer: ask
 pr.test_paths: test.sh *-test.sh *_test.* *.test.* tests/
@@ -150,7 +150,7 @@ review: from-checks  (checks)
 review.small-change: self  (defaults)
 autonomy: from-settings  (settings)
 pr.track: notes  (settings)
-pr.track.notes_paths: docs/adr/ workspace/specs/ workspace/research/  (defaults)
+pr.track.notes_paths: docs/adr/ workspace/  (defaults)
 pr.fast_code_max_lines: 300  (defaults)
 pr.explainer: ask  (defaults)
 pr.test_paths: test.sh *-test.sh *_test.* *.test.* tests/  (defaults)
