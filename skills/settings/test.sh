@@ -465,6 +465,10 @@ tset "layout: own"
 expect "layout: accepts own" "own" "$tmp/t" get layout
 tset "layout: phases"
 expect "layout: accepts phases" "phases" "$tmp/t" get layout
+tset "platform: github"
+expect "align.keep: defaults to empty" "" "$tmp/t" get align.keep
+tset "align.keep: agents-md:AGENTS.md, layout:workspace/PLAN.md"
+expect "align.keep: reads a list of area:path entries" "agents-md:AGENTS.md, layout:workspace/PLAN.md" "$tmp/t" get align.keep
 tset "layout: flat"; tbad "layout: refuses anything else" layout "phases or own" flat
 # an older defaults.md without the retired section lists nothing
 mkdir -p "$tmp/noret"; cp "$sdir/settings.sh" "$sdir/policy.sh" "$sdir/parse.awk" "$tmp/noret/"
