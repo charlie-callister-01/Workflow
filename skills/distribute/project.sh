@@ -85,21 +85,15 @@ plan_merge() {
   bsrc=$(awk -F'\t' -v d="$2" '$2 == d { print $1; exit }' "$work/base-seeded.tsv")
   [ -n "$bsrc" ] && [ -f "$work/base/$bsrc" ] || return 1
   ! cmp -s "$work/base/$bsrc" "$work/src/$1" || return 1
-  mkdir -p "$(dirname "$work/merged/$2")"
-  # All three inputs go in with LF endings (a CRLF working tree against LF templates would conflict on
-  # every line); the result gets the project file's own line ending back.
-  tr -d '\r' < "$to/$2" > "$work/merged/$2"
-  tr -d '\r' < "$work/base/$bsrc" > "$work/merge-base.lf"
-  tr -d '\r' < "$work/src/$1" > "$work/merge-theirs.lf"
-  conflicts=0; git merge-file "$work/merged/$2" "$work/merge-base.lf" "$work/merge-theirs.lf" || conflicts=$?
-  [ "$conflicts" -lt 128 ] || die "git merge-file failed on $2"
-  if [ -n "$(tr -cd '\r' < "$to/$2" | head -c 1)" ]; then
-    sed 's/$/\r/' "$work/merged/$2" > "$work/merge-out.crlf" && cp "$work/merge-out.crlf" "$work/merged/$2"
-  fi
-  if [ "$conflicts" -eq 0 ]; then
+  # Merged into $work (a temp folder) either way; a real run copies it to workspace/refit/update/ later.
+  if merge_one "$work/base/$bsrc" "$to/$2" "$work/src/$1" "$work/merged/$2"; then
     printf 'merge-clean\t%s\twritten to workspace/refit/update/%s\n' "$2" "$2" >> "$work/plan"
   else
-    printf 'conflict\t%s\t%s conflict(s) marked in workspace/refit/update/%s\n' "$2" "$conflicts" "$2" >> "$work/plan"
+    printf 'conflict\t%s\t%s conflict(s) marked in workspace/refit/update/%s\n' "$2" "$merge_conflicts" "$2" >> "$work/plan"
+    if [ "$dry" -eq 1 ]; then
+      mkdir -p "$(dirname "$work/hunks/$2")"
+      conflict_hunks "$work/merged/$2" > "$work/hunks/$2"
+    fi
   fi
 }
 
@@ -235,8 +229,9 @@ main() {
       printf 'retired\t%s\tseeded row gone from files.txt; a migration handles it\n' "$dest" >> "$work/plan"
   done < "$work/base-seeded.tsv"
 
-  awk -F'\t' -v b="$base" '
-    { printf "%s: %s (%s)\n", $1, $2, $3; n[$1]++ }
+  awk -F'\t' -v b="$base" -v hd="$work/hunks" '
+    { printf "%s: %s (%s)\n", $1, $2, $3; n[$1]++
+      if ($1 == "conflict") { hf = hd "/" $2; while ((getline l < hf) > 0) print l; close(hf) } }
     END {
       printf "plan: %d copy, %d replace, %d remove, %d skip%s\n", n["copy"], n["replace"], n["remove"], n["skip"], (n["conflict"] > 0 && b == "" ? sprintf(", %d conflict (not written)", n["conflict"]) : "")
       if (b != "") printf "update since %s: %d merge-clean, %d conflict, %d retired (merged files go to workspace/refit/update/)\n", b, n["merge-clean"], n["conflict"], n["retired"]

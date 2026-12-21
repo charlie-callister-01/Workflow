@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-21
 
+- distribute: the three-way merge is now `merge_one` in the shared library (line endings evened out for the merge, the project file's own restored), and `--base --dry-run` prints each conflict's hunks under its `conflict:` line, so the owner sees real conflicts before anything is written (P4-c ticket 01).
 - home-kit-status: a repo's last LOG line and next step come from its newest branch, by commit date, of those holding a session note (from its worktree when checked out, an unsaved note included; else from the newer of its local and `origin/` ref), else from `main_branch`; a new `branch` column names it. Why: the table showed whatever branch the clone happened to be on, not where the work is. Fixture cases and mutations added.
 
 ## 2026-12-18
