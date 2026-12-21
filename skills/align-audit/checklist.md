@@ -26,4 +26,4 @@ A project doc or template naming one of these instead of its setting (`plan_file
 - run: area `names`: `sh W/skills/doc-check/doc-check.sh names <term>...` for each retired name (the keys `settings.sh retired` lists and the names the `W/migrations/` files retire) prints nothing.
 - review: area `toolbox-paths`: no live doc or template names a toolbox-only path from the list above.
 - run: area `links`: `sh W/skills/doc-check/doc-check.sh links` prints nothing.
-- review: area `layout`: the plan and specs follow the phase layout (`workspace/pNN-<slug>/`), unless: layout=own
+- review: area `layout`: the project follows the phase layout (the plan in `plan_file` plus phase files under `phase_file`, as migration 0008 sets up; specs in `workspace/pNN-<slug>/`), unless: layout=own
