@@ -27,6 +27,7 @@ Layers: 0 `AGENTS.md`; 1 settings, LOG tail, workspace routing, active map, sess
 | `skills/distribute/` | Script folder: the distribution module that installs skills (home, global targets), with lint refusal | 2 | - |
 | `skills/end-session/` | Skill: close a session, folding the session note into one LOG line once the PR exists | 2 | - |
 | `skills/home-kit-idea/` | Home kit: the `idea` capture and inbox script and its `claude-idea` prompt hook | 2 | home-kit-idea |
+| `skills/home-kit-job/` | Home kit: the Home job (one unattended run that commits the status page) and its Windows task script | 2 | - |
 | `skills/home-kit-machine-inventory/` | Home kit: writes `machines/<machine>.md` (tools, skills, what is missing) | 2 | - |
 | `skills/home-kit-main-commit/` | Home kit: commits one file change straight to home's `main` for the `main-paths` folders | 2 | - |
 | `skills/home-kit-markers/` | Home kit: the markers sweep, one row per finished home session in `markers/<machine>.tsv` | 2 | - |
