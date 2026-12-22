@@ -10,3 +10,8 @@ Blocked by: 01, 02, 03, 04, 05, 06, 07
 - [ ] Refit run and its pull request opened in the second project.
 - [ ] New kinds of finding added to the checklist (a small PR here).
 - [ ] Roadmap row P4-c marked done; short ADR for spec decisions 3, 5, 10 and 11.
+
+## From the inbox (2026-12-22)
+- align-audit checklist: add finished work with open labels, unarchived finished folders, specs deleted instead of archived, machine-specific paths in settings, settings that repeat a built-in default, facts living only in a file about to be removed, a tracked run-once third-party skill (P4-c 08) (idea 2026-12-22 · Workflow)
+- align-audit checklist: flag any live doc with its own next step or current state line that the plan or phase files contradict (P4-c 08) (idea 2026-12-22 · Workflow)
+- align-audit checklist false alarms: build tickets in finished folders need no Check line; broken links in generated source files are not fixed by hand (P4-c 08) (idea 2026-12-22 · Workflow)
