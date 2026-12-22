@@ -1,6 +1,6 @@
 # 07: `/refit-workflow` as one flow
 
-Status: ready-for-agent
+Status: resolved
 Check: `sh tools/lint-skills` passes with `refit-workflow` at or under its current budget, and `tools/skill-budgets.txt` lowered to its new word count; the skill has one flow with one switch (`--base` when `workflow_version` exists) and one verification table; a dry walk of the flow on a fixture project (the ticket's PR shows the commands and output) creates `chore/workflow-refit` with `refit.md` and the session note in its first commit, and each stage's commit rewrites the note's `Next:` line; a second, shorter walk on an unprimed fixture (no `workflow_version`) reaches step 5 (distribute) with the same order.
 Blocked by: 01, 05, 06
 
@@ -16,10 +16,10 @@ Blocked by: 01, 05, 06
 
 Each stage's commit rewrites the note's `Next:` line. Every edited file keeps its own line endings. The merge path is gone: a project without `workflow_version` takes the same flow with no `--base`. The skill says to run from home (where `grilling` is installed). It holds no rule another tool owns.
 
-- [ ] `skills/refit-workflow/SKILL.md` rewritten: one flow, one verification table, within its current budget; budget lowered.
-- [ ] `workspace/refit/` archived after the merge (the skill's last line says how).
-- [ ] `USING.md` and `DEVELOPING.md` refit prose updated to the one flow.
-- [ ] `CHANGELOG.md` one line.
+- [x] `skills/refit-workflow/SKILL.md` rewritten: one flow, one verification table, within its current budget; budget lowered.
+- [x] `workspace/refit/` archived after the merge (the skill's last line says how).
+- [x] `USING.md` and `DEVELOPING.md` refit prose updated to the one flow.
+- [x] `CHANGELOG.md` one line.
 - [ ] One PR for this ticket (`feature/` branch, merge commit).
 
 ## Comments
