@@ -6,7 +6,7 @@ A shared script folder, not a skill: it has no `SKILL.md` ([decision 0024](../..
 
 1. [`home-kit-markers`](../home-kit-markers/README.md) and [`home-kit-machine-inventory`](../home-kit-machine-inventory/README.md) for this machine, each only when its `--due` says so;
 2. [`home-kit-status`](../home-kit-status/README.md) with `--fetch --strict`, into the page's table;
-3. the Due list: for every other machine named in `markers/` or `machines/` on `main`, both `--due` checks with that machine's override, then status's due lines, then one `failed:` line per failed step;
+3. the Due list: for every other machine named in `markers/` or `machines/` on `main`, both `--due` checks with that machine's override, then status's due lines, then one `failed:` line per failed step (a PR lookup that failed only because the repo has no workflow settings file stays a due line, matched through [`repos-registry`](../repos-registry/README.md));
 4. the page (a `Last updated` line, the table, `## Due`) committed through [`home-kit-main-commit`](../home-kit-main-commit/README.md) as `chore(status): daily run`, also after a failed step, with the rows that could be built.
 
 A run is **good** only when every step exited 0 and no output line held `queued:`; due items never fail it. Each run appends one line to the home's gitignored `.home-job.log` (the newest 200 are kept) and prints it as `home-job: <line>`:
@@ -18,7 +18,7 @@ A run is **good** only when every step exited 0 and no output line held `queued:
 
 `/start-session` reads that log for its `home job:` line. With `--scheduled`, a run does nothing once today already has a good line, so a failed run is retried at the next trigger; by hand it always runs. The job never touches Boards, and in the home writes only `main` (through `main-commit`) and the log.
 
-Needs POSIX `sh`, `git`, and the four sibling folders above. The home needs `status/`, `markers/` and `machines/` as folder entries of its `scripts/main-paths`, and `.home-job.log` in its `.gitignore`.
+Needs POSIX `sh`, `git`, and the five sibling folders above. The home needs `status/`, `markers/` and `machines/` as folder entries of its `scripts/main-paths`, and `.home-job.log` in its `.gitignore`.
 
 ## Usage
 

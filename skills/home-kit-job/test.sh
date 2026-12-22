@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fixture test for job.sh (the home kit body): the whole job in a throwaway home repo, with stub sibling kit
-# folders (markers, machine-inventory, status, main-commit) that record their calls and answer from files; it never
+# folders (markers, machine-inventory, status, main-commit, repos-registry) that record their calls and answer from files; it never
 # touches this repo or a real home. A mutation check at the end runs the suite against broken copies of the script.
 # Usage: sh skills/home-kit-job/test.sh    (one line per check, exit 1 if any fail)
 set -u
@@ -20,7 +20,13 @@ has() { grep -qxF -- "$1" "$2"; }   # <line> <file>: the file has exactly that l
 
 # stub kit: each stub logs "<name> <args> [machine]" to $STUB/calls and answers from files in $STUB
 kit=$tmp/kit; STUB=$tmp/stub; export STUB
-mkdir -p "$kit/home-kit-job" "$kit/home-kit-markers" "$kit/home-kit-machine-inventory" "$kit/home-kit-status" "$kit/home-kit-main-commit"
+mkdir -p "$kit/home-kit-job" "$kit/home-kit-markers" "$kit/home-kit-machine-inventory" "$kit/home-kit-status" "$kit/home-kit-main-commit" "$kit/repos-registry"
+# the registry: Gamma (short g) and Beta (short bt)
+cat > "$kit/repos-registry/repos-registry.sh" <<'EOF'
+#!/bin/sh
+echo "registry $*" >> "$STUB/calls"
+printf 'Gamma\t../gamma\thttps://example.invalid/gamma\tshared\tGamma repo\tg\nBeta\t../beta\thttps://example.invalid/beta\tshared\tBeta repo\tbt\n'
+EOF
 cat > "$kit/home-kit-markers/markers.sh" <<'EOF'
 #!/bin/sh
 shift 2; echo "markers ${1:-run} $MARKERS_MACHINE" >> "$STUB/calls"
@@ -101,18 +107,33 @@ suite() { # <job.sh to test>
   echo "== a failed run: status strict failure"
   rm -f "$h/.home-job.log"; reset
   echo 3 > "$STUB/status-rc"; echo "status: Beta: PR lookup failed" > "$STUB/status-err"
-  echo "status: due (add workflow settings to b)" > "$STUB/status-due"
+  echo "status: due (clone z)" > "$STUB/status-due"
   run "$j" --scheduled
   check "failed: exit 3" 'rc 3'
   check "failed: reason in the log" 'has "2026-01-05 08:15 failed: Beta: PR lookup failed" "$h/.home-job.log"'
   check "failed: rows that could be built are still written" 'has "| Alpha (a) | main |" "$STUB/page"'
-  check "failed: failure and due lines in the Due list" 'has "- failed: Beta: PR lookup failed" "$STUB/page" && has "- add workflow settings to b" "$STUB/page"'
+  check "failed: failure and due lines in the Due list" 'has "- failed: Beta: PR lookup failed" "$STUB/page" && has "- clone z" "$STUB/page"'
+  check "failed: no settings due line, so the registry is not read" '! calls | grep -q "^registry "'
 
   echo "== scheduled run after a failed one"
   reset
   run "$j" --scheduled
   check "retry: runs" 'rc 0 && calls | grep -q "^status "'
   check "retry: good line added after the failed one" '[ "$(tail -n 1 "$h/.home-job.log")" = "2026-01-05 08:15 good" ] && [ "$(wc -l < "$h/.home-job.log")" -eq 2 ]'
+
+  echo "== a lookup failed only for want of workflow settings"
+  rm -f "$h/.home-job.log"; reset
+  echo 3 > "$STUB/status-rc"; echo "status: Gamma: PR lookup failed" > "$STUB/status-err"
+  echo "status: due (add workflow settings to g)" > "$STUB/status-due"
+  run "$j"
+  check "no settings: the run is good" 'rc 0 && has "2026-01-05 08:15 good" "$h/.home-job.log"'
+  check "no settings: due, not failed, on the page" 'has "- add workflow settings to g" "$STUB/page" && ! grep -q "failed" "$STUB/page"'
+  check "no settings: read from home's registry" 'calls | grep -q "^registry list .*/AGENTS.md$"'
+  reset
+  echo 3 > "$STUB/status-rc"; printf 'status: Gamma: PR lookup failed\nstatus: Beta: PR lookup failed\nstatus: Beta: fetch failed\n' > "$STUB/status-err"
+  echo "status: due (add workflow settings to g)" > "$STUB/status-due"
+  run "$j"
+  check "no settings plus real failures: only the real ones fail the run" 'rc 3 && [ "$(tail -n 1 "$h/.home-job.log")" = "2026-01-05 08:15 failed: Beta: PR lookup failed; Beta: fetch failed" ]'
 
   echo "== a queued push fails the run"
   rm -f "$h/.home-job.log"; reset
@@ -171,13 +192,15 @@ mutate "scheduled run never skips" 's/if \[ -n "\$scheduled" \] && grep/if false
 mutate "skips after a failed run too" 's/ good\\\$" "\$log"/" "$log"/'
 mutate "queued line ignored" "s/grep -o 'queued:.\*'/grep -o 'NEVER'/"
 mutate "step exit code ignored" 's/if \[ "\$r" -ne 0 \]; then$/if false; then/'
-mutate "status strict failures ignored" 's/if \[ "\$r" -eq 3 \]; then tr/if false; then tr/'
+mutate "status strict failures ignored" 's/if \[ "\$r" -eq 3 \]; then$/if false; then/'
 mutate "status not strict" 's/ --fetch --strict / --fetch /'
 mutate "this machine counted as another" 's/\[ "\$m" != "\$machine" \] || continue/: || continue/'
 mutate "markers run even when not due" 's/\[ -z "\$d" \] || step markers/step markers/'
 mutate "page not committed on a failed run" 's/^step main-commit/[ -s "$fails" ] || step main-commit/'
 mutate "wrong commit message" 's/chore(status): daily run/chore(status): update/'
 mutate "failed run exits 0" 's/^\[ -s "\$fails" \] && exit 3$/:/'
+mutate "missing-settings lookup still fails the run" 's/grep -vxF -f "\$tmpd\/skip"/grep -vxF -f \/dev\/null/'
+mutate "every failed lookup excused" 's/(\$6 in ns) || (\$1 in ns)/1/'
 mutate "log not trimmed" 's/tail -n 199 "\$log"/cat "$log"/'
 
 [ "$fails" -eq 0 ] && echo "all ok" || echo "$fails FAILED"

@@ -6,7 +6,8 @@
 #   2. status --fetch --strict into a temp table;
 #   3. the Due list: for every other machine named in markers/ or machines/ on main, `markers --due` and
 #      `machine-inventory --due` with that machine's override (MARKERS_MACHINE, INVENTORY_MACHINE), status's due lines,
-#      and one `failed:` line per failed step;
+#      and one `failed:` line per failed step (a PR lookup that failed only because the repo has no workflow settings
+#      file is due, not failed: status's `add workflow settings` due line says so, matched through repos-registry);
 #   4. the status page (`Last updated` line, table, Due list) committed to main through main-commit:
 #      replace status/status.md, message `chore(status): daily run`. A failed step still writes the rows it could build.
 # Result: good only when every step exited 0 and no output line held `queued:` (a push left for later); due items
@@ -54,6 +55,7 @@ markers=$kit/home-kit-markers/markers.sh
 inventory=$kit/home-kit-machine-inventory/machine-inventory.sh
 status=$kit/home-kit-status/status.sh
 commit=$kit/home-kit-main-commit/main-commit.sh
+# (repos-registry, beside these, maps a failed lookup's repo name to its short name in step 2)
 
 # step <name> <cmd...>: run one kit call; a non-zero exit or a `queued:` line in its output is a failure.
 step() {
@@ -79,7 +81,15 @@ d=$(sh "$inventory" --home "$home" --due 2> /dev/null) || echo "machine-inventor
 # 2. the Status table; its due lines go to the Due list, its failures (stderr, exit 3) to the fails
 sh "$status" --home "$home" --fetch --strict --out "$tmpd/table" > "$tmpd/so" 2> "$tmpd/se"; r=$?
 tr -d '\r' < "$tmpd/so" | sed -n 's/^status: due (\(.*\))$/\1/p' >> "$due"
-if [ "$r" -eq 3 ]; then tr -d '\r' < "$tmpd/se" | grep -v '^$' | sed 's/^status: //' >> "$fails"
+if [ "$r" -eq 3 ]; then
+  tr -d '\r' < "$tmpd/se" | grep -v '^$' | sed 's/^status: //' > "$tmpd/sf"
+  # a PR lookup that failed only for want of a workflow settings file is due (status says so), not a failure:
+  # its `<name>: PR lookup failed` line is dropped when its short name (or name) has an `add workflow settings` due line
+  sed -n 's/^add workflow settings to \(.*\)$/\1/p' "$due" > "$tmpd/nosettings"
+  : > "$tmpd/skip"
+  [ ! -s "$tmpd/nosettings" ] || (unset MSYS_NO_PATHCONV; sh "$kit/repos-registry/repos-registry.sh" list "$home/AGENTS.md") 2> /dev/null |
+    tr -d '\r' | awk -F'\t' 'NR == FNR { ns[$0] = 1; next } ($6 in ns) || ($1 in ns) { print $1 ": PR lookup failed" }' "$tmpd/nosettings" - > "$tmpd/skip"
+  grep -vxF -f "$tmpd/skip" "$tmpd/sf" >> "$fails"
 elif [ "$r" -ne 0 ]; then
   why=$(tr -d '\r' < "$tmpd/se" | grep -v '^$' | head -n 1)
   echo "status exited $r${why:+ ($why)}" >> "$fails"

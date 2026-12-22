@@ -4,7 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-22
 
-- home-kit-job: new home-kit part, the Home job: one unattended run brings markers and machine inventory up to date when due, builds the strict status table with a Due list (other machines by override, due lines, failures) and commits the status page to main through main-commit; a good or failed line goes to a gitignored log, `--scheduled` skips after today's good run, and `Register-HomeJob.ps1` schedules it at sign-in and unlock. Why: a home's status page stays current without a hand run.
+- home-kit-job: new home-kit part, the Home job: one unattended run brings markers and machine inventory up to date when due, builds the strict status table with a Due list (other machines by override, due lines, failures; a PR lookup that failed only for want of a workflow settings file stays due) and commits the status page to main through main-commit; a good or failed line goes to a gitignored log, `--scheduled` skips after today's good run, and `Register-HomeJob.ps1` schedules it at sign-in and unlock. Why: a home's status page stays current without a hand run.
 - align-audit: the checklist gains the P4-c ticket 08 finding kinds (finished work with open labels, unarchived finished folders, specs deleted not archived, machine paths and default-repeating settings, facts only in doomed files, tracked run-once third-party skills, live docs contradicting the plan) and two false alarms (build tickets in archived folders, generated-file links); P4-c closed.
 
 ## 2026-12-21
