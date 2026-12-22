@@ -9,8 +9,8 @@
 - Run the real work in a fresh session from home.
 
 ## Status and next
-- Not started. Open follow-ups from 07's fixture walk (in #203's notes): `distribute` rewrote 148 lines of `tools/Export-StandaloneHtml.ps1` (line endings?); the installer prints `workflow_version` but does not write it.
-Next: check whether `distribute` keeps each file's line endings, then `/align-audit` on Fitness-App, then `/refit-workflow` on the second project from home.
+- Line-ending check done, not a blocker: the owned-file copy writes the toolbox's CRLF `.ps1`, and git normalises it on add in an `eol=lf` or `autocrlf` project, so the refit PR shows no whole-file diff. The fix (keep the project's line endings, as `merge_one` does) is an inbox idea for its own session. The installer not writing `workflow_version` is an inbox idea too.
+Next: `/align-audit` on Fitness-App, then `/refit-workflow` on the second project from home.
 
 ## Files and tree
 - To touch at the end: `skills/align-audit/` checklist, `workspace/roadmap.md` P4-c row, ticket 08.
