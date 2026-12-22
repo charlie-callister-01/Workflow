@@ -60,6 +60,8 @@ Read by the refit's audit and migrations, not by the settings script's other cal
 
 - layout: phases  # [phases|own] phases: the project keeps its planning in the toolbox's phase layout (the plan in `plan_file` and phase files under `phase_file`, with specs in `workspace/pNN-<slug>/`); own: the owner keeps their own layout and the layout migration does not apply
 
+- align.keep: <unset>  # [text] unset: nothing is silenced; else a comma-separated list of `<area>:<project path>` entries (for example `agents-md:AGENTS.md`) that `/align-audit` skips as kept differences
+
 ## Retired
 
 Settings that no longer exist. Form: `- key: <unset>  # [retired] reason` (`replaced by ...` or `gone: ...`). `settings.sh <repo> retired` lists the ones a project still has, with the reason; `get` on one is an error naming the reason. A retirement is one line here; a migration reads this list to remove the keys.
