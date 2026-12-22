@@ -53,8 +53,8 @@ Skills in `mattpocock-skills:` are Matt Pocock's; the rest are this toolbox's. W
 | A phase is finished | the main chat runs `/code-review max` over the whole phase diff (merge-base of the phase's first PR to `main`) as the last step before the phase is marked done; findings become `fix/` tickets in the next phase, not a blocker |
 | A code PR needs an explainer page | `/pr-explainer` (`/open-pr` calls it on the `detail` track) |
 | Something is worth remembering, or end of the day | `/vault-note`, `/day-log` (if installed, and a vault folder is set) |
-| The toolbox changed and I want the updates | `/refit-workflow` in the project: it shows what changed since `workflow_version` |
-| The project outgrew its preset | `/refit-workflow` and choose the new preset |
+| The toolbox changed, or the project has its own workflow, and I want it aligned | `/refit-workflow` from home: one flow for every state (branch, audit and grill, migrations, owned files and template merges, alignment fixes, `workflow_version` last) |
+| The project outgrew its preset | `/refit-workflow` and give the new preset (distribute does not ask: it uses `--preset`, else `full`/`github`) |
 | I work in the project with more than one agent | Tag each LOG line with the agent: `## YYYY-MM-DD [antigravity]: ...`. Trying a new agent: copy `notes/trials/_template.md` from the Workflow repo |
 
 ## Rules that always hold

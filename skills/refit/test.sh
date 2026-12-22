@@ -229,6 +229,16 @@ rm -r "$ph/docs/phases"
 run check 0008 --toolbox "$vtb" "$ph"
 check "0008: a bad layout value is no pass" 'rc 1'
 
+# 0008 on an unprimed project (no settings file): the check stays pending, creates nothing, and
+# passes once the seeded file carries the layout line.
+up="$tmp/unprimed"; mkdir -p "$up"; git_ init -q "$up"; echo '# P' > "$up/AGENTS.md"; git_ -C "$up" add -A
+run check 0008 --toolbox "$vtb" "$up"
+check "0008: unprimed project with no settings file is pending" 'rc 1'
+check "0008: the check creates no settings file" '[ ! -e "$up/docs/agents/workflow-settings.md" ]'
+mkdir -p "$up/docs/agents"; printf '%s\n' '- agents: claude' '- layout: own' > "$up/docs/agents/workflow-settings.md"
+run check 0008 --toolbox "$vtb" "$up"
+check "0008: seeded settings with layout: own pass" 'rc 0'
+
 # 0009: pending while a retired setting is present (by key only), passes once removed.
 rt="$tmp/retired"; mkdir -p "$rt/docs/agents"; git_ init -q "$rt"
 printf '%s\n' '- agents: claude' '- workflow_track: fast' > "$rt/docs/agents/workflow-settings.md"
