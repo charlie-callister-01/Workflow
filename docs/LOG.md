@@ -2,6 +2,8 @@
 
 One line per session, newest first, written by `/end-session`.
 
+## 2026-12-22: P4-c Refit alignment closed: PRs #201 (align-audit) and #202 (ADRs 0028) merged; ticket 07 one-flow refit merged in PR #203; ticket 09 (repo-facts counts only code lines) in PR #204; ticket 08 real run done (Fitness-App audit clean after two small fixes, second project refitted and merged); checklist findings, Check reworded, roadmap P4-c done in PR #205; 2026-12-22 ideas batch routed (23 lines). Next: P4 next module from the roadmap.
+
 ## 2026-12-22: P4-c: PRs #201 (align-audit) and #202 (ADR 0028) merged; ticket 07 one-flow refit finished and merged in #203; ticket 08 grilled (second project chosen, Fitness-App audit first, stage by path, one closing notes PR, no new ADR); skills refreshed; distribute line-ending check: not a blocker, fix noted as an idea. Next: /align-audit on Fitness-App, then the real run from home.
 
 ## 2026-12-21: Fitness-App refit findings written up; P4-c Refit alignment grilled (Q1-Q27, then a thermo-nuclear plan review grilled as Q28-Q40): one refit flow, one-mode /align-audit against refit.md, kept choices as settings, merge_one, doc-check, retired settings kind, no refit track. Spec, tickets 01-08 and roadmap row in PR #196. Next: merge #196, then tickets 01-04 in parallel.
