@@ -215,52 +215,56 @@ check "track output is exactly two lines" '[ "$(wc -l < "$tmp/out" | tr -d " ")"
 tbranch; tcommit docs/guide.md 3; tcommit docs/adr/0001-x.md 3; run "$trk" track
 check "track notes: docs under a notes path" 'has "track: notes" && twhy "docs only, docs/adr/0001-x.md is under docs/adr/"'
 tbranch; tcommit src/app.sh 5; run "$trk" track
-check "track code-fast: small code diff" 'has "track: code-fast" && twhy "code, 5 lines < 300"'
+check "track code-fast: small code diff" 'has "track: code-fast" && twhy "code, 5 code lines < 300"'
 tbranch; tcommit src/app.sh 340; run "$trk" track
-check "track detail: big code diff" 'has "track: detail" && twhy "code, 340 lines >= 300"'
+check "track detail: big code diff" 'has "track: detail" && twhy "code, 340 code lines >= 300"'
 tbranch; tcommit src/app.sh 299; run "$trk" track
-check "threshold: 299 lines is code-fast" 'has "track: code-fast" && twhy "code, 299 lines < 300"'
+check "threshold: 299 lines is code-fast" 'has "track: code-fast" && twhy "code, 299 code lines < 300"'
 tbranch; tcommit src/app.sh 300; run "$trk" track
-check "threshold: 300 lines is detail" 'has "track: detail" && twhy "code, 300 lines >= 300"'
+check "threshold: 300 lines is detail" 'has "track: detail" && twhy "code, 300 code lines >= 300"'
 # renames: a moved file counts only its edited lines (origin/main is pointed at a commit holding the big file, then put back)
 orig_main=$(git_ -C "$trk" rev-parse origin/main)
 tbranch; tcommit src/big.sh 400; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
 tbranch; mkdir -p "$trk/src/moved"; git_ -C "$trk" mv src/big.sh src/moved/big.sh; git_ -C "$trk" commit -qm move; run "$trk" track
 check "a pure move of a big code file counts 0: fast, no explainer" 'has "track: fast" && twhy "docs only, only owned files and pure renames changed" && ! has "explainer:"'
 awk 'NR == 1 { print "changed one"; next } NR == 2 { print "changed two"; next } { print }' "$trk/src/moved/big.sh" > "$trk/ed.tmp"; mv "$trk/ed.tmp" "$trk/src/moved/big.sh"; git_ -C "$trk" add -A; git_ -C "$trk" commit -qm edit; run "$trk" track
-check "a move with edits counts only the edited lines" 'has "track: code-fast" && twhy "code, 4 lines < 300"'
+check "a move with edits counts only the edited lines" 'has "track: code-fast" && twhy "code, 4 code lines < 300"'
 # renames across code_pattern count in full; same-side ones count only their edits
 tbranch; tcommit scripts/tool.sh 400; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
 tbranch; git_ -C "$trk" mv scripts/tool.sh src/tool.sh; echo extra >> "$trk/src/tool.sh"; git_ -C "$trk" add -A; git_ -C "$trk" commit -qm move; run "$trk" track
-check "a big file moved into code_pattern (with an edit) counts in full" 'has "track: detail" && twhy "code, 801 lines >= 300"'
+check "a big file moved into code_pattern (with an edit) counts in full" 'has "track: detail" && twhy "code, 401 code lines >= 300"'
 tbranch; tcommit src/small.sh 100; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
 tbranch; mkdir -p "$trk/docs"; git_ -C "$trk" mv src/small.sh docs/small.sh; echo extra >> "$trk/docs/small.sh"; git_ -C "$trk" add -A; git_ -C "$trk" commit -qm move; run "$trk" track
-check "a code file moved out of code_pattern (with an edit) is still a code track, counted in full" 'has "track: code-fast" && twhy "code, 201 lines < 300"'
+check "a code file moved out of code_pattern (with an edit) is still a code track, counted in full" 'has "track: code-fast" && twhy "code, 100 code lines < 300"'
 tbranch; mkdir -p "$trk/docs"; git_ -C "$trk" mv src/small.sh docs/small.sh; git_ -C "$trk" commit -qm move; run "$trk" track
-check "a pure rename out of code_pattern is still code, counted in full (not docs only)" 'has "track: code-fast" && twhy "code, 200 lines < 300" && ! has "docs only"'
+check "a pure rename out of code_pattern is still code, counted in full (not docs only)" 'has "track: code-fast" && twhy "code, 100 code lines < 300" && ! has "docs only"'
 tbranch; tcommit scripts/pure.sh 400; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
 tbranch; git_ -C "$trk" mv scripts/pure.sh src/pure.sh; git_ -C "$trk" commit -qm move; run "$trk" track
-check "a pure rename into code_pattern is counted in full (not docs only)" 'has "track: detail" && twhy "code, 800 lines >= 300" && ! has "docs only"'
+check "a pure rename into code_pattern is counted in full (not docs only)" 'has "track: detail" && twhy "code, 400 code lines >= 300" && ! has "docs only"'
 tbranch; tcommit src/rw.sh 400; git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
 tbranch; mkdir -p "$trk/src/moved"; git_ -C "$trk" mv src/rw.sh src/moved/rw.sh
 awk 'BEGIN { for (i = 1; i <= 400; i++) print (i <= 300 ? "new " i : "line " i) }' > "$trk/rw.tmp"; mv "$trk/rw.tmp" "$trk/src/moved/rw.sh"
 git_ -C "$trk" add -A; git_ -C "$trk" commit -qm "move and rewrite"; run "$trk" track
-check "a moved file mostly rewritten counts in full (similarity fallback)" 'has "track: detail" && twhy "code, 800 lines >= 300"'
+check "a moved file mostly rewritten counts in full (similarity fallback)" 'has "track: detail" && twhy "code, 800 code lines >= 300"'
 git_ -C "$trk" update-ref refs/remotes/origin/main "$orig_main"
 tbranch; tcommit src/app.sh 5; tcommit docs/big.md 300; run "$trk" track
-check "lines count over all changed files, docs too" 'has "track: detail" && twhy "code, 305 lines >= 300"'
+check "docs lines do not count: 5 code lines plus 300 docs lines is code-fast" 'has "track: code-fast" && twhy "code, 5 code lines < 300"'
+tbranch; tcommit src/app.sh 10; tcommit docs/archive/a.md 3000; tcommit docs/archive/b.md 3600; run "$trk" track
+check "a few code lines beside thousands of docs lines is code-fast, counting code only" 'has "track: code-fast" && twhy "code, 10 code lines < 300" && ! has "explainer:"'
+tbranch; tcommit src/app.sh 300; tcommit docs/archive/a.md 20; run "$trk" track
+check "code lines alone at the limit are detail with the explainer line" 'has "track: detail" && twhy "code, 300 code lines >= 300" && has "explainer: yes (src/app.sh is code, not a test file)"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.fast_code_max_lines: 50"; tbranch; tcommit src/app.sh 60; run "$trk" track
-check "pr.fast_code_max_lines is read" 'has "track: detail" && twhy "code, 60 lines >= 50"'
+check "pr.fast_code_max_lines is read" 'has "track: detail" && twhy "code, 60 code lines >= 50"'
 settings "$trk" "$code_pat_line" "$notes_paths_line"; tbranch; tcommit src/app.sh 240; run "$trk" track --small
 check "--small makes code-fast" 'has "track: code-fast" && twhy "code, --small"'
 tbranch; tcommit docs/adr/0001-x.md 3; run "$trk" track --small
 check "--small does not touch a docs diff" 'has "track: notes"'
 tbranch; mkdir -p "$trk/src"; printf 'a\000b\000c\n' > "$trk/src/blob.bin"  # a NUL byte: git sees binary on every run
 git_ -C "$trk" add -A; git_ -C "$trk" commit -qm blob; run "$trk" track
-check "binary file counts 0 lines" 'has "track: code-fast" && twhy "code, 0 lines < 300"'
+check "binary file counts 0 lines" 'has "track: code-fast" && twhy "code, 0 code lines < 300"'
 tbranch; tcommit src/app.sh 5; echo dirty > "$trk/src/uncommitted.sh"; tcommit docs/x.md 1; rm "$trk/src/uncommitted.sh"
 git_ -C "$trk" reset -q --hard HEAD~1; echo dirty > "$trk/src/uncommitted.sh"; run "$trk" track
-check "only committed changes count" 'twhy "code, 5 lines < 300"'; rm -f "$trk/src/uncommitted.sh"
+check "only committed changes count" 'twhy "code, 5 code lines < 300"'; rm -f "$trk/src/uncommitted.sh"
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: notes"; tbranch; tcommit src/app.sh 340; run "$trk" track
 check "pr.track forces the track" 'has "track: notes" && twhy "forced by pr.track"'
 settings "$trk" "$code_pat_line" "$notes_paths_line" "pr.track: bogus"; run "$trk" track
@@ -296,7 +300,7 @@ settings "$trk" "code_pattern: [" "$notes_paths_line" "pr.track: detail"; tbranc
 check "explainer: forced detail with an invalid code_pattern is an error, not no code changes" 'has "track: detail" && has "explainer: ? (code_pattern is not a valid regex: [)" && ! has "no code changes"'
 # The script-branch idea: extensionless sh scripts under code_pattern are code.
 settings "$trk" "code_pattern: ^scripts/" "$notes_paths_line"; tbranch; tcommit scripts/idea 40; tcommit scripts/sweep 40; run "$trk" track
-check "script branch: extensionless sh scripts under code_pattern are code-fast" 'has "track: code-fast" && twhy "code, 80 lines < 300"'
+check "script branch: extensionless sh scripts under code_pattern are code-fast" 'has "track: code-fast" && twhy "code, 80 code lines < 300"'
 tbranch; tcommit scripts/idea 200; tcommit scripts/sweep 200; run "$trk" track
 check "script branch: a big one is detail, explainer yes" 'has "track: detail" && has "explainer: yes (scripts/idea is code, not a test file)"'
 settings "$trk" "pr.track.notes_paths: docs/adr/"; tbranch; tcommit src/app.sh 340; run "$trk" track
@@ -310,19 +314,19 @@ tbranch; awk 'BEGIN { for (i = 1; i <= 400; i++) print "other " i }' > "$trk/src
 git_ -C "$trk" add -A; git_ -C "$trk" commit -qm "replace owned, rename"; run "$trk" track
 check "owned files replaced and a pure rename: fast, never detail, no explainer" 'has "track: fast" && ! has "track: detail" && ! has "explainer:"'
 tcommit src/new.sh 340; run "$trk" track
-check "the same branch plus one real code change is still detail" 'has "track: detail" && twhy "code, 340 lines >= 300" && has "explainer: yes (src/new.sh is code, not a test file)"'
+check "the same branch plus one real code change is still detail" 'has "track: detail" && twhy "code, 340 code lines >= 300" && has "explainer: yes (src/new.sh is code, not a test file)"'
 tbranch; awk 'BEGIN { for (i = 1; i <= 400; i++) print "other " i }' > "$trk/src/owned.sh"; tcommit docs/guide.md 3; run "$trk" track
 check "an owned file changed beside docs: counted as docs, fast" 'has "track: fast" && twhy "docs only, no notes path"'
 tbranch; git_ -C "$trk" rm -q -f docs/agents/.distribute-manifest; git_ -C "$trk" commit -qm "drop manifest"
 git_ -C "$trk" update-ref refs/remotes/origin/main HEAD
 tbranch; awk 'BEGIN { for (i = 1; i <= 400; i++) print "other " i }' > "$trk/src/owned.sh"; git_ -C "$trk" add -A; git_ -C "$trk" commit -qm "replace owned"; run "$trk" track
-check "no manifest: nothing is excluded, an owned-looking file counts" 'has "track: detail" && twhy "code, 800 lines >= 300"'
+check "no manifest: nothing is excluded, an owned-looking file counts" 'has "track: detail" && twhy "code, 800 code lines >= 300"'
 tbranch; tcommit workspace/p01-x/spec.md 20; run "$trk" track
 check "a spec-only change under workspace/p01-x/ lands on notes (default notes_paths)" 'has "track: notes" && twhy "docs only, workspace/p01-x/spec.md is under workspace/"'
 # the manifest is read from the merge base: a branch cannot exclude its own change by adding a row
 tbranch; tcommit src/app.sh 400; mkdir -p "$trk/docs/agents"; printf 'src/app.sh owned x\n' > "$trk/docs/agents/.distribute-manifest"
 git_ -C "$trk" add -f -A; git_ -C "$trk" commit -qm "own it"; run "$trk" track
-check "a manifest row the branch adds for a file it rewrites does not exclude it" 'has "track: detail" && twhy "code, 401 lines >= 300"'
+check "a manifest row the branch adds for a file it rewrites does not exclude it" 'has "track: detail" && twhy "code, 400 code lines >= 300"'
 git_ -C "$trk" update-ref refs/remotes/origin/main "$orig_main"
 settings "$trk" "$code_pat_line" "$notes_paths_line"; git_ -C "$trk" update-ref -d refs/remotes/origin/main; run "$trk" track
 check "no origin/main: track ? with why" 'rc 0 && has "track: ?" && twhy "no origin/main"'
