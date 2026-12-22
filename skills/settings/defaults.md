@@ -18,7 +18,7 @@ Read by `/open-pr` and `repo-facts track` to pick the PR track.
 
 - pr.track: <unset>  # [fast|notes|code-fast|detail] unset: the track is chosen from the diff; fast, notes, code-fast or detail forces one
 - pr.track.notes_paths: docs/adr/ workspace/  # [paths] docs here make a docs-only PR the notes track (space-separated path prefixes)
-- pr.fast_code_max_lines: 300  # [n] a code diff under this many added plus removed lines is code-fast (provisional)
+- pr.fast_code_max_lines: 300  # [n] a code diff under this many added plus removed code_pattern lines is code-fast (provisional)
 - pr.explainer: ask  # [ask|always|off] ask: /open-pr offers /pr-explainer on a detail PR when repo-facts says yes; always runs it; off never offers it
 - pr.test_paths: test.sh *-test.sh *_test.* *.test.* tests/  # [text] changed paths that count as tests only (space-separated: a name glob, or a directory ending in /); `repo-facts track` uses them for its explainer line
 

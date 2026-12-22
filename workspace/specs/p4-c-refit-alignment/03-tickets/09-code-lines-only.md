@@ -6,9 +6,9 @@ Blocked by: None (can start immediately)
 
 **What to build:** found in ticket 08's real run. Once one changed file matches `code_pattern`, `repo-facts track` counts every changed line in the branch towards `pr.fast_code_max_lines`, docs included. The second project's refit changed 10 lines in 5 code-path files and about 6,600 lines of docs (mostly restored archive files), and landed on `detail`. Spec decision 10 says a refit lands on a light track by itself.
 
-The rule becomes: whether a branch is code is unchanged (any `code_pattern` file left after the manifest and pure-rename exclusions); the line count compared with `pr.fast_code_max_lines` sums only the files that match `code_pattern`. A rename that crosses `code_pattern` still counts in full (its new or old side is code). The `why:` line says the count is of code lines (for example `code, 10 code lines < 300`).
+The rule becomes: whether a branch is code is unchanged (any `code_pattern` file left after the manifest and pure-rename exclusions); the line count compared with `pr.fast_code_max_lines` sums only the files that match `code_pattern`. A rename that crosses `code_pattern` counts its code side in full (a rename into or out of code is as many code lines as the file has). The `why:` line says the count is of code lines (for example `code, 10 code lines < 300`).
 
-- [x] `skills/repo-facts/repo-facts.sh` `track`: line count over `code_pattern` files only; cross-pattern renames unchanged.
+- [x] `skills/repo-facts/repo-facts.sh` `track`: line count over `code_pattern` files only; a cross-pattern rename counts its code side.
 - [x] Fixture cases in `skills/repo-facts/test.sh` as the Check says.
 - [x] `skills/repo-facts/README.md` (and `CUSTOMISING.md` or the settings README where they describe `pr.fast_code_max_lines`) say the limit counts code lines only.
 - [x] `CHANGELOG.md` one line.
