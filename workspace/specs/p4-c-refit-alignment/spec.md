@@ -182,9 +182,9 @@ Check: `sh skills/distribute/test.sh`, `sh skills/doc-check/test.sh`, `sh skills
 - one commit per migration;
 - one alignment-fixes commit;
 - `workflow_version` in the last commit;
-- a track of notes or fast;
+- a light track (notes, fast or code-fast; ticket 09 made the code count code lines only);
 - `refit.sh pending` empty;
-- `doc-check links` clean.
+- `doc-check links` clean apart from links the owner kept (`align.keep`).
 
 The project's name appears nowhere in this repo.
 

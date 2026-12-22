@@ -2,6 +2,10 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-22
+
+- align-audit: the checklist gains the P4-c ticket 08 finding kinds (finished work with open labels, unarchived finished folders, specs deleted not archived, machine paths and default-repeating settings, facts only in doomed files, tracked run-once third-party skills, live docs contradicting the plan) and two false alarms (build tickets in archived folders, generated-file links); P4-c closed.
+
 ## 2026-12-21
 
 - repo-facts: `track` counts only `code_pattern` files' lines towards `pr.fast_code_max_lines` (docs and other files no longer push a small code change to `detail`; a cross-pattern rename counts its code side); `why` reads `code, <n> code lines < <max>` (P4-c ticket 09).
