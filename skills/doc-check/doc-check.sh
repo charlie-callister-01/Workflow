@@ -4,6 +4,7 @@
 # Usage (from inside the repo, any folder):
 #   sh doc-check.sh links [<path>]    relative markdown links in live docs resolve (anchors ignored)
 #   sh doc-check.sh names <term>...   live-doc lines that still mention a term (fixed string)
+#   sh doc-check.sh placeholders <file>...   `{{name}}` placeholders left in exactly those files
 # Output: one line per finding, `<file>:<line>: <detail>`, paths relative to the repo root.
 # Exit codes: 0 clean; 1 something found; 2 usage error or not in a git repo.
 # Reads only. Needs POSIX sh, awk, sed and git.
@@ -11,7 +12,7 @@
 set -u
 
 usage() {
-  echo "usage: sh doc-check.sh links [<path>] | names <term>..." >&2
+  echo "usage: sh doc-check.sh links [<path>] | names <term>... | placeholders <file>..." >&2
   exit 2
 }
 
@@ -20,8 +21,29 @@ cmd=$1; shift
 case "$cmd" in
   links) [ $# -le 1 ] || usage ;;
   names) [ $# -ge 1 ] || usage ;;
+  placeholders) [ $# -ge 1 ] || usage ;;
   *) usage ;;
 esac
+
+# placeholders checks exactly the files it is given (no live-docs set, no git repo needed):
+# every {{...}} left in them, one `<file>:<line>: {{name}}` line each. Paths print as given.
+if [ "$cmd" = placeholders ]; then
+  for f in "$@"; do
+    [ -f "$f" ] || { echo "doc-check: no such file: $f" >&2; exit 2; }
+  done
+  out=$(for f in "$@"; do
+    awk -v f="$f" '{
+      s = $0
+      while (match(s, /\{\{[^{}]*\}\}/)) {
+        print f ":" NR ": " substr(s, RSTART, RLENGTH)
+        s = substr(s, RSTART + RLENGTH)
+      }
+    }' "$f"
+  done)
+  [ -z "$out" ] && exit 0
+  printf '%s\n' "$out"
+  exit 1
+fi
 
 settings_sh="$(cd "$(dirname "$0")" && pwd)/../settings/settings.sh"
 [ -f "$settings_sh" ] || { echo "doc-check: settings module not found: $settings_sh" >&2; exit 2; }

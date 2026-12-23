@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-23
 
+- doc-check placeholders: new `placeholders <file>...` subcommand lists each leftover `{{name}}` as `<file>:<line>: {{name}}` in exactly the files given (no live-docs set, no git repo needed; `<base>` ignored; exit 0 clean, 1 found, 2 bad usage or missing file). Why: setup and refit check seeded files for unfilled placeholders (P4-d ticket 03).
 - P4-d Seeds spec agreed (grill, two rounds, Q1-Q16; `workspace/specs/p4-d-seeds/spec.md`): `seeds/` per stakes with `seeds/README.md`, `templates/AGENTS.md` with a Checks slot, shared-only block and opt-in Working rules, `## Seeded from`, `{{...}}` placeholders, PR templates for shared repos; `distribute --stakes --audience` writing the seeded parts in sh, `doc-check placeholders`, the questionnaire in setup and refit, migration `0010-preset-to-seed`, this repo refitted off `lite`, then `presets/` deleted. ADR 0017 amended (no beta copies, `{{...}}`-only placeholders); "Sandbox of allowed programs" parked. Why: preset is the last v1 switch, and v2.0 needs a project seeded the v2 way.
 
 ## 2026-12-22
