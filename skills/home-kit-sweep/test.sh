@@ -21,15 +21,15 @@ row_is() { [ "$(row "$1")" = "$2" ]; }
 
 build() {
 fx=$tmp/fx; rm -rf "$fx"; mkdir -p "$fx"
-# --- toolbox: a clone whose origin/main has three commits (templates, docs, platforms)
+# --- toolbox: a clone whose origin/main has three commits (templates, docs, seeds)
 mkdir -p "$fx/tbx"
 git init -q --bare -b main "$fx/tbx/origin.git"
 git clone -q "$fx/tbx/origin.git" "$fx/tbx/Toolbox" 2> /dev/null; tb="$fx/tbx/Toolbox"
 git -C "$tb" config core.autocrlf false; git -C "$tb" checkout -q -b main 2> /dev/null
-mkdir -p "$tb/templates" "$tb/platforms"
+mkdir -p "$tb/templates" "$tb/seeds"
 echo a > "$tb/templates/a.md"; git -C "$tb" add -A; git -C "$tb" commit -qm c1; c1=$(git -C "$tb" rev-parse --short HEAD)
 echo r > "$tb/README.md"; git -C "$tb" add -A; git -C "$tb" commit -qm c2; c2=$(git -C "$tb" rev-parse --short HEAD)
-echo p > "$tb/platforms/p.md"; git -C "$tb" add -A; git -C "$tb" commit -qm c3; c3=$(git -C "$tb" rev-parse --short HEAD)
+echo p > "$tb/seeds/p.md"; git -C "$tb" add -A; git -C "$tb" commit -qm c3; c3=$(git -C "$tb" rev-parse --short HEAD)
 mkdir -p "$tb/docs/agents"; printf '%s
 ' "- workflow_version: $c1" > "$tb/docs/agents/workflow-settings.md"
 git -C "$tb" add -A; git -C "$tb" commit -qm settings; git -C "$tb" push -q origin main 2> /dev/null
@@ -106,7 +106,7 @@ suite() {
   check "failed fetch is flagged, the sweep goes on" "row_is brokenremote 'brokenremote ok, fetch: failed main 0 0 0 2 -' && row_is seedcur \"seedcur ok main 0 0 0 2 current\""
   check "PR call failing shows ?" "row_is nopr 'nopr ok main 0 0 0 ? -'"
   check "seed current" "row_is seedcur 'seedcur ok main 0 0 0 2 current'"
-  check "seed behind counts toolbox commits touching templates/presets/platforms" "row_is seedbehind 'seedbehind ok main 0 0 0 2 1 behind'"
+  check "seed behind counts toolbox commits touching templates/seeds/platforms" "row_is seedbehind 'seedbehind ok main 0 0 0 2 1 behind'"
   check "seed version unknown to the toolbox: ?" "row_is seedunknown 'seedunknown ok main 0 0 0 2 ?'"
   check "toolbox repo itself: seed -" "row_is Toolbox 'Toolbox ok main 0 0 0 2 -'"
 
@@ -138,7 +138,7 @@ mutate() { # <label> <sed expr>
   if [ "$caught" -gt 0 ]; then ok "mutation caught: $1 ($caught checks failed)"; else bad "mutation survived: $1"; fi
 }
 echo "== mutations"
-mutate "seed count ignores the path filter" 's/ -- templates presets platforms//'
+mutate "seed count ignores the path filter" 's/ -- templates seeds platforms//'
 mutate "behind and ahead swapped" 's/behind=\${counts%% \*}; ahead=\${counts##\* }/ahead=${counts%% *}; behind=${counts##* }/'
 
 [ "$fails" -eq 0 ] && echo "all ok" || echo "$fails FAILED"
