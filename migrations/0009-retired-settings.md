@@ -11,7 +11,9 @@ A setting the toolbox has retired no longer does anything, and reading it is an 
 3. Delete the retired key's line.
 4. Docs: for each key removed, run `sh "$DOC_CHECK" names <key>` and reword or delete each live-doc line it lists. Re-run `retired` until it prints nothing.
 
-Check: `o=$(sh "$SETTINGS_SH" . retired) || exit 2; test -z "$o"`
+`preset` is the one retired key this migration leaves alone: [0010](0010-preset-to-seed.md) moves it into `## Seeded from` (and its Check ignores a `preset:` line until 0010 has run), so a v1 project is not stuck on 0009 first.
+
+Check: `o=$(sh "$SETTINGS_SH" . retired) || exit 2; test -z "$(printf '%s\n' "$o" | grep -v '^preset:')"`
 
 ## Rollback
 

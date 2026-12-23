@@ -66,7 +66,7 @@ check "missing project exits 2" 'rc 2'
 run bogus
 check "usage error exits 2" 'rc 2 && errhas usage'
 
-# The real migrations (0001-0009) against a pre-v2 and an already-v2 fixture project.
+# The real migrations (0001-0010) against a pre-v2 and an already-v2 fixture project.
 real="$(cd "$(dirname "$0")/../../migrations" && pwd)"
 vbo="$tmp/v2.git"; vtb="$tmp/v2-toolbox"
 git_ init -q --bare "$vbo"; git_ clone -q "$vbo" "$vtb" 2>/dev/null
@@ -92,14 +92,15 @@ printf '%s\n' '*.png binary' > "$pre/.gitattributes"
 git_ init -q "$pre"; git_ -C "$pre" add -A; git_ -C "$pre" commit -qm pre
 
 run pending --toolbox "$vtb" "$pre"
-check "pre-v2 project: pending lists the eight that apply, in order" 'rc 0 && [ "$(cat "$tmp/out")" = "pending: 0001-drop-toolbox-skill-copies
+check "pre-v2 project: pending lists the nine that apply, in order" 'rc 0 && [ "$(cat "$tmp/out")" = "pending: 0001-drop-toolbox-skill-copies
 pending: 0002-drop-claude-md-shim
 pending: 0003-agents-setting
 pending: 0004-drop-status-and-handoff
 pending: 0005-scratch-to-workspace
 pending: 0006-log-merge-union
 pending: 0007-private-terms-file
-pending: 0008-phase-layout" ]'
+pending: 0008-phase-layout
+pending: 0010-preset-to-seed" ]'
 
 # Apply the steps the way an agent would (each migration's Steps), then re-check.
 git_ -C "$pre" rm -rq .claude/skills/ship .claude/skills/open-pr .claude/skills/stamped
@@ -113,8 +114,10 @@ git_ -C "$pre" mv .scratch/archive/old.md workspace/archive/old.md; rm -rf "$pre
 printf '%s\n' 'docs/LOG.md merge=union' >> "$pre/.gitattributes"
 printf '%s\n' '- private_terms_file: ../home/private-terms.txt' >> "$pre/docs/agents/workflow-settings.md"
 mkdir -p "$pre/docs/phases"; echo '# Plan' > "$pre/docs/PLAN.md"; echo '# P-01' > "$pre/docs/phases/P-01.md"
+grep -v '^- preset:' "$pre/docs/agents/workflow-settings.md" > "$tmp/s" && cp "$tmp/s" "$pre/docs/agents/workflow-settings.md"
+printf '%s\n' '' '## Seeded from' '' '- audience: personal' '- stakes: everyday' '- seeded: 2026-12-23' '- seed_version: abc1234' >> "$pre/docs/agents/workflow-settings.md"
 git_ -C "$pre" add -A
-for n in 0001 0002 0003 0004 0005 0006 0007 0008 0009; do
+for n in 0001 0002 0003 0004 0005 0006 0007 0008 0009 0010; do
   run check $n --toolbox "$vtb" "$pre"
   check "pre-v2 project: check $n passes after the steps" 'rc 0'
 done
@@ -123,7 +126,7 @@ check "pre-v2 project: pending is empty once applied" 'rc 0 && noout'
 check "pre-v2 project: the project-only skill stayed" 'test -f "$pre/.claude/skills/mine/SKILL.md"'
 
 # Each Check fails on the pre-v2 shape on its own (a migration is not "applied" by accident).
-for n in 0001 0002 0003 0004 0005 0006 0007 0008; do
+for n in 0001 0002 0003 0004 0005 0006 0007 0008 0010; do
   git_ -C "$pre" checkout -q HEAD -- . 2>/dev/null; git_ -C "$pre" reset -q --hard HEAD; git_ -C "$pre" clean -qfd
   run check $n --toolbox "$vtb" "$pre"
   check "pre-v2 project: check $n fails before the steps" 'rc 1'
@@ -132,7 +135,7 @@ done
 # Already v2: nothing pending (a settings file with no old lines, no shim, no .scratch).
 v2="$tmp/v2-project"; mkdir -p "$v2/docs/agents" "$v2/.claude/skills/mine" "$v2/workspace"
 printf '%s\n' '---' 'name: mine' 'description: project only' '---' > "$v2/.claude/skills/mine/SKILL.md"
-printf '%s\n' '## Who and how' '' '- agents: claude' '- private_terms_check: off' > "$v2/docs/agents/workflow-settings.md"
+printf '%s\n' '## Seeded from' '' '- audience: personal' '- stakes: everyday' '- seeded: 2026-12-23' '- seed_version: abc1234' '' '## Who and how' '' '- agents: claude' '- private_terms_check: off' > "$v2/docs/agents/workflow-settings.md"
 printf '%s\n' 'docs/LOG.md merge=union' > "$v2/.gitattributes"
 mkdir -p "$v2/docs/phases"; echo '# Plan' > "$v2/docs/PLAN.md"; echo '# P-01' > "$v2/docs/phases/P-01.md"
 git_ init -q "$v2"; git_ -C "$v2" add -A
@@ -250,6 +253,54 @@ check "0009: passes once the retired setting is removed" 'rc 0'
 nogit="$tmp/not-a-repo"; mkdir -p "$nogit"
 run check 0009 --toolbox "$vtb" "$nogit"
 check "0009: not a git repo is an error, never done" 'rc 2'
+
+# 0010: a v1 project (a preset line, no Seeded from) is pending; a complete Seeded from and no
+# preset line passes; the Checks lines the owner already has are never rewritten.
+sd="$tmp/seed"; mkdir -p "$sd/docs/agents"; git_ init -q "$sd"
+printf '%s\n' '## Who and how' '' '- owner: me' '- preset: lite' '- agents: claude' > "$sd/docs/agents/workflow-settings.md"
+printf '%s\n' '# Project' '' '## Checks' '' '- verify.check_line: required' '- review: self' '- autonomy: normal' > "$sd/AGENTS.md"
+git_ -C "$sd" add -A
+run check 0010 --toolbox "$vtb" "$sd"
+check "0010: a v1 project (preset line, no Seeded from) is pending" 'rc 1'
+run check 0009 --toolbox "$vtb" "$sd"
+check "0009: leaves the preset line to 0010 (not pending for it)" 'rc 0'
+# The Checks diff the steps print: seed lines whose key the project lacks. Existing lines stay as they are.
+cp "$sd/AGENTS.md" "$tmp/agents-before"
+sed -n '/<!-- seed:checks -->/,/<!-- \/seed:checks -->/p' "$real/../seeds/everyday.md" | grep '^- ' > "$tmp/seed-lines"
+awk 'NR==FNR { split($0, a, ":"); have[a[1]] = 1; next } { split($0, a, ":"); if (!(a[1] in have)) print }' "$sd/AGENTS.md" "$tmp/seed-lines" > "$tmp/proposed"
+check "0010: the Checks diff proposes only the missing lines" '[ "$(cat "$tmp/proposed")" = "- verify.evidence: required
+- review.small-change: self" ]'
+cat "$tmp/proposed" >> "$sd/AGENTS.md"
+check "0010: existing Checks lines are byte-for-byte unchanged" 'head -n 7 "$sd/AGENTS.md" | cmp -s - "$tmp/agents-before"'
+check "0010: the owner's own value is kept over the seed's" 'grep -qxF -- "- review: self" "$sd/AGENTS.md" && ! grep -qF "review: code-review" "$sd/AGENTS.md"'
+grep -v '^- preset:' "$sd/docs/agents/workflow-settings.md" > "$tmp/s" && cp "$tmp/s" "$sd/docs/agents/workflow-settings.md"
+run check 0010 --toolbox "$vtb" "$sd"
+check "0010: no preset line but no Seeded from is still pending" 'rc 1'
+printf '%s\n' '' '## Seeded from' '' '- audience: personal   # personal | shared' '- stakes: {{stakes}}' '- seeded: 2026-12-23' '- seed_version: abc1234' >> "$sd/docs/agents/workflow-settings.md"
+run check 0010 --toolbox "$vtb" "$sd"
+check "0010: a placeholder left in Seeded from is pending" 'rc 1'
+sed -i 's/{{stakes}}/everyday/' "$sd/docs/agents/workflow-settings.md"
+git_ -C "$sd" add -A
+run check 0010 --toolbox "$vtb" "$sd"
+check "0010: complete Seeded from and no preset line passes (comments ignored)" 'rc 0'
+sed -i 's/^- stakes: everyday/- stakes: lite/' "$sd/docs/agents/workflow-settings.md"
+run check 0010 --toolbox "$vtb" "$sd"
+check "0010: a stakes value that is not a stakes is pending" 'rc 1'
+sed -i 's/^- stakes: lite/- stakes: everyday/; /^- seed_version:/d' "$sd/docs/agents/workflow-settings.md"
+run check 0010 --toolbox "$vtb" "$sd"
+check "0010: a missing seed_version is pending" 'rc 1'
+printf '%s\n' '- seed_version: abc1234' >> "$sd/docs/agents/workflow-settings.md"
+printf '%s\n' 'Set up with the full preset.' > "$sd/README.md"
+git_ -C "$sd" add -A
+run check 0010 --toolbox "$vtb" "$sd"
+check "0010: a live doc naming preset is pending" 'rc 1'
+printf '%s\n' 'Set up from a seed.' > "$sd/README.md"
+git_ -C "$sd" add -A
+run check 0010 --toolbox "$vtb" "$sd"
+check "0010: passes once the docs are reworded" 'rc 0'
+sdn="$tmp/seed-none"; mkdir -p "$sdn"; git_ init -q "$sdn"
+run check 0010 --toolbox "$vtb" "$sdn"
+check "0010: no settings file is pending, never done" 'rc 1'
 
 # Checks reach doc-check and settings through the variables refit.sh exports.
 vb="$tmp/vars.git"; vt="$tmp/vars-toolbox"
