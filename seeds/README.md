@@ -13,7 +13,7 @@ One file per stakes value: [`spike.md`](spike.md), [`everyday.md`](everyday.md),
 | `autonomy` | loose | normal | ask-first |
 
 - **spike**: a throwaway or exploration. Nothing slows the agent down; no hooks.
-- **everyday**: a project you keep using. Every change has a `Check:` line, shown with real output, and gets a review; a small change is reviewed by its author. Seeds `.githooks/` and points at "Protect `main`" in [SETUP.md](../SETUP.md).
+- **everyday**: a project you keep using. Every change has a `Check:` line, shown with real output, and gets a review; a small change is reviewed by its author. Seeds `.githooks/` and points at "Protect `main`" in [SETUP.md](../SETUP.md#protect-main).
 - **production**: real users or consequences. The same, with every change reviewed, a screenshot for UI changes, and the agent asking before each push. Seeds the same hooks and protection pointer.
 
 ## The Checks settings

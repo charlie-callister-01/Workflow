@@ -12,7 +12,7 @@ skills/map-repo 391
 skills/pr-explainer 610
 skills/refit-workflow 658
 skills/save-session 562
-skills/setup-workflow 782
+skills/setup-workflow 758
 skills/start-session 594
 skills/thermo-nuclear-code-quality-review 2017
 skills/vault-note 280
