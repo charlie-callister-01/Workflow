@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-23
 
+- migration `0010-preset-to-seed` (P4-d ticket 05): writes `## Seeded from` from `refit.md`'s answers, removes the `preset:` line, offers the seed's missing Checks lines as a diff (existing lines never changed); `preset` joins the retired settings list and 0009 leaves it to 0010. Why: a v1 project moves off its preset without losing its own Checks choices.
 - `seeds/` added (P4-d ticket 01): `spike.md`, `everyday.md`, `production.md` with a marked Checks block each, and `seeds/README.md` (every Checks setting, `deploy: on`, lint snippets, how to tell it works); the Shipping guide links to it. Nothing reads the files yet. Why: stakes seeds the Checks lines once, and one guide replaces settings repeated across docs.
 - templates: `AGENTS.md` gains a `## Checks` slot, a marked shared-only block (flow table) with a nested Working-rules block and loses the preset line and pipeline; settings template gets `## Seeded from` instead of `preset:`; placeholders are `{{...}}`; two PR templates with `## Verification` (P4-d ticket 02). Why: seeding needs templates it can fill and a scan can check.
 - doc-check placeholders: new `placeholders <file>...` subcommand lists each leftover `{{name}}` as `<file>:<line>: {{name}}` in exactly the files given (no live-docs set, no git repo needed; `<base>` ignored; exit 0 clean, 1 found, 2 bad usage or missing file). Why: setup and refit check seeded files for unfilled placeholders (P4-d ticket 03).
