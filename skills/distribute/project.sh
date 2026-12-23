@@ -5,7 +5,8 @@
 #   seeded files  copied only when missing: copy, else `skip: <file> (exists)`
 # Last line: `workflow_version: <origin/main sha>`. See README.md.
 #
-# Usage: sh project.sh --toolbox <path> --to <project> [--preset full|fast-lane|lite] [--platform github|azure] [--dry-run]
+# Usage: sh project.sh --toolbox <path> --to <project> [--stakes spike|everyday|production] [--audience personal|shared]
+#   [--working-rules yes|no] [--deploy yes|no] [--platform github|azure] [--base <version>] [--dry-run]
 # Needs POSIX sh, git, tar, awk and sed (Git for Windows ships all of them).
 
 set -eu
@@ -16,17 +17,48 @@ die() { echo "distribute: $*" >&2; exit 1; }
 installed_ref() { echo "$sha"; }
 after_copy() { :; }
 
-# Does this row's condition (preset=<p> or platform=<p>, or none) hold for this run?
+# Does this row's condition hold for this run? Terms stakes=<s>, audience=<a>, platform=<p>, joined by commas
+# (all must hold); a term's value may list alternatives with | (stakes=everyday|production). No condition: always.
 condition_holds() {
-  case "$1" in
-    "") return 0 ;;
-    preset=*) [ "${1#preset=}" = "$preset" ] ;;
-    platform=*) [ "${1#platform=}" = "$platform" ] ;;
-    *) die "files.txt: unknown condition '$1' (only preset=<p> and platform=<p>)" ;;
-  esac
+  [ -n "$1" ] || return 0
+  c_old=$IFS; IFS=,; set -- $1; IFS=$c_old
+  for term in "$@"; do
+    case "$term" in
+      stakes=*) cur=$stakes ;;
+      audience=*) cur=$audience ;;
+      platform=*) cur=$platform ;;
+      *) die "files.txt: unknown condition '$term' (only stakes=, audience= and platform=)" ;;
+    esac
+    case "|${term#*=}|" in *"|$cur|"*) ;; *) return 1 ;; esac
+  done
 }
 
-# Read a files.txt into <owned.tsv> and <seeded.tsv> (source<TAB>destination), keeping the rows this run's preset and platform select.
+# Fill a fresh AGENTS.md from the template: $1 template, $2 output, $3 file holding the Checks lines.
+# The shared-only block stays (markers gone) for a shared project, else goes; Working rules likewise with
+# --working-rules yes. The marker comment always goes, and so does the blank line it leaves behind.
+fill_agents() {
+  awk -v shared="$audience" -v wr="$working_rules" -v cf="$3" '
+    /^<!-- Marker names/ { skipc = 1 }
+    skipc { if ($0 ~ /-->/) skipc = 0; next }
+    /^<!-- shared-only:start -->/ { if (shared != "shared") dropS = 1; next }
+    /^<!-- shared-only:end -->/ { dropS = 0; next }
+    /^<!-- working-rules:start -->/ { if (wr != "yes") dropW = 1; next }
+    /^<!-- working-rules:end -->/ { dropW = 0; next }
+    dropS || dropW { next }
+    /^$/ { if (pb) next; pb = 1; print; next }
+    { pb = 0 }
+    $0 == "{{checks}}" { while ((getline l < cf) > 0) print l; close(cf); next }
+    { print }
+  ' "$1" > "$2"
+}
+
+# Fill the `## Seeded from` placeholders of a fresh workflow-settings.md: $1 template, $2 output.
+fill_settings() {
+  sed -e "s/{{audience}}/$audience/" -e "s/{{stakes}}/$stakes/" -e "s/{{seeded}}/$(date +%F)/" \
+      -e "s/{{seed_version}}/$sha/" "$1" > "$2"
+}
+
+# Read a files.txt into <owned.tsv> and <seeded.tsv> (source<TAB>destination), keeping the rows this run's profile and platform select.
 read_rows() {
   : > "$2"; : > "$3"
   while read -r kind src dest cond; do
@@ -44,7 +76,7 @@ read_rows() {
 # files.txt for the toolbox versions before templates/files.txt existed (every commit before it was added,
 # back to the first version): the mapping the old tools/Install-Workflow.ps1 had. Seeded rows are what that
 # installer copied once; it copied every file of templates/docs/agents, STATUS, HANDOFF, PLAN, the phase and
-# ADR templates for every preset but lite, and it never overwrote anything.
+# ADR templates for every stakes but spike (the old full and fast-lane profiles), and it never overwrote anything.
 old_files_txt() {
   cat <<'EOF'
 owned templates/.githooks/pre-commit .githooks/pre-commit
@@ -65,16 +97,11 @@ seeded templates/docs/agents/triage-labels.md docs/agents/triage-labels.md
 seeded templates/docs/agents/workflow-settings.md docs/agents/workflow-settings.md
 seeded templates/docs/LOG.md docs/LOG.md
 seeded templates/.gitattributes .gitattributes
-seeded templates/docs/STATUS.md docs/STATUS.md preset=full
-seeded templates/docs/STATUS.md docs/STATUS.md preset=fast-lane
-seeded templates/docs/HANDOFF.md docs/HANDOFF.md preset=full
-seeded templates/docs/HANDOFF.md docs/HANDOFF.md preset=fast-lane
-seeded templates/docs/PLAN.md docs/PLAN.md preset=full
-seeded templates/docs/PLAN.md docs/PLAN.md preset=fast-lane
-seeded templates/docs/phases/P-NN.md docs/phases/P-01.md preset=full
-seeded templates/docs/phases/P-NN.md docs/phases/P-01.md preset=fast-lane
-seeded templates/docs/adr/0000-template.md docs/adr/0000-template.md preset=full
-seeded templates/docs/adr/0000-template.md docs/adr/0000-template.md preset=fast-lane
+seeded templates/docs/STATUS.md docs/STATUS.md stakes=everyday|production
+seeded templates/docs/HANDOFF.md docs/HANDOFF.md stakes=everyday|production
+seeded templates/docs/PLAN.md docs/PLAN.md stakes=everyday|production
+seeded templates/docs/phases/P-NN.md docs/phases/P-01.md stakes=everyday|production
+seeded templates/docs/adr/0000-template.md docs/adr/0000-template.md stakes=everyday|production
 EOF
 }
 
@@ -127,12 +154,15 @@ enable_hooks() {
 }
 
 main() {
-  toolbox=""; to=""; preset=full; platform=github; dry=0; base=""
+  toolbox=""; to=""; stakes=everyday; audience=personal; working_rules=no; deploy=no; platform=github; dry=0; base=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --toolbox) [ "$#" -ge 2 ] || die "--toolbox needs a value"; toolbox=$2; shift 2 ;;
       --to) [ "$#" -ge 2 ] || die "--to needs a value"; to=$2; shift 2 ;;
-      --preset) [ "$#" -ge 2 ] || die "--preset needs a value"; preset=$2; shift 2 ;;
+      --stakes) [ "$#" -ge 2 ] || die "--stakes needs a value"; stakes=$2; shift 2 ;;
+      --audience) [ "$#" -ge 2 ] || die "--audience needs a value"; audience=$2; shift 2 ;;
+      --working-rules) [ "$#" -ge 2 ] || die "--working-rules needs a value"; working_rules=$2; shift 2 ;;
+      --deploy) [ "$#" -ge 2 ] || die "--deploy needs a value"; deploy=$2; shift 2 ;;
       --platform) [ "$#" -ge 2 ] || die "--platform needs a value"; platform=$2; shift 2 ;;
       --base) [ "$#" -ge 2 ] || die "--base needs a value"; base=$2; shift 2 ;;
       --dry-run) dry=1; shift ;;
@@ -144,6 +174,9 @@ main() {
   [ -d "$to" ] || die "project folder not found: $to"
   to=$(cd "$to" && pwd)
   toolbox=$(cd "$toolbox" && pwd)
+  case "$stakes" in spike|everyday|production) ;; *) die "--stakes must be spike, everyday or production" ;; esac
+  case "$audience" in personal|shared) ;; *) die "--audience must be personal or shared" ;; esac
+  case "$working_rules$deploy" in yesyes|yesno|noyes|nono) ;; *) die "--working-rules and --deploy take yes or no" ;; esac
 
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
@@ -179,10 +212,10 @@ main() {
   target=project; skills_dir=$to; beta=""
   manifest="$to/docs/agents/.distribute-manifest"
 
-  extract "$toolbox" "$ref" "$work/src" templates/files.txt
+  extract "$toolbox" "$ref" "$work/src" templates/files.txt "seeds/$stakes.md"
   [ -f "$work/src/templates/files.txt" ] || die "templates/files.txt is missing from the toolbox ref $ref"
 
-  # The file list: rows that apply to this preset and platform, as owned.tsv / seeded.tsv (source<TAB>destination).
+  # The file list: rows that apply to this stakes, audience and platform, as owned.tsv / seeded.tsv (source<TAB>destination).
   read_rows "$work/src/templates/files.txt" "$work/owned.tsv" "$work/seeded.tsv"
   # --base: the same list at the base version (the fixed table before files.txt existed), and its sources.
   : > "$work/base-seeded.tsv"
@@ -237,6 +270,14 @@ main() {
       if (b != "") printf "update since %s: %d merge-clean, %d conflict, %d retired (merged files go to workspace/refit/update/)\n", b, n["merge-clean"], n["conflict"], n["retired"]
     }
   ' "$work/plan"
+  # The Checks lines come from the stakes seed (between its seed:checks markers); a project that deploys adds deploy: on.
+  if [ -s "$work/seeded-copy" ]; then
+    [ -f "$work/src/seeds/$stakes.md" ] || die "seeds/$stakes.md is missing from the toolbox ref $ref"
+    sed -n "/<!-- seed:checks -->/,/<!-- \/seed:checks -->/p" "$work/src/seeds/$stakes.md" | sed "1d;\$d" > "$work/checks.txt"
+    [ -s "$work/checks.txt" ] || die "seeds/$stakes.md has no Checks block between its seed:checks markers"
+    [ "$deploy" != yes ] || echo "- deploy: on" >> "$work/checks.txt"
+    while IFS="$(printf '\t')" read -r src dest; do echo "seeded: $dest"; done < "$work/seeded-copy"
+  fi
   echo "into: $to (from $sha)"
   if [ "$dry" -eq 1 ]; then
     enable_hooks
@@ -248,7 +289,11 @@ main() {
   manifest_apply
   while IFS="$(printf '\t')" read -r src dest; do
     mkdir -p "$(dirname "$to/$dest")"
-    cp "$work/src/$src" "$to/$dest"
+    case "$dest" in
+      AGENTS.md) fill_agents "$work/src/$src" "$to/$dest" "$work/checks.txt" ;;
+      docs/agents/workflow-settings.md) fill_settings "$work/src/$src" "$to/$dest" ;;
+      *) cp "$work/src/$src" "$to/$dest" ;;
+    esac
   done < "$work/seeded-copy"
   if [ -d "$work/merged" ]; then
     mkdir -p "$to/workspace/refit/update"

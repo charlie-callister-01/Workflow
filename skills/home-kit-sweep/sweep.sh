@@ -76,14 +76,14 @@ sed 's/\r$//' "$reg" | while IFS="$(printf '\t')" read -r name path url kind wha
     [ -z "$v" ] || prs=$v
   fi
 
-  # seed: toolbox commits since the repo's workflow_version that touch templates/, presets/, platforms/
+  # seed: toolbox commits since the repo's workflow_version that touch templates/, seeds/, platforms/
   seed=-
   top=$(git -C "$gpath" rev-parse --show-toplevel 2> /dev/null)
   ver=$(setting "$gpath" workflow_version)
   if [ -n "$ver" ] && [ -n "$tbtop" ] && [ "$top" != "$tbtop" ]; then
     if git -C "$tbtop" rev-parse -q --verify "$ver^{commit}" > /dev/null 2>&1 &&
        git -C "$tbtop" rev-parse -q --verify refs/remotes/origin/main > /dev/null 2>&1; then
-      cnt=$(git -C "$tbtop" rev-list --count "$ver..origin/main" -- templates presets platforms 2> /dev/null) || cnt=
+      cnt=$(git -C "$tbtop" rev-list --count "$ver..origin/main" -- templates seeds platforms 2> /dev/null) || cnt=
       if [ -z "$cnt" ]; then seed='?'; elif [ "$cnt" = 0 ]; then seed=current; else seed="$cnt behind"; fi
     else
       seed='?'

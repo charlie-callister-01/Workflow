@@ -4,7 +4,7 @@ Specs and tickets live as markdown files in `workspace/`. Markdown is the source
 
 ## Conventions
 
-- One spec per directory, named with its phase first: `workspace/pNN-<spec-slug>/` (fix specs `pNN-fix-<slug>`). Preset `lite`: no phase prefix.
+- One spec per directory, named with its phase first: `workspace/pNN-<spec-slug>/` (fix specs `pNN-fix-<slug>`).
 - The spec is `workspace/pNN-<spec-slug>/spec.md`. Each spec is one line in the Specs list of its phase file `docs/phases/P-NN.md`.
 - Implementation tickets are one file each at `workspace/pNN-<spec-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined file.
 - Triage state is a `Status:` line near the top of each spec or ticket holding **exactly one** label from `triage-labels.md` (or `resolved`). Any detail goes on its own `Notes:` line underneath, never inside the Status line.

@@ -450,6 +450,11 @@ printf '# a\n## Checks\n- workflow_track: beta\n' > "$tmp/t/AGENTS.md"
 run "$tmp/t" in-force
 check "in-force: a retired key a project still sets is not listed" 'rc 0 && ! grep -q "workflow_track" "$tmp/out"'
 rm "$tmp/t/AGENTS.md"
+tset "platform: github" "preset: lite"
+expect "retired: a project with a preset line gets one line naming key and reason" "preset: replaced by ## Seeded from (migration 0010 moves it)" "$tmp/t" retired
+run "$tmp/t" get preset
+check "retired: get preset refuses with the reason" 'rc 2 && [ ! -s "$tmp/out" ] && grep -qF "replaced by ## Seeded from" "$tmp/err"'
+tset "platform: github"
 expect_rc "retired: exit 0 when none are present" 0 "$tmp/t" retired
 expect_rc "retired: an extra word is a usage error" 2 "$tmp/t" retired workflow_track
 run "$tmp/t" get workflow_track

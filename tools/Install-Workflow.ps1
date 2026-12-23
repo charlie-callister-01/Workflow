@@ -7,16 +7,19 @@
   (skills/distribute/project.sh), which reads templates/files.txt at origin/main, never the working tree.
   Owned files (.githooks, platform.md, tools) are replaced; seeded files (AGENTS.md, docs/agents, ...) are
   copied only when missing. It stages the hooks executable and sets core.hooksPath (not with -DryRun).
-  No skill is copied into the project. Output lines start with "copy:", "replace:", "remove:" or "skip:",
+  No skill is copied into the project. Output lines start with "copy:", "replace:", "remove:", "skip:" or "seeded:" (one per seeded file written),
   then one "workflow_version:" line (the origin/main commit it installed from).
   A project that has CLAUDE.md but no AGENTS.md is left alone: /refit-workflow moves CLAUDE.md to AGENTS.md.
   See skills/distribute/README.md.
 .EXAMPLE
-  powershell -File tools/Install-Workflow.ps1 -Project C:\src\my-app -Preset lite -Platform github
+  powershell -File tools/Install-Workflow.ps1 -Project C:\src\my-app -Stakes everyday -Audience shared -Platform github
 #>
 param(
     [string]$Project = '.',
-    [ValidateSet('full', 'fast-lane', 'lite')][string]$Preset = 'full',
+    [ValidateSet('spike', 'everyday', 'production')][string]$Stakes = 'everyday',
+    [ValidateSet('personal', 'shared')][string]$Audience = 'personal',
+    [ValidateSet('yes', 'no')][string]$WorkingRules = 'no',
+    [ValidateSet('yes', 'no')][string]$Deploy = 'no',
     [ValidateSet('github', 'azure')][string]$Platform = 'github',
     [string]$WorkflowRepo = (Split-Path -Parent $PSScriptRoot),
     [switch]$DryRun
@@ -32,7 +35,7 @@ while ($dir -and -not $sh) {
     $dir = Split-Path -Parent $dir
 }
 if (-not $sh) { throw "Git's sh.exe not found above $((Get-Command git).Source)" }
-$shArgs = @((Join-Path $repo 'skills\distribute\distribute.sh'), '--target', 'project', '--to', $dst, '--toolbox', $repo, '--preset', $Preset, '--platform', $Platform)
+$shArgs = @((Join-Path $repo 'skills\distribute\distribute.sh'), '--target', 'project', '--to', $dst, '--toolbox', $repo, '--stakes', $Stakes, '--audience', $Audience, '--working-rules', $WorkingRules, '--deploy', $Deploy, '--platform', $Platform)
 if ($DryRun) { $shArgs += '--dry-run' }
 & $sh @shArgs
 exit $LASTEXITCODE

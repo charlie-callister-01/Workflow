@@ -67,6 +67,24 @@ check "log_file setting: the configured LOG is skipped" 'rc 1 && has "docs/LOG.m
 run links
 check "log_file setting: a configured LOG is skipped for links" 'rc 1 && has "docs/LOG.md:3: broken link: lost.md" && [ "$(wc -l < "$tmp/out" | tr -d " ")" = 1 ]'
 
+printf '# A\n\nName: {{project}} and <base> here\nTwo: {{a}} {{b_c}}\n' > pa.md
+printf 'run: <base>\nkey: {{owner}}\n' > pb.yml
+printf '# Clean\n\nOnly <base> and <other> text.\n' > pclean.md
+run placeholders pa.md pb.yml
+check "placeholders: exits 1 and prints file:line: {{name}} per placeholder" 'rc 1 && has "pa.md:3: {{project}}" && has "pa.md:4: {{a}}" && has "pa.md:4: {{b_c}}" && has "pb.yml:2: {{owner}}"'
+check "placeholders: ignores <base> and other <...> text" '[ "$(wc -l < "$tmp/out" | tr -d " ")" = 4 ]'
+run placeholders pclean.md
+check "placeholders: clean file exits 0 with no output" 'rc 0 && noout'
+run placeholders
+check "placeholders: no file exits 2" 'rc 2'
+run placeholders pa.md nope.md
+check "placeholders: missing file exits 2" 'rc 2'
+mkdir "$tmp/nogit" && cd "$tmp/nogit" || exit 1
+printf '{{x}}\n' > f.txt
+run placeholders f.txt
+check "placeholders: works outside a git repo" 'rc 1 && has "f.txt:1: {{x}}"'
+cd "$r" || exit 1
+
 run
 check "usage: no subcommand exits 2" 'rc 2'
 run bogus

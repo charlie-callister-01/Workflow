@@ -29,7 +29,7 @@ Docs PRs used to wait and cost like code PRs, nothing checked that a code change
 
 ## How to configure it
 
-Set per project in `docs/agents/workflow-settings.md` or `## Checks`; defaults in [`skills/settings/defaults.md`](../skills/settings/defaults.md), listed in [CUSTOMISING.md](../CUSTOMISING.md).
+Set per project in `docs/agents/workflow-settings.md` or `## Checks`; defaults in [`skills/settings/defaults.md`](../skills/settings/defaults.md), listed in [CUSTOMISING.md](../CUSTOMISING.md). The Checks settings (`verify.*`, `review`, `autonomy` and the off-by-default ones) and what each stakes value seeds: [seeds/README.md](../seeds/README.md).
 
 | Module | Settings |
 |---|---|
