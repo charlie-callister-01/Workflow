@@ -4,6 +4,7 @@ One line per change to the workflow, newest first: what changed and why. Bigger 
 
 ## 2026-12-23
 
+- templates: `AGENTS.md` gains a `## Checks` slot, a marked shared-only block (flow table) with a nested Working-rules block and loses the preset line and pipeline; settings template gets `## Seeded from` instead of `preset:`; placeholders are `{{...}}`; two PR templates with `## Verification` (P4-d ticket 02). Why: seeding needs templates it can fill and a scan can check.
 - P4-d Seeds spec agreed (grill, two rounds, Q1-Q16; `workspace/specs/p4-d-seeds/spec.md`): `seeds/` per stakes with `seeds/README.md`, `templates/AGENTS.md` with a Checks slot, shared-only block and opt-in Working rules, `## Seeded from`, `{{...}}` placeholders, PR templates for shared repos; `distribute --stakes --audience` writing the seeded parts in sh, `doc-check placeholders`, the questionnaire in setup and refit, migration `0010-preset-to-seed`, this repo refitted off `lite`, then `presets/` deleted. ADR 0017 amended (no beta copies, `{{...}}`-only placeholders); "Sandbox of allowed programs" parked. Why: preset is the last v1 switch, and v2.0 needs a project seeded the v2 way.
 
 ## 2026-12-22
