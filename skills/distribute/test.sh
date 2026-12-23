@@ -266,6 +266,8 @@ pb="$tmp/projB"; mkdir -p "$pb"
 proj --to "$pb" --stakes spike --platform github
 check "project: github has no azure tool, spike has no hooks" '[ "$(cat "$tmp/rc")" = 0 ] && [ ! -e "$pb/tools/New-AzurePr.ps1" ] && [ ! -e "$pb/.githooks" ] && [ -f "$pb/AGENTS.md" ] && ! grep -qi azure "$pb/docs/agents/platform.md"'
 check "project: CLAUDE.md is no longer seeded" '[ ! -e "$pb/CLAUDE.md" ] && ! hasre "CLAUDE.md"'
+pn="$tmp/projNG"; mkdir -p "$pn"
+proj --to "$pn" --stakes everyday --platform github
 check "project: not a git repo gets a note, no hooksPath" 'hasre "^note: not a git repo"'
 
 pc="$tmp/projC"; mkdir -p "$pc"; echo "old" > "$pc/CLAUDE.md"
