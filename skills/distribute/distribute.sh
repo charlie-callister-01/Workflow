@@ -9,7 +9,10 @@
 #   --toolbox <path>   toolbox clone (default: the repo this script sits in, if it is the toolbox)
 #   --pocock <path>    clone of mattpocock/skills (default: <toolbox>/../mattpocock-skills)
 #   --beta <branch>    also install that branch's changed skills as <skill>-beta; never removes
-#   --preset <p>       project only: full | fast-lane | lite (default full)
+#   --stakes <s>       project only: spike | everyday | production (default everyday): which seed's Checks the new AGENTS.md gets, and whether .githooks/ is written
+#   --audience <a>     project only: personal | shared (default personal): shared keeps the shared-only block and the PR templates
+#   --working-rules <y> project only: yes | no (default no): keep the Working rules block (shared only)
+#   --deploy <y>       project only: yes | no (default no): yes adds `deploy: on` to the Checks
 #   --platform <p>     project only: github | azure (default github)
 #   --base <version>   project only: update a primed project; seeded files the toolbox changed since <version> are three-way merged into workspace/refit/update/
 #   --dry-run          print the copy plan and change nothing
@@ -20,7 +23,7 @@
 set -eu
 
 usage() {
-  echo "usage: sh distribute.sh --target home|global|project [--to <dir>] [--toolbox <path>] [--pocock <path>] [--beta <branch>] [--preset <p> --platform <p>] [--base <version>] [--dry-run]" >&2
+  echo "usage: sh distribute.sh --target home|global|project [--to <dir>] [--toolbox <path>] [--pocock <path>] [--beta <branch>] [--stakes <s> --audience <a> --working-rules yes|no --deploy yes|no --platform <p>] [--base <version>] [--dry-run]" >&2
   exit 2
 }
 
@@ -190,7 +193,7 @@ lint_tree() {
 }
 
 main() {
-  target=""; to=""; toolbox=""; pocock=""; beta=""; dry=0; preset=full; platform=github; base=""
+  target=""; to=""; toolbox=""; pocock=""; beta=""; dry=0; stakes=everyday; audience=personal; working_rules=no; deploy=no; platform=github; base=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --target) [ "$#" -ge 2 ] || usage; target=$2; shift 2 ;;
@@ -198,7 +201,10 @@ main() {
       --toolbox) [ "$#" -ge 2 ] || usage; toolbox=$2; shift 2 ;;
       --pocock) [ "$#" -ge 2 ] || usage; pocock=$2; shift 2 ;;
       --beta) [ "$#" -ge 2 ] || usage; beta=$2; shift 2 ;;
-      --preset) [ "$#" -ge 2 ] || usage; preset=$2; shift 2 ;;
+      --stakes) [ "$#" -ge 2 ] || usage; stakes=$2; shift 2 ;;
+      --audience) [ "$#" -ge 2 ] || usage; audience=$2; shift 2 ;;
+      --working-rules) [ "$#" -ge 2 ] || usage; working_rules=$2; shift 2 ;;
+      --deploy) [ "$#" -ge 2 ] || usage; deploy=$2; shift 2 ;;
       --platform) [ "$#" -ge 2 ] || usage; platform=$2; shift 2 ;;
       --base) [ "$#" -ge 2 ] || usage; base=$2; shift 2 ;;
       --dry-run) dry=1; shift ;;
@@ -216,7 +222,10 @@ main() {
   fi
   toolbox=$(cd "$toolbox" && pwd)
   if [ "$target" = project ]; then
-    case "$preset" in full|fast-lane|lite) ;; *) usage ;; esac
+    case "$stakes" in spike|everyday|production) ;; *) usage ;; esac
+    case "$audience" in personal|shared) ;; *) usage ;; esac
+    case "$working_rules" in yes|no) ;; *) usage ;; esac
+    case "$deploy" in yes|no) ;; *) usage ;; esac
     case "$platform" in github|azure) ;; *) usage ;; esac
     [ -n "$to" ] || die "--target project needs --to <project>"
     # Early hand-off: project.sh comes from the same ref as lib.sh, never from beside this script.
@@ -226,7 +235,7 @@ main() {
       { rm -f "$ptmp"; die "skills/distribute/project.sh is missing from origin/main"; }
     prc=0
     set --; [ "$dry" -eq 0 ] || set -- --dry-run; [ -z "$base" ] || set -- "$@" --base "$base"
-    sh "$ptmp" --toolbox "$toolbox" --to "$to" --preset "$preset" --platform "$platform" "$@" || prc=$?
+    sh "$ptmp" --toolbox "$toolbox" --to "$to" --stakes "$stakes" --audience "$audience" --working-rules "$working_rules" --deploy "$deploy" --platform "$platform" "$@" || prc=$?
     rm -f "$ptmp"
     return "$prc"
   fi

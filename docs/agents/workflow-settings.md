@@ -16,7 +16,7 @@ This repo is the toolbox itself, primed with its own workflow (preset `lite`).
 - main_branch: main
 - branch_prefixes: feature/, fix/, chore/, throwaway/, research/
 - commit_format: type(scope): message
-- test_command: none (smoke test: `powershell -File tools/Install-Workflow.ps1 -Project <empty temp folder> -Preset full -Platform azure -DryRun`: `copy:` lines from `templates/files.txt` and a `workflow_version:` that `origin/main` contains)
+- test_command: none (smoke test: `powershell -File tools/Install-Workflow.ps1 -Project <empty temp folder> -Stakes everyday -Audience personal -Platform azure -DryRun`: `copy:` lines from `templates/files.txt` and a `workflow_version:` that `origin/main` contains)
 - format_command: none
 - code_pattern: ^(beta/)?(skills|tools|templates)/
 - private_terms_check: on
