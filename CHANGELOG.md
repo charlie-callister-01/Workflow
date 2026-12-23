@@ -2,6 +2,10 @@
 
 One line per change to the workflow, newest first: what changed and why. Bigger choices get a note in `docs/adr/`.
 
+## 2026-12-23
+
+- P4-d Seeds spec agreed (grill, two rounds, Q1-Q16; `workspace/specs/p4-d-seeds/spec.md`): `seeds/` per stakes with `seeds/README.md`, `templates/AGENTS.md` with a Checks slot, shared-only block and opt-in Working rules, `## Seeded from`, `{{...}}` placeholders, PR templates for shared repos; `distribute --stakes --audience` writing the seeded parts in sh, `doc-check placeholders`, the questionnaire in setup and refit, migration `0010-preset-to-seed`, this repo refitted off `lite`, then `presets/` deleted. ADR 0017 amended (no beta copies, `{{...}}`-only placeholders); "Sandbox of allowed programs" parked. Why: preset is the last v1 switch, and v2.0 needs a project seeded the v2 way.
+
 ## 2026-12-22
 
 - home-kit-job: new home-kit part, the Home job: one unattended run brings markers and machine inventory up to date when due, builds the strict status table with a Due list (other machines by override, due lines, failures; a PR lookup that failed only for want of a workflow settings file stays due) and commits the status page to main through main-commit; a good or failed line goes to a gitignored log, `--scheduled` skips after today's good run, and `Register-HomeJob.ps1` schedules it at sign-in and unlock. Why: a home's status page stays current without a hand run.
