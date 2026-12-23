@@ -9,3 +9,5 @@ Over: (a) one `seeds/checks.md` table from which setup works out the lines, whic
 Trade-off: none of the primary sources (Pocock, Osmani, pstack / fstack, ICM) seeds by stakes or audience, so this is the toolbox's own design; three thin files carry little, and most of a project's rules must still come from its own failures.
 
 Reverse it if: during the beta trial (a new project, and this repo's refit off `lite`) seeded Checks lines are edited back often, or the three files stay near-identical and could be one.
+
+Amended 2026-12-23 (P4-d Seeds spec, `workspace/specs/p4-d-seeds/spec.md`): (1) no beta copies: `seeds/` is a new folder with nothing to lay over, so it is built in place and the trial is the two real runs, with `presets/` deleted only after this repo's refit passes; (2) every placeholder in a seeded template uses the `{{...}}` form only, and the scan (`doc-check placeholders`) looks only for that form, so text such as `<base>` in `pr_command` is never flagged.
