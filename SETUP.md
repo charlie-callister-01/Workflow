@@ -33,8 +33,26 @@ How to put this workflow into a project. About 15 minutes.
 4. **Fill in `docs/agents/workflow-settings.md`**: owner, preset, platform, test and format commands, `code_pattern`, PR commands. Leave `vault_folder` empty unless you use an Obsidian vault.
 5. **Platform tools:** `azure` -> copy `tools/New-AzurePr.ps1` into the project's `tools/`. `pr-explainer` with a vault -> also copy `tools/Export-StandaloneHtml.ps1`.
 6. **Coding standards:** add a short `CODING_STANDARDS.md` (the code-review skill reads it).
-7. **Protect `main`:** require CI on PRs (branch protection on GitHub, branch policy on Azure).
+7. **Protect `main`:** see [Protect `main`](#protect-main) below (`everyday` and `production`).
 8. Commit on a `chore/workflow-setup` branch and open the first PR with `/open-pr`. That tests the whole chain.
+
+## Protect `main`
+
+For `everyday` and `production` projects (a `spike` skips this). The local hooks stop an agent pushing to `main`; branch protection stops everyone else, and CI that fails cannot be merged past.
+
+**GitHub** (Settings, Branches, add a branch protection rule for `main`; or Rulesets):
+1. Require a pull request before merging.
+2. Require status checks to pass, and pick your CI job.
+3. Block force pushes and deletion (on by default for a rule).
+4. Shared repos: add a `CODEOWNERS` file and tick "Require review from Code Owners", so each path has its reviewers (for example `/docs/ @owner`, `/src/billing/ @billing-team`).
+
+**Azure DevOps** (Repos, Branches, `main`, Branch policies):
+1. Require a minimum number of reviewers (`production`: at least one besides the author).
+2. Add a build validation policy for the pipeline (required).
+3. Shared repos: add "Automatically included reviewers" per path (for example `/docs` or `/src/billing`), required.
+4. Under Branch security, deny "Force push" and "Remove others' locks" for everyone.
+
+Check it: push a branch with a failing check and a small change, open a PR, and confirm the merge button stays off until CI passes and the reviewers approve.
 
 ## 3. Check it works
 

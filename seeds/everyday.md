@@ -16,4 +16,4 @@ Setup copies the Checks lines below into the project's `AGENTS.md`; after that t
 ## Also seeds
 
 - `.githooks/` (`pre-commit` and `pre-push`: no commits to `main`), turned on once per clone with `git config core.hooksPath .githooks`.
-- Branch protection on `main`: see "Protect `main`" in [SETUP.md](../SETUP.md).
+- Branch protection on `main`: see "Protect `main`" in [SETUP.md](../SETUP.md#protect-main).
