@@ -2,7 +2,7 @@
 
 A shared script folder, not a skill: it has no `SKILL.md` ([decision 0024](../../docs/adr/0024-one-sh-body-shared-script-folders.md)). Part of the home kit: `distribute --target home` installs it into a home's `.agents/skills` and the home keeps a thin caller, `scripts/home-job`. It holds the **Home job**: one unattended run that keeps the home's status page (`status/status.md` on `main`) current, and the script that schedules it on a Windows PC.
 
-`job.sh`, one run, each step through a sibling kit folder:
+`job.sh`, one run, each step through a sibling kit folder, after `main-commit sync` brings local `main` level with origin (and with no credential prompt allowed: `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never`):
 
 1. [`home-kit-markers`](../home-kit-markers/README.md) and [`home-kit-machine-inventory`](../home-kit-machine-inventory/README.md) for this machine, each only when its `--due` says so;
 2. [`home-kit-status`](../home-kit-status/README.md) with `--fetch --strict`, into the page's table;

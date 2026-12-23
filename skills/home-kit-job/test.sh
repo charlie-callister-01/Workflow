@@ -10,7 +10,7 @@ tmp=$(mktemp -d) && tmp=$(cd "$tmp" && { pwd -W 2>/dev/null || pwd; }) || exit 2
 trap 'rm -rf "$tmp"' EXIT INT TERM
 fails=0
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
-export HOME_JOB_MACHINE=Box-1 HOME_JOB_NOW="2026-01-05 08:15"
+export HOME_JOB_MACHINE=BOX-1 HOME_JOB_NOW="2026-01-05 08:15"
 
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }
@@ -52,16 +52,18 @@ exit "$rc"
 EOF
 cat > "$kit/home-kit-main-commit/main-commit.sh" <<'EOF'
 #!/bin/sh
-shift 2; echo "main-commit $1 $2 $4 $5" >> "$STUB/calls"; cp "$3" "$STUB/page"
+shift 2
+if [ "$1" = sync ]; then echo "main-commit sync GCM_INTERACTIVE=${GCM_INTERACTIVE:-}" >> "$STUB/calls"; exit "$(cat "$STUB/sync-rc" 2> /dev/null || echo 0)"; fi
+echo "main-commit $1 $2 $4 $5" >> "$STUB/calls"; cp "$3" "$STUB/page"
 cat "$STUB/commit-out" 2> /dev/null || echo pushed
 EOF
 
-# the home: main holds markers for Box-1 and Box-2, machines for Box-3
+# the home: main holds markers for box-1 and box-2, machines for box-3
 h=$tmp/home
 mkdir -p "$h/docs/agents" "$h/markers" "$h/machines"
 git init -q -b main "$h"; git -C "$h" config core.autocrlf false
 printf '# Workflow settings\n\n- main_branch: main\n' > "$h/docs/agents/workflow-settings.md"
-: > "$h/markers/Box-1.tsv"; : > "$h/markers/Box-2.tsv"; : > "$h/machines/Box-3.md"; : > "$h/machines/Box-1.md"
+: > "$h/markers/box-1.tsv"; : > "$h/markers/box-2.tsv"; : > "$h/machines/box-3.md"; : > "$h/machines/box-1.md"
 git -C "$h" add -A; git -C "$h" commit -qm fixture
 
 reset() { rm -rf "$STUB"; mkdir -p "$STUB"; : > "$STUB/calls"; }
@@ -75,21 +77,23 @@ suite() { # <job.sh to test>
 
   echo "== a good run"
   reset
-  echo "markers: due (last sweep 30 days ago)" > "$STUB/markers-due-Box-2"
-  echo "inventory: stale (40 days)" > "$STUB/inventory-due-Box-3"
+  echo "markers: due (last sweep 30 days ago)" > "$STUB/markers-due-box-2"
+  echo "inventory: stale (40 days)" > "$STUB/inventory-due-box-3"
   echo "status: due (clone g)" > "$STUB/status-due"
   run "$j"
   check "good: exit 0" 'rc 0'
   check "good: prints the log line" 'has "home-job: 2026-01-05 08:15 good" "$tmp/out"'
   check "good: log line" 'has "2026-01-05 08:15 good" "$h/.home-job.log"'
   check "good: status runs with fetch and strict" 'calls | grep -q "^status --home .* --fetch --strict --out "'
-  check "good: this machine not due, so markers and inventory do not run" '! calls | grep -q "run Box-1"'
+  check "good: this machine not due, so markers and inventory do not run" '! calls | grep -q "run box-1"'
   check "good: page committed by replace of status/status.md with the daily message" 'has "main-commit replace status/status.md -m chore(status): daily run" "$STUB/calls"'
-  check "good: page has the Last updated line" 'has "Last updated: 2026-01-05 08:15 on Box-1 (Home job)." "$STUB/page"'
+  check "good: page has the Last updated line" 'has "Last updated: 2026-01-05 08:15 on box-1 (Home job)." "$STUB/page"'
   check "good: page has the table" 'has "| Alpha (a) | main |" "$STUB/page"'
-  check "good: Due list has other machines by override" 'has "- Box-2: markers: due (last sweep 30 days ago)" "$STUB/page" && has "- Box-3: inventory: stale (40 days)" "$STUB/page"'
+  check "good: Due list has other machines by override" 'has "- box-2: markers: due (last sweep 30 days ago)" "$STUB/page" && has "- box-3: inventory: stale (40 days)" "$STUB/page"'
   check "good: Due list has status due lines" 'has "- clone g" "$STUB/page"'
-  check "good: other machines are asked once each, this one never" 'calls | grep -q "^markers --due Box-3$" && calls | grep -q "^inventory --due Box-2$" && [ "$(calls | grep -c -- "--due Box-1$")" = 2 ]'
+  check "good: main synced first, with no credential prompt allowed" '[ "$(calls | head -n 1)" = "main-commit sync GCM_INTERACTIVE=never" ]'
+  check "good: this machine (hostname BOX-1, file box-1) is not in the Due list" '! grep -q "box-1:" "$STUB/page"'
+  check "good: other machines are asked once each, this one never" 'calls | grep -q "^markers --due box-3$" && calls | grep -q "^inventory --due box-2$" && [ "$(calls | grep -c -- "--due box-1$")" = 2 ]'
   check "good: no failed lines" '! grep -q "failed" "$STUB/page"'
 
   echo "== scheduled run after a good one the same day"
@@ -144,20 +148,26 @@ suite() { # <job.sh to test>
 
   echo "== this machine due"
   rm -f "$h/.home-job.log"; reset
-  echo "markers: due (no sweep yet)" > "$STUB/markers-due-Box-1"
-  echo "inventory: missing" > "$STUB/inventory-due-Box-1"
+  echo "markers: due (no sweep yet)" > "$STUB/markers-due-box-1"
+  echo "inventory: missing" > "$STUB/inventory-due-box-1"
   echo "markers: 1 rows added, 0 skipped as running, queued: offline" > "$STUB/markers-out"
   run "$j"
-  check "due here: markers and inventory run for this machine" 'calls | grep -q "^markers run Box-1$" && calls | grep -q "^inventory run Box-1$"'
+  check "due here: markers and inventory run for this machine" 'calls | grep -q "^markers run box-1$" && calls | grep -q "^inventory run box-1$"'
   check "due here: they run before status" '[ "$(calls | grep -n "^markers run" | cut -d: -f1)" -lt "$(calls | grep -n "^status " | cut -d: -f1)" ]'
   check "due here: a queued line in markers output fails the run" 'rc 3 && grep -q "failed: markers: queued: offline" "$h/.home-job.log"'
-  check "due here: this machine's due lines are not in the Due list" '! grep -q "Box-1:" "$STUB/page"'
+  check "due here: this machine's due lines are not in the Due list" '! grep -q "box-1:" "$STUB/page"'
 
   echo "== a failing step"
   rm -f "$h/.home-job.log"; reset
-  echo "markers: due (no sweep yet)" > "$STUB/markers-due-Box-1"; echo 1 > "$STUB/markers-rc"
+  echo "markers: due (no sweep yet)" > "$STUB/markers-due-box-1"; echo 1 > "$STUB/markers-rc"
   run "$j"
   check "step exit: fails the run, the rest still runs" 'rc 3 && grep -q "failed: markers exited 1" "$h/.home-job.log" && calls | grep -q "^main-commit "'
+
+  echo "== a failed sync"
+  rm -f "$h/.home-job.log"; reset
+  echo 1 > "$STUB/sync-rc"
+  run "$j"
+  check "sync failed: fails the run, the page is still committed" 'rc 3 && grep -q "failed: sync exited 1" "$h/.home-job.log" && calls | grep -q "^main-commit replace "'
 
   echo "== no table"
   rm -f "$h/.home-job.log"; reset
@@ -201,6 +211,9 @@ mutate "wrong commit message" 's/chore(status): daily run/chore(status): update/
 mutate "failed run exits 0" 's/^\[ -s "\$fails" \] && exit 3$/:/'
 mutate "missing-settings lookup still fails the run" 's/grep -vxF -f "\$tmpd\/skip"/grep -vxF -f \/dev\/null/'
 mutate "every failed lookup excused" 's/(\$6 in ns) || (\$1 in ns)/1/'
+mutate "machine name not made lower case" "s/| tr 'A-Z' 'a-z' | tr -c/| tr -c/"
+mutate "main not synced first" 's/^step sync sh/: step sync sh/'
+mutate "credential prompts allowed" 's/ GCM_INTERACTIVE=never//'
 mutate "log not trimmed" 's/tail -n 199 "\$log"/cat "$log"/'
 
 [ "$fails" -eq 0 ] && echo "all ok" || echo "$fails FAILED"

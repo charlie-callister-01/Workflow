@@ -1,7 +1,8 @@
 #!/bin/sh
 # job (the home kit body; a home's scripts/home-job is a thin caller): one run of the Home job, which keeps the
 # home's status page current. Run by a scheduled task at sign-in and unlock (Register-HomeJob.ps1 beside this file,
-# which also gives the network a few minutes first) or by hand. Steps, each through a sibling kit folder:
+# which also gives the network a few minutes first) or by hand. Steps, each through a sibling kit folder, after
+# `main-commit sync` brings local main level with origin:
 #   1. markers and machine-inventory for this machine, each only when its --due says so (they commit through main-commit);
 #   2. status --fetch --strict into a temp table;
 #   3. the Due list: for every other machine named in markers/ or machines/ on main, `markers --due` and
@@ -16,12 +17,14 @@
 # --scheduled (the task's runs): do nothing, printing `home-job: skipped (today's run was good)`, when the log
 # already holds a good line for today; a failed run is retried at the next trigger. By hand (no flag) it always runs.
 # Usage: sh job.sh --home <home> [--scheduled]   (--home first: the home repo)
-# Env (tests): HOME_JOB_NOW (`YYYY-MM-DD HH:MM`), HOME_JOB_MACHINE (default: hostname), HOME_JOB_LOG (default:
+# Env (tests): HOME_JOB_NOW (`YYYY-MM-DD HH:MM`), HOME_JOB_MACHINE (default: hostname; made lower case with other
+# characters as -, as markers and machine-inventory name their files), HOME_JOB_LOG (default:
 # <home>/.home-job.log). Sibling kit folders are found beside this folder, never from the home.
 # Never touches Boards or any repo but home, and in home only main through main-commit and the log file.
 # Exit: 0 good or skipped, 1 bad use, 2 the log could not be written, 3 the run failed.
 set -u
-export MSYS_NO_PATHCONV=1 GIT_TERMINAL_PROMPT=0
+# No prompt may wait on a hidden, unattended run: a missing credential fails fast and becomes a `failed:` line.
+export MSYS_NO_PATHCONV=1 GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
 winpwd() { pwd -W 2>/dev/null || pwd; }
 kit=$(cd "$(dirname "$0")/.." && winpwd)
 usage() { echo "home-job: $*" >&2; echo "usage: job.sh --home <home> [--scheduled]" >&2; exit 1; }
@@ -40,6 +43,9 @@ done
 now=${HOME_JOB_NOW:-$(date '+%Y-%m-%d %H:%M')}
 today=${now%% *}
 machine=${HOME_JOB_MACHINE:-$(hostname)}
+# the file name markers and machine-inventory use (lower case, other characters as -), so this machine is known in step 3
+machine=$(printf '%s' "$machine" | tr -d '\r' | tr 'A-Z' 'a-z' | tr -c 'a-z0-9-' '-')
+[ -n "$machine" ] || machine=unknown
 log=${HOME_JOB_LOG:-$home/.home-job.log}
 
 if [ -n "$scheduled" ] && grep -q "^$today [0-9:]* good\$" "$log" 2> /dev/null; then
@@ -70,6 +76,9 @@ step() {
   [ -z "$q" ] || echo "$name: $q" >> "$fails"
   return 0
 }
+
+# 0. local main level with origin, so every --due check and step 3 read what the other machines pushed
+step sync sh "$commit" --home "$home" sync
 
 # 1. this machine's markers and inventory, when due
 export MARKERS_MACHINE="$machine" INVENTORY_MACHINE="$machine"
